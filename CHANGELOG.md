@@ -8,6 +8,7 @@
 - Move `POPDISP` from `DispersionCorrection` to `OutputControl`. (#218)
 
 ### Added
+- `Output.get_structure()` falls back to the `<basename>.xyz` file for the final structure if neither the JSON nor the .out file contains coordinates, e.g., for SURFF optimizations (#XXX).
 - The ORCA version check now accepts pre-release versions (#301).
 - Improve support for OpenCOSMO-RS (#205)
 - Add missing pydantic fields for calculation timings (#211)

@@ -108,3 +108,59 @@ def test_get_gradient_fallback(output_no_json):
 def test_get_gradient_no_fallback(output_no_json):
     """Test that `get_gradient(fallback=False)` returns None when no JSON is present."""
     assert output_no_json.get_gradient(index=0, fallback=False) is None
+
+
+# > Final structure as written by ORCA 7 to `job.xyz` at the end of a SURFF optimization of water.
+# > SURFF prints no Cartesian coordinates into the .out file.
+_XYZ_FILE = """3
+Coordinates from ORCA-job job E -76.358816315636
+  O           0.00861269096383      0.00000000000000      0.00871319524553
+  H          -0.00825793280883     -0.00000000000000      0.95863181631354
+  H           0.92103488055388      0.00000000000000     -0.25607564193337
+"""
+
+
+@pytest.fixture
+def output_xyz_only(tmp_path) -> Output:
+    """Output object whose .out file holds no coordinates, only a `job.xyz` file is present."""
+    (tmp_path / "job.out").write_text(
+        "                             ****ORCA TERMINATED NORMALLY****\n"
+    )
+    (tmp_path / "job.xyz").write_text(_XYZ_FILE)
+    output = Output("job", version_check=False)
+    output.working_dir = tmp_path
+    return output
+
+
+@pytest.mark.unit
+@pytest.mark.output
+def test_get_structure_xyz_fallback(output_xyz_only: Output):
+    """Without coordinates in JSON and .out file, the final structure is read from `job.xyz`."""
+    structure = output_xyz_only.get_structure()
+
+    assert isinstance(structure, Structure)
+    assert [atom.element.value for atom in structure.atoms] == ["O", "H", "H"]
+    assert structure.atoms[1].coordinates.coordinates[2] == pytest.approx(0.95863181631354)
+
+
+@pytest.mark.unit
+@pytest.mark.output
+def test_get_structure_xyz_fallback_only_final(output_xyz_only: Output):
+    """`job.xyz` only holds the final structure, other indices are not available."""
+    assert output_xyz_only.get_structure(index=0) is None
+    assert output_xyz_only.get_structure(fallback=False) is None
+
+
+@pytest.mark.unit
+@pytest.mark.output
+def test_get_structure_out_preferred_over_xyz(output_no_json: Output):
+    """Coordinates in the .out file take precedence over the `job.xyz` file."""
+    expected = output_no_json.get_structure()
+    (output_no_json.working_dir / "job.xyz").write_text(_XYZ_FILE)
+
+    structure = output_no_json.get_structure()
+
+    assert structure is not None and expected is not None
+    assert structure.atoms[0].coordinates.coordinates.tolist() == (
+        expected.atoms[0].coordinates.coordinates.tolist()
+    )
