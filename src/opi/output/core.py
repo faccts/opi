@@ -2785,16 +2785,13 @@ class Output:
 
         modes = cast(list[list[float]], modes)
 
-        # > ORCA stores one mode per column; the rows are the x, y, z components of each atom
-        n_atoms = len(modes) // 3
-        n_modes = len(modes[0])
-        return {
-            mode + 1: [
-                (modes[3 * atom][mode], modes[3 * atom + 1][mode], modes[3 * atom + 2][mode])
-                for atom in range(n_atoms)
-            ]
-            for mode in range(n_modes)
-        }
+        # > ORCA stores one mode per column, the rows being x1, y1, z1, x2, y2, z2, ...
+        normal_modes = {}
+        # > Transpose so that each entry holds the displacement vector of one mode
+        for mode_index, displacement in enumerate(zip(*modes), start=1):
+            x, y, z = displacement[0::3], displacement[1::3], displacement[2::3]
+            normal_modes[mode_index] = list(zip(x, y, z))
+        return normal_modes
 
     def get_imaginary_frequencies(self, *, threshold: float = 0.0) -> dict[int, float] | None:
         """
