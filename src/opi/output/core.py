@@ -822,14 +822,15 @@ class Output:
 
     def scf_converged(self) -> bool:
         """
-        Determine if ORCA SCF converged, by looking for "SUCCESS" in the ".out" file.
+        Determine if ORCA SCF converged, by looking for "SUCCESS" in the ".out" file,
+        or for the convergence message of the external xtb program.
         Check only if ORCA SCF was actually requested.
         If the ".out" file does not exist, also return False.
 
         Returns
         -------
         bool
-            True if "SUCCESS" is found in ".out" file else False
+            True if either message is found in ".out" file else False
         """
         return self._has(has_scf_converged)
 
@@ -2750,6 +2751,48 @@ class Output:
             for i, inner in enumerate(freq_list)
             if threshold is None or inner[0] < -threshold
         }
+
+    def get_normal_modes(
+        self, *, index: int = -1
+    ) -> dict[int, list[tuple[float, float, float]]] | None:
+        """
+        Returns the normal modes as Cartesian displacements of each atom. Requires a frequency
+        calculation (FREQ or NUMFREQ).
+
+        The modes are given as written by ORCA: the mass-weighted normal modes are orthonormal,
+        so the Cartesian displacements of each mode satisfy sum_i m_i * |d_i|^2 = 1, with the
+        atomic masses m_i in amu. The six (five for linear molecules) translational and
+        rotational modes are included as zero displacements.
+
+        Parameters
+        ----------
+        index : int, default: -1
+            Index of the geometry for which the normal modes should be returned. The default -1
+            refers to the final geometry. Note that in typical ORCA jobs normal modes are only
+            available for the final geometry. Silently ignores if the requested index is not
+            available and returns None.
+
+        Returns
+        -------
+        normal_modes : dict[int, list[tuple[float, float, float]]] | None
+            Dictionary mapping the 1-based mode index, as in `get_frequencies()`, to the
+            (x, y, z) displacement of every atom, in the order of the atoms in the structure.
+            None if no normal modes are found.
+        """
+        modes = self._safe_get("results_properties", "geometries", index, "hessian", "modes")
+
+        if not modes:
+            return None
+
+        modes = cast(list[list[float]], modes)
+
+        # > ORCA stores one mode per column, the rows being x1, y1, z1, x2, y2, z2, ...
+        normal_modes = {}
+        # > Transpose so that each entry holds the displacement vector of one mode
+        for mode_index, displacement in enumerate(zip(*modes), start=1):
+            x, y, z = displacement[0::3], displacement[1::3], displacement[2::3]
+            normal_modes[mode_index] = list(zip(x, y, z))
+        return normal_modes
 
     def get_imaginary_frequencies(self, *, threshold: float = 0.0) -> dict[int, float] | None:
         """
