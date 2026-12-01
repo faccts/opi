@@ -44,6 +44,7 @@ from opi.output.models.base.strict_types import (
 from opi.output.models.json.gbw.gbw_results import GbwResults
 from opi.output.models.json.gbw.properties.mo import MO
 from opi.output.models.json.property.properties.calc_time import CalculationTiming
+from opi.output.models.json.property.properties.chem_shift import ChemicalShift
 from opi.output.models.json.property.properties.ci_psi import CiPsi
 from opi.output.models.json.property.properties.dipole_moment import DipoleMoment
 from opi.output.models.json.property.properties.energy import Energy
@@ -66,6 +67,8 @@ from opi.output.models.json.property.properties.population_analysis import (
 )
 from opi.output.models.json.property.properties.quadrupole_moment import QuadrupoleMoment
 from opi.output.models.json.property.properties.roci_en import RoCisEnergy
+from opi.output.models.json.property.properties.spectrum import AbsorptionSpectrum
+from opi.output.models.json.property.properties.spin_coupling import SpinSpinCoupling
 from opi.output.models.json.property.properties.van_der_waals_correction import (
     VdwCorrection,
 )
@@ -820,14 +823,15 @@ class Output:
 
     def scf_converged(self) -> bool:
         """
-        Determine if ORCA SCF converged, by looking for "SUCCESS" in the ".out" file.
+        Determine if ORCA SCF converged, by looking for "SUCCESS" in the ".out" file,
+        or for the convergence message of the external xtb program.
         Check only if ORCA SCF was actually requested.
         If the ".out" file does not exist, also return False.
 
         Returns
         -------
         bool
-            True if "SUCCESS" is found in ".out" file else False
+            True if either message is found in ".out" file else False
         """
         return self._has(has_scf_converged)
 
@@ -996,6 +1000,93 @@ class Output:
             Returns the cube output object or returns None if the cube file cannot be retrieved.
         """
 
+        if isinstance(gbw_type, str):
+            gbw_type = GbwSuffix(gbw_type)
+
+        # > determine which gbw file to plot
+        suffix = gbw_type.value
+        gbw_file = self.gbw_json_files[gbw_index].with_suffix(suffix)
+
+        return self._plot_orbital(
+            gbw_file, index, operator=operator, resolution=resolution, timeout=timeout
+        )
+
+    def plot_nto(
+        self,
+        index: StrictNonNegativeInt,
+        /,
+        *,
+        state: StrictPositiveInt,
+        resolution: StrictNonNegativeInt = 40,
+        timeout: int = 300,
+    ) -> CubeOutput | None:
+        """
+        Generates and returns the cube file for a natural transition orbital (NTO) of an excited
+        state by running the orca_plot binary.
+        Requires a calculation of excited states (e.g. TD-DFT or CIS) in which the NTOs were
+        requested with `donto` in the `%tddft`/`%cis` block. ORCA then saves the NTOs of the singlet
+        state `state` in the file `<basename>.s<state>.nto`.
+        **Attention:** will terminate orca_plot after 300 seconds by default. If you plot something large you will have
+        to adapt this threshold or set it to -1 for waiting indefinitely!
+
+        Parameters
+        ----------
+        index: StrictNonNegativeInt
+            Index of the NTO to plot. The NTO pairs are listed in the ORCA output, e.g. `20a -> 21a`
+            for the hole NTO 20 and the particle NTO 21.
+        state: StrictPositiveInt
+            Excited state whose NTOs are plotted, counting from 1 as in the ORCA output.
+        resolution: StrictNonNegativeInt, default = 40
+            Resolution of the generated cube file. Higher numbers result in smoother plots, but also in longer orca_plot
+            run time and a larger cube file.
+        timeout: int, default = 300
+            Time after which orca_plot will be stopped. 300 seconds should be sufficient for most NTOs but when
+            something large is plotted set this to a larger value or to -1 for waiting indefinitely long.
+
+        Returns
+        -------
+        CubeOutput | None
+            Returns the cube output object or returns None if the cube file cannot be retrieved.
+
+        Raises
+        ------
+        FileNotFoundError
+            If the NTO file of the requested state does not exist.
+        """
+        nto_file = self.get_file(f".s{state}.nto")
+        return self._plot_orbital(nto_file, index, resolution=resolution, timeout=timeout)
+
+    def _plot_orbital(
+        self,
+        orbital_file: Path,
+        index: StrictNonNegativeInt,
+        /,
+        *,
+        operator: StrictNonNegativeInt = 0,
+        resolution: StrictNonNegativeInt = 40,
+        timeout: int = 300,
+    ) -> CubeOutput | None:
+        """
+        Runs orca_plot to generate the cube file of an orbital stored in `orbital_file`.
+
+        Parameters
+        ----------
+        orbital_file: Path
+            File holding the orbitals, e.g. a .gbw, .loc or .nto file.
+        index: StrictNonNegativeInt
+            Index of the orbital to plot.
+        operator : StrictNonNegativeInt, default = 0
+            Operator of the orbital, alpha orbitals are indicated by 0 and beta orbitals by 1.
+        resolution: StrictNonNegativeInt, default = 40
+            Resolution of the generated cube file.
+        timeout: int, default = 300
+            Time after which orca_plot will be stopped, -1 for waiting indefinitely long.
+
+        Returns
+        -------
+        CubeOutput | None
+            Returns the cube output object or returns None if the cube file cannot be retrieved.
+        """
         operator_list = ["a", "b"]
 
         # > Define input string for orca_plot.
@@ -1015,19 +1106,12 @@ class Output:
             "12",  # Exit the program
         ]
 
-        if isinstance(gbw_type, str):
-            gbw_type = GbwSuffix(gbw_type)
+        self.run_orca_plot(stdin_list, timeout=timeout, gbw_file=orbital_file)
 
-        # > determine which gbw file to plot
-        suffix = gbw_type.value
-        gbw_file = self.gbw_json_files[gbw_index].with_suffix(suffix)
-
-        self.run_orca_plot(stdin_list, timeout=timeout, gbw_file=gbw_file)
-
-        # > get the resulting cube file as string
+        # > orca_plot names the cube file after the orbital file, e.g. `job.s3.mo20a.cube`
+        # > for the orbital file `job.s3.nto`
         cube_file = self.get_file(
-            f".mo{index}{operator_list[operator]}.cube",
-            basename=self.gbw_json_files[gbw_index].stem,
+            f".mo{index}{operator_list[operator]}.cube", basename=orbital_file.stem
         )
 
         if not cube_file.is_file():
@@ -2305,6 +2389,100 @@ class Output:
 
         return pol
 
+    def get_absorption_spectrum(self, *, index: int = -1) -> list[AbsorptionSpectrum] | None:
+        """
+        Easy access to the electronic absorption (UV/Vis) spectrum from the properties results.
+        Requires a calculation of electronic excitations (e.g. TD-DFT, CIS, ROCIS or EOM-CCSD).
+        ORCA usually reports the spectrum for the electric dipole operator in both the length and
+        the velocity representation, hence one entry per representation is returned.
+
+        Parameters
+        ----------
+        index : int, default: -1
+            Index of the geometry for which the spectrum should be returned. The default -1 refers to the final geometry.
+            Silently ignores if the requested index is not available and returns None.
+
+        Returns
+        ----------
+        absorption_spectrum : list[AbsorptionSpectrum] | None
+            Returns the spectra or None if there is none in the output for the requested index.
+        """
+
+        absorption_spectrum = self._safe_get(
+            "results_properties", "geometries", index, "absorption_spectrum"
+        )
+
+        if absorption_spectrum is not None:
+            absorption_spectrum = cast(list[AbsorptionSpectrum], absorption_spectrum)
+
+        return absorption_spectrum
+
+    def get_chemical_shift(self, *, index: int = -1) -> list[ChemicalShift] | None:
+        """
+        Easy access to the NMR chemical shielding tensors from the properties results.
+        Requires an NMR calculation (`Property.NMR` or `%eprnmr` with the `shift` flag).
+        ORCA reports one entry per method and density type, so the entry of interest has to be
+        selected via `method` and `level`. The following combinations occur:
+
+        - HF and DFT: `("SCF", "Relaxed density")`
+        - MP2 and double hybrids: additionally `("MP2", "Unrelaxed density")` and
+          `("MP2", "Relaxed density")`. The SCF entry contains only the SCF part, e.g. without
+          the perturbative correction of a double hybrid, so the relaxed MP2 entry is usually
+          the one of interest.
+
+        Note that these are shielding constants, not shifts relative to a reference compound.
+        A chemical shift is obtained as the difference to the shielding of a reference calculated
+        at the same level of theory.
+
+        Parameters
+        ----------
+        index : int, default: -1
+            Index of the geometry for which the shieldings should be returned. The default -1 refers to the final geometry.
+            Silently ignores if the requested index is not available and returns None.
+
+        Returns
+        ----------
+        chemical_shift : list[ChemicalShift] | None
+            Returns the shieldings or None if there is none in the output for the requested index.
+        """
+
+        chemical_shift = self._safe_get("results_properties", "geometries", index, "chemical_shift")
+
+        if chemical_shift is not None:
+            chemical_shift = cast(list[ChemicalShift], chemical_shift)
+
+        return chemical_shift
+
+    def get_spin_spin_coupling(self, *, index: int = -1) -> list[SpinSpinCoupling] | None:
+        """
+        Easy access to the NMR spin-spin coupling constants from the properties results.
+        Requires an NMR calculation with the coupling flags enabled, e.g. `ssall` on the `nuclei`
+        option of `BlockEprnmr`. As for the shieldings, ORCA reports one entry per method and
+        density type, selected via `method` and `level`. For HF, DFT, MP2 and double hybrids
+        there is a single `("SCF", "Relaxed density")` entry, as ORCA computes the couplings at
+        the SCF level only, e.g. without the perturbative correction of a double hybrid.
+
+        Parameters
+        ----------
+        index : int, default: -1
+            Index of the geometry for which the couplings should be returned. The default -1 refers to the final geometry.
+            Silently ignores if the requested index is not available and returns None.
+
+        Returns
+        ----------
+        spin_spin_coupling : list[SpinSpinCoupling] | None
+            Returns the couplings or None if there is none in the output for the requested index.
+        """
+
+        spin_spin_coupling = self._safe_get(
+            "results_properties", "geometries", index, "spin_spin_coupling"
+        )
+
+        if spin_spin_coupling is not None:
+            spin_spin_coupling = cast(list[SpinSpinCoupling], spin_spin_coupling)
+
+        return spin_spin_coupling
+
     def get_s2(
         self, *, index: int = -1
     ) -> tuple[StrictFiniteFloat, StrictFiniteFloat] | tuple[None, None]:
@@ -2574,6 +2752,48 @@ class Output:
             for i, inner in enumerate(freq_list)
             if threshold is None or inner[0] < -threshold
         }
+
+    def get_normal_modes(
+        self, *, index: int = -1
+    ) -> dict[int, list[tuple[float, float, float]]] | None:
+        """
+        Returns the normal modes as Cartesian displacements of each atom. Requires a frequency
+        calculation (FREQ or NUMFREQ).
+
+        The modes are given as written by ORCA: the mass-weighted normal modes are orthonormal,
+        so the Cartesian displacements of each mode satisfy sum_i m_i * |d_i|^2 = 1, with the
+        atomic masses m_i in amu. The six (five for linear molecules) translational and
+        rotational modes are included as zero displacements.
+
+        Parameters
+        ----------
+        index : int, default: -1
+            Index of the geometry for which the normal modes should be returned. The default -1
+            refers to the final geometry. Note that in typical ORCA jobs normal modes are only
+            available for the final geometry. Silently ignores if the requested index is not
+            available and returns None.
+
+        Returns
+        -------
+        normal_modes : dict[int, list[tuple[float, float, float]]] | None
+            Dictionary mapping the 1-based mode index, as in `get_frequencies()`, to the
+            (x, y, z) displacement of every atom, in the order of the atoms in the structure.
+            None if no normal modes are found.
+        """
+        modes = self._safe_get("results_properties", "geometries", index, "hessian", "modes")
+
+        if not modes:
+            return None
+
+        modes = cast(list[list[float]], modes)
+
+        # > ORCA stores one mode per column, the rows being x1, y1, z1, x2, y2, z2, ...
+        normal_modes = {}
+        # > Transpose so that each entry holds the displacement vector of one mode
+        for mode_index, displacement in enumerate(zip(*modes), start=1):
+            x, y, z = displacement[0::3], displacement[1::3], displacement[2::3]
+            normal_modes[mode_index] = list(zip(x, y, z))
+        return normal_modes
 
     def get_imaginary_frequencies(self, *, threshold: float = 0.0) -> dict[int, float] | None:
         """
