@@ -73,6 +73,8 @@
 - Added `Output.get_chemical_shift()` and `Output.get_spin_spin_coupling()` which return the calculated NMR shielding tensors and spin-spin coupling constants (#313).
 - Added the missing `siso`, `saniso`, `sdso`, `spso`, `mult`, `irrep` and `state` fields to `ChemicalShift` and `numofnucpairssd_fc` to `SpinSpinCoupling` (#313).
 - Added a tutorial notebook on the calculation of an NMR spectrum (#313).
+- Added `SolvationModel.ALPB` for the ALPB implicit solvation of xTB methods, e.g. `SolvationModel.ALPB(Solvent.WATER)` (#326).
+- Added `Output.get_normal_modes()` to get the normal modes as Cartesian displacements of each atom, keyed by the mode index of `Output.get_frequencies()` (#327).
 
 ### Changed
 - Refactored methods from Runner into BaseRunner (#193)
@@ -107,6 +109,7 @@
 - OPI now finds the ORCA helper binaries (e.g. `orca_plot`) when the `orca` it is pointed to, directly or through `$PATH`, sits at the top of an installation that keeps its binaries in `bin/` and its libraries in `lib/`.(#321)
 - Fixed `TdDft.xy` (`X+Y`), which failed validation for full TD-DFT (RPA) runs because the amplitudes are a list of rows, and added the previously unmodelled `X-Y` amplitudes as `TdDft.x_minus_y` (#309).
 - Added the missing `energy`, `irrep`, `multiplicity` and `tda` fields to `TdDft` (#309).
+- `Output.scf_converged()` now also detects the converged SCC of the external xtb program (e.g. `GFN2-XTB`), which does not print "SUCCESS" (#328).
 - `BlockMethod.exchange` and `BlockMethod.correlation` now also accept the LibXC exchange and correlation components available in ORCA, e.g. `BlockMethod(correlation="gga_c_p86")` (#330).
 
 ## [2.0.0] - 2026-02-10
