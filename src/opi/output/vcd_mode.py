@@ -24,14 +24,14 @@ class VcdMode:
     @classmethod
     def from_string(cls, line: str) -> "VcdMode":
         """
-        Parse a string line like:
+        Parse a line of the ORCA VCD spectrum like:
             12   965.0         46.23
-        and initializes `VcdMode` from it.
+        and initialize `VcdMode` from it.
 
         Arguments
         ---------
         line: str
-            String line from which to parse.
+            Line from which to parse.
 
         Returns
         ---------
@@ -41,14 +41,14 @@ class VcdMode:
         Raises
         ---------
         ValueError
-            If the string cannot be properly parsed.
+            If the line is not a line of the VCD spectrum.
         """
-        parts = line.replace(":", "").split()
+        mode, wavenumber, intensity, *_ = line.split()
 
         return cls(
-            mode=int(parts[0]),
-            wavenumber=float(parts[1]),
-            intensity=float(parts[2]),
+            mode=int(mode.rstrip(":")),
+            wavenumber=float(wavenumber),
+            intensity=float(intensity),
         )
 
     @classmethod
