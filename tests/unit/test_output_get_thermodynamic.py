@@ -1,6 +1,6 @@
 import pytest
 
-from opi.exceptions import OpiOutputNotParsedError
+from opi.exceptions import OpiOutputIndexError, OpiOutputNotParsedError
 from opi.output.core import Output
 from opi.utils.element import ATOMIC_MASSES_FROM_ELEMENT
 
@@ -184,9 +184,10 @@ def test_get_normal_modes_mass_weighted_normalized(output_object_factory, task):
 
 @pytest.mark.unit
 @pytest.mark.output
-def test_get_normal_modes_returns_none(empty_output_object: Output):
-    """Test if `Output.get_normal_modes()` returns None without frequency data."""
-    assert empty_output_object.get_normal_modes() is None
+def test_get_normal_modes_raises_without_parsed_output(empty_output_object: Output):
+    """Test if `Output.get_normal_modes()` raises `OpiOutputNotParsedError` without parsed output."""
+    with pytest.raises(OpiOutputNotParsedError):
+        empty_output_object.get_normal_modes()
 
 
 @pytest.mark.unit
@@ -221,7 +222,8 @@ def test_is_pes_transition_state_returns_false_for_minimum(output_object_factory
 @pytest.mark.unit
 @pytest.mark.output
 @pytest.mark.parametrize("task", ["rama"])
-def test_get_normal_modes_unavailable_index_returns_none(output_object_factory, task):
-    """Test if `Output.get_normal_modes()` returns None for a geometry index that is not available."""
+def test_get_normal_modes_raises_for_invalid_index(output_object_factory, task):
+    """Test if `Output.get_normal_modes()` raises `OpiOutputIndexError` for a geometry index out of range."""
     output_object = output_object_factory(task)
-    assert output_object.get_normal_modes(index=100) is None
+    with pytest.raises(OpiOutputIndexError):
+        output_object.get_normal_modes(index=100)

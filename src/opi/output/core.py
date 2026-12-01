@@ -2806,7 +2806,7 @@ class Output:
         ----------
         index : int, default: -1
             Index of the geometry for which the shieldings should be returned. The default -1 refers to the final geometry.
-            Silently ignores if the requested index is not available and returns None.
+            Raises an `OpiOutputIndexError` if the requested index is not available.
 
         Returns
         ----------
@@ -2814,7 +2814,7 @@ class Output:
             Returns the shieldings or None if there is none in the output for the requested index.
         """
 
-        chemical_shift = self._safe_get("results_properties", "geometries", index, "chemical_shift")
+        chemical_shift = self._get_geometry_data(index, "chemical_shift")
 
         if chemical_shift is not None:
             chemical_shift = cast(list[ChemicalShift], chemical_shift)
@@ -2834,7 +2834,7 @@ class Output:
         ----------
         index : int, default: -1
             Index of the geometry for which the couplings should be returned. The default -1 refers to the final geometry.
-            Silently ignores if the requested index is not available and returns None.
+            Raises an `OpiOutputIndexError` if the requested index is not available.
 
         Returns
         ----------
@@ -2842,9 +2842,7 @@ class Output:
             Returns the couplings or None if there is none in the output for the requested index.
         """
 
-        spin_spin_coupling = self._safe_get(
-            "results_properties", "geometries", index, "spin_spin_coupling"
-        )
+        spin_spin_coupling = self._get_geometry_data(index, "spin_spin_coupling")
 
         if spin_spin_coupling is not None:
             spin_spin_coupling = cast(list[SpinSpinCoupling], spin_spin_coupling)
@@ -3133,9 +3131,9 @@ class Output:
         ----------
         index : int, default: -1
             Index of the geometry for which the normal modes should be returned. The default -1
-            refers to the final geometry. Note that in typical ORCA jobs normal modes are only
-            available for the final geometry. Silently ignores if the requested index is not
-            available and returns None.
+            refers to the final geometry. Raises an `OpiOutputIndexError` if the requested index
+            is not available. Note that in typical ORCA jobs normal modes are only available for
+            the final geometry.
 
         Returns
         -------
@@ -3144,7 +3142,7 @@ class Output:
             (x, y, z) displacement of every atom, in the order of the atoms in the structure.
             None if no normal modes are found.
         """
-        modes = self._safe_get("results_properties", "geometries", index, "hessian", "modes")
+        modes = self._get_geometry_data(index, "hessian", "modes")
 
         if not modes:
             return None
