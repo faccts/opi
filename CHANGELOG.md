@@ -76,6 +76,7 @@
 - Added `SolvationModel.ALPB` for the ALPB implicit solvation of xTB methods, e.g. `SolvationModel.ALPB(Solvent.WATER)` (#326).
 - Added `Output.get_normal_modes()` to get the normal modes as Cartesian displacements of each atom, keyed by the mode index of `Output.get_frequencies()` (#327).
 - Added `Input.add_arbitrary_string_from_file()` to add the contents of a text file as an arbitrary string (#329).
+- Added a manually started GitHub Actions release workflow that builds a tagged release, uploads it to TestPyPI, verifies it and then uploads the same files to PyPI; see `.github/RELEASING.md` (#333).
 
 ### Changed
 - Refactored methods from Runner into BaseRunner (#193)
