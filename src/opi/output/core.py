@@ -85,6 +85,7 @@ from opi.output.models.json.property.properties.van_der_waals_correction import 
 from opi.output.models.json.property.property_results import (
     PropertyResults,
 )
+from opi.output.vcd_mode import VcdMode
 from opi.utils.misc import check_minimal_version, lowercase
 from opi.utils.orca_version import OrcaVersion
 from opi.utils.units import AU_TO_ANGST, AU_TO_EV
@@ -3626,6 +3627,36 @@ class Output:
                 break
 
         return ir_dict or None
+
+    def get_vcd(self) -> dict[int, VcdMode] | None:
+        """
+        Easy access to the vibrational circular dichroism (VCD) spectrum from the ORCA output file.
+        Requires a frequency calculation with `dovcd` enabled in the `%freq` block.
+        Note that VCD cannot be calculated with `NUMFREQ`.
+
+        Returns
+        ----------
+        vcd_spectrum : dict[int, VcdMode] | None
+            Returns the VCD data of each mode, keyed by the mode number,
+            or None if there is no VCD spectrum in the output.
+        """
+
+        outfile = self.get_outfile()
+        # > The header line is searched instead of the block title,
+        # > as the title is separated from the table by empty lines
+        vcd_string = "VCD-Intensity"
+        vcd_data = get_lines_from_block(outfile, vcd_string, index=-1, offset=3)
+
+        vcd_spectrum = {}
+        for vcd_line in vcd_data:
+            try:
+                vcd_mode = VcdMode.from_string(vcd_line)
+                vcd_spectrum[vcd_mode.mode] = vcd_mode
+            # > The table ends at the first line that is not a mode
+            except ValueError:
+                break
+
+        return vcd_spectrum or None
 
     def get_free_solvation_energy_opencosmors(self) -> float | None:
         """
