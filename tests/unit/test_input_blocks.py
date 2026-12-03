@@ -1,4 +1,5 @@
 import pytest
+from pydantic import ValidationError
 
 from opi.core import Calculator
 from opi.input.blocks import (
@@ -697,3 +698,56 @@ def test_basisshell_rejects_unsupported_angmom(angmom: str):
     """Test for `BasisShell`: ORCA has no j shell and supports no shells above l = 10."""
     with pytest.raises(ValueError):
         BasisShell(angmom=angmom, primitives=[(1.0, 1.0)])
+
+
+# ---------------------------------------------------------------------------
+# `Rotate` (formatting of `BlockScf.rotate`)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.unit
+@pytest.mark.input
+@pytest.mark.parametrize(
+    "rotate, expected",
+    [
+        ([19, 20], "rotate {19, 20} end\n"),
+        ([19, 20, 90.0], "rotate {19, 20, 90.0} end\n"),
+        ([[251, 253], [252, 255], [263, 267]], "rotate {251, 253} {252, 255} {263, 267} end\n"),
+        ([[251, 253], [252, 255, 45.0]], "rotate {251, 253} {252, 255, 45.0} end\n"),
+    ],
+)
+def test_rotate_format(rotate: list, expected: str):
+    """Test for `Rotate`: one or several rotations are written inside a single `rotate ... end`."""
+    assert expected in BlockScf(rotate=rotate).format_orca()
+
+
+@pytest.mark.unit
+@pytest.mark.input
+def test_rotate_rejects_invalid():
+    """Test for `Rotate`: each rotation is validated, also when several are given."""
+    with pytest.raises(ValidationError, match="Third element must be a float"):
+        BlockScf(rotate=[[251, 253], [252, 255, 90]])
+
+
+@pytest.mark.unit
+@pytest.mark.input
+@pytest.mark.parametrize(
+    "exchange, correlation",
+    [("x_becke", "gga_c_p86"), ("gga_x_b88", "lda_c_pz"), ("hyb_gga_x_cam_s12g", "mgga_c_bc95")],
+)
+def test_block_method_libxc_components(exchange: str, correlation: str):
+    """Test for `BlockMethod`: LibXC exchange and correlation components are accepted and written."""
+    block = BlockMethod(method="dft", exchange=exchange, correlation=correlation)
+    assert f"exchange {exchange}\n" in block.format_orca()
+    assert f"correlation {correlation}\n" in block.format_orca()
+
+
+@pytest.mark.unit
+@pytest.mark.input
+@pytest.mark.parametrize(
+    "field, value", [("exchange", "gga_c_p86"), ("correlation", "gga_xc_b97_d")]
+)
+def test_block_method_rejects_wrong_libxc_component(field: str, value: str):
+    """Test for `BlockMethod`: a LibXC component of the wrong kind is rejected."""
+    with pytest.raises(ValidationError):
+        BlockMethod(**{field: value})
