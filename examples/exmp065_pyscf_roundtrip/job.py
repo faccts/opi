@@ -19,6 +19,7 @@ with def2-QZVPP, which is transferred along with the basis set.
 Requires the optional dependency PySCF (`pip install pyscf`).
 """
 
+import importlib.util
 import shutil
 import sys
 from pathlib import Path
@@ -65,6 +66,12 @@ def run_orca(structure: Structure, working_dir: Path, basename: str, moinp: Path
 def run_exmp065(
     structure: Structure | None = None, working_dir: Path | None = Path("RUN")
 ) -> Output:
+    # > PySCF is an optional dependency of OPI, stop before running ORCA if it is missing
+    if importlib.util.find_spec("pyscf") is None:
+        print("This example requires PySCF: pip install pyscf")
+        sys.exit(1)
+    # << END OF IF
+
     # > recreate the working dir
     shutil.rmtree(working_dir, ignore_errors=True)
     working_dir.mkdir()
