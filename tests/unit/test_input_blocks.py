@@ -3,16 +3,27 @@ from pydantic import ValidationError
 
 from opi.core import Calculator
 from opi.input.blocks import (
+    BasisShell,
     Block,
     BlockABC,
+    BlockAutoCI,
+    BlockBasis,
     BlockEprnmr,
     BlockGeom,
+    BlockGoat,
+    BlockIce,
     BlockMethod,
+    BlockQmmm,
     BlockScf,
+    Constraint,
+    NewBasis,
     Nuclei,
     NucleiFlag,
     Scan,
+    Trah,
 )
+from opi.input.blocks.block_frag import FragProc
+from opi.input.simple_keywords import BasisSet
 from opi.utils.element import Element
 
 """
@@ -569,7 +580,7 @@ def test_add_blocks_merge_does_not_mutate_previously_stored_block(calc: Calculat
 )
 def test_scan_valuelist_format(scan: Scan | str):
     """Test for `Scan`: a valuelist is written space-separated and terminated with `end`."""
-    assert "scan B 0 1 [1.0 2.0 3.0] end\n" in BlockGeom(scan=scan).format_orca()
+    assert "scan b 0 1 [1.0 2.0 3.0] end\n" in BlockGeom(scan=scan).format_orca()
 
 
 @pytest.mark.unit
@@ -579,6 +590,144 @@ def test_scan_from_string_rejects_invalid(scan: str):
     """Test for `Scan.from_string()`: malformed or trailing input is rejected, not truncated."""
     with pytest.raises(ValueError, match="Invalid scan string"):
         BlockGeom(scan=scan)
+
+
+@pytest.mark.unit
+@pytest.mark.input
+def test_newbasis_shells_format():
+    """Test for `NewBasis`: explicit shells are written in ORCA's basis set syntax and order."""
+    block = BlockBasis(
+        addgto=NewBasis(
+            element=Element.BISMUTH,
+            shells=[
+                BasisShell(angmom="g", primitives=[(0.4203, 1.0)]),
+                BasisShell(angmom="s", primitives=[(10.0, 0.25), (1.5, 0.75)]),
+            ],
+        )
+    )
+
+    assert block.format_orca() == (
+        "%basis\n"
+        "    addgto Bi\n"
+        "      G 1\n"
+        "        1 0.4203 1.0\n"
+        "      S 2\n"
+        "        1 10.0 0.25\n"
+        "        2 1.5 0.75\n"
+        "    end\n"
+        "end"
+    )
+
+
+@pytest.mark.unit
+@pytest.mark.input
+def test_newbasis_keyword_format():
+    """Test for `NewBasis`: a basis set keyword is still written as quoted name."""
+    block = BlockBasis(newgto=NewBasis(element=Element.OXYGEN, basis=BasisSet.MA_DEF2_SVP))
+
+    assert block.format_orca() == '%basis\n    newgto O "ma-def2-svp" end\nend'
+
+
+@pytest.mark.unit
+@pytest.mark.input
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {},
+        {"basis": BasisSet.DEF2_SVP, "shells": [BasisShell(angmom="g", primitives=[(1.0, 1.0)])]},
+        {"shells": []},
+    ],
+)
+def test_newbasis_requires_basis_or_shells(kwargs: dict):
+    """Test for `NewBasis`: exactly one of `basis` and non-empty `shells` must be given."""
+    with pytest.raises(ValueError):
+        NewBasis(element=Element.BISMUTH, **kwargs)
+
+
+@pytest.mark.unit
+@pytest.mark.input
+@pytest.mark.parametrize(
+    "primitives",
+    [
+        [],
+        [(-1.0, 1.0)],
+        [(0.0, 1.0)],
+        [(float("nan"), 1.0)],
+        [(float("inf"), 1.0)],
+        [(1.0, float("nan"))],
+        [(1.0, float("inf"))],
+    ],
+)
+def test_basisshell_rejects_invalid_primitives(primitives: list):
+    """Test for `BasisShell`: primitives need a positive, finite exponent and a finite coefficient."""
+    with pytest.raises(ValueError):
+        BasisShell(angmom="s", primitives=primitives)
+
+
+@pytest.mark.unit
+@pytest.mark.input
+def test_newbasis_validates_assignment():
+    """Test for `NewBasis`: shells assigned next to a basis set keyword are rejected."""
+    newbasis = NewBasis(element=Element.OXYGEN, basis=BasisSet.DEF2_SVP)
+
+    with pytest.raises(ValidationError):
+        newbasis.shells = [BasisShell(angmom="s", primitives=[(0.1, 1.0)])]
+
+
+@pytest.mark.unit
+@pytest.mark.input
+def test_newbasis_rejects_shells_emptied_in_place():
+    """Test for `NewBasis`: shells removed from the list after creation are not written as empty."""
+    newbasis = NewBasis(
+        element=Element.OXYGEN, shells=[BasisShell(angmom="s", primitives=[(0.1, 1.0)])]
+    )
+    assert newbasis.shells is not None
+    newbasis.shells.clear()
+
+    with pytest.raises(ValueError, match="must not be empty"):
+        BlockBasis(addgto=newbasis).format_orca()
+
+
+@pytest.mark.unit
+@pytest.mark.input
+def test_newecp_rejects_shells():
+    """Test for `BlockBasis.newecp`: ECPs cannot be given as basis set shells, also if assigned later."""
+    shells = [BasisShell(angmom="g", primitives=[(1.0, 1.0)])]
+    block = BlockBasis()
+
+    with pytest.raises(ValueError, match="newecp"):
+        block.newecp = NewBasis(element=Element.BISMUTH, shells=shells)
+    with pytest.raises(ValueError, match="newecp"):
+        BlockBasis(newecp=NewBasis(element=Element.BISMUTH, shells=shells))
+
+
+@pytest.mark.unit
+@pytest.mark.input
+def test_basisshell_accepts_uppercase_angmom():
+    """Test for `BasisShell`: the angular momentum may be given in uppercase, as ORCA prints it."""
+    shell = BasisShell(angmom="G", primitives=[(0.4203, 1.0)])
+
+    assert shell.angmom == "g"
+    assert str(shell) == "G 1\n  1 0.4203 1.0"
+
+
+@pytest.mark.unit
+@pytest.mark.input
+@pytest.mark.parametrize("angmom", ["i", "k", "l", "m", "n"])
+def test_basisshell_accepts_high_angmom(angmom: str):
+    """Test for `BasisShell`: ORCA supports shells up to l = 10 (n), skipping the letter j."""
+    shell = BasisShell(angmom=angmom, primitives=[(1.0, 1.0)])
+
+    assert str(shell).startswith(f"{angmom.upper()} 1")
+
+
+@pytest.mark.unit
+@pytest.mark.input
+@pytest.mark.parametrize("angmom", ["j", "o"])
+def test_basisshell_rejects_unsupported_angmom(angmom: str):
+    """Test for `BasisShell`: ORCA has no j shell and supports no shells above l = 10."""
+    with pytest.raises(ValueError):
+        BasisShell(angmom=angmom, primitives=[(1.0, 1.0)])
 
 
 # ---------------------------------------------------------------------------
@@ -608,3 +757,129 @@ def test_rotate_rejects_invalid():
     """Test for `Rotate`: each rotation is validated, also when several are given."""
     with pytest.raises(ValidationError, match="Third element must be a float"):
         BlockScf(rotate=[[251, 253], [252, 255, 90]])
+
+
+# ---------------------------------------------------------------------------
+# Case-insensitive `Literal` options
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.unit
+@pytest.mark.input
+@pytest.mark.parametrize(
+    "block_cls, field, value, expected",
+    [
+        (BlockScf, "scfmode", "Direct", "direct"),
+        (BlockScf, "convergence", "VERYTIGHT", "verytight"),
+        (BlockGoat, "gfnuphill", "XTB2", "xtb2"),
+        (BlockIce, "icetype", "CSFs", "csfs"),
+        (BlockQmmm, "forcefieldinput", "Amber", "amber"),
+        (BlockAutoCI, "citype", "CCSD(T)", "ccsd(t)"),
+    ],
+)
+def test_literal_case_insensitive(block_cls: type, field: str, value: str, expected: str):
+    """Test for `BlockABC`: a `Literal` option accepts any casing and stores it in lowercase."""
+    assert getattr(block_cls(**{field: value}), field) == expected
+
+
+@pytest.mark.unit
+@pytest.mark.input
+def test_literal_case_insensitive_sub_blocks():
+    """Test for the sub-block models: their `Literal` fields accept any casing, too."""
+    assert Trah(precond="Full").precond == "full"
+    nuclei = Nuclei(mode="ALL", atom=Element.HYDROGEN, flags=NucleiFlag(aiso=True))
+    assert nuclei.mode == "all"
+    constraint = Constraint(mode="B", atom1=0, atom2=1)
+    assert constraint.mode == "b"
+    assert str(constraint) == "{ b 0 1 c }"
+    assert Constraint.from_string("{ B 0 1 C }") == constraint
+
+
+@pytest.mark.unit
+@pytest.mark.input
+def test_literal_case_insensitive_rejects_unknown():
+    """Test for `BlockABC`: a string that matches no `Literal` value is still rejected."""
+    with pytest.raises(ValidationError):
+        BlockScf(scfmode="semi-direct")
+
+
+@pytest.mark.unit
+@pytest.mark.input
+def test_literal_case_insensitive_on_assignment():
+    """Test for `BlockABC` and the sub-block models: an assigned `Literal` option is lowercased."""
+    block = BlockAutoCI()
+    block.citype = "CCSD"
+    assert block.citype == "ccsd"
+    assert "citype ccsd\n" in block.format_orca()
+    constraint = Constraint(mode="b", atom1=0, atom2=1)
+    constraint.mode = "B"
+    assert constraint.mode == "b"
+
+
+@pytest.mark.unit
+@pytest.mark.input
+def test_assignment_is_validated():
+    """Test for `BlockABC` and the sub-block models: an invalid assigned value is rejected."""
+    block = BlockScf()
+    with pytest.raises(ValidationError):
+        block.scfmode = "semi-direct"
+    assert block.scfmode is None
+    with pytest.raises(ValidationError):
+        Trah().precond = "partial"
+
+
+@pytest.mark.unit
+@pytest.mark.input
+def test_literal_list_case_insensitive():
+    """Test for `CaseInsensitiveLiteralModel`: the items of a list of `Literal`s accept any casing."""
+    fragproc = FragProc(flags=["Extend", "WATER"])
+    assert fragproc.flags == ["extend", "water"]
+    fragproc.flags = ["DelWater"]
+    assert fragproc.flags == ["delwater"]
+    assert FragProc.from_string("Extend, Water").flags == ["extend", "water"]
+
+
+@pytest.mark.unit
+@pytest.mark.input
+def test_scf_sub_block_from_dict_is_validated():
+    """Test for the SCF sub-blocks: options given as dict are lowercased and validated."""
+    assert BlockScf(trah={"precond": "Full"}).trah.precond == "full"
+    with pytest.raises(ValidationError):
+        BlockScf(trah={"precond": "bogus"})
+
+
+@pytest.mark.unit
+@pytest.mark.input
+def test_geom_coordinate_can_be_edited_stepwise():
+    """
+    Test for the `BlockGeom` coordinate models: their mode and atoms depend on each other, so
+    assigned values are not validated, which allows invalid intermediate states.
+    """
+    constraint = Constraint(mode="b", atom1=0, atom2=1)
+    constraint.atom2 = None
+    constraint.mode = "C"
+    assert str(constraint) == "{ c 0 c }"
+
+
+@pytest.mark.unit
+@pytest.mark.input
+@pytest.mark.parametrize(
+    "exchange, correlation",
+    [("x_becke", "gga_c_p86"), ("gga_x_b88", "lda_c_pz"), ("hyb_gga_x_cam_s12g", "mgga_c_bc95")],
+)
+def test_block_method_libxc_components(exchange: str, correlation: str):
+    """Test for `BlockMethod`: LibXC exchange and correlation components are accepted and written."""
+    block = BlockMethod(method="dft", exchange=exchange, correlation=correlation)
+    assert f"exchange {exchange}\n" in block.format_orca()
+    assert f"correlation {correlation}\n" in block.format_orca()
+
+
+@pytest.mark.unit
+@pytest.mark.input
+@pytest.mark.parametrize(
+    "field, value", [("exchange", "gga_c_p86"), ("correlation", "gga_xc_b97_d")]
+)
+def test_block_method_rejects_wrong_libxc_component(field: str, value: str):
+    """Test for `BlockMethod`: a LibXC component of the wrong kind is rejected."""
+    with pytest.raises(ValidationError):
+        BlockMethod(**{field: value})

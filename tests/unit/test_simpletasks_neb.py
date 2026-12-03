@@ -19,7 +19,7 @@ Unit tests for `NebTask`, `NebSettings` and `NebResults`:
 - NebTask.add_product() rejects a product whose atoms do not match the reactant
 - NebTask.run() requires the product as keyword argument and passes it to ORCA
 - NebResults reads the minimal energy pathway from a `_MEP_trj.xyz` file of a real ORCA run
-  (GFN2-xTB NEB-CI of the ethane rotation, as run by examples/exmp065_neb_simpletask)
+  (GFN2-xTB NEB-CI of the ethane rotation, as run by examples/exmp067_neb_simpletask)
 - NebResults.status requires normal termination and NEB convergence, but no "SUCCESS"
 """
 

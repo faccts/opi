@@ -1,5 +1,6 @@
 import pytest
 
+from opi.exceptions import OpiOutputNotParsedError
 from opi.output.models.json.property.properties.chem_shift import ChemicalShift
 from opi.output.models.json.property.properties.spin_coupling import SpinSpinCoupling
 
@@ -34,9 +35,10 @@ def test_get_chemical_shift_returns_shieldings(output_object_factory, task: str)
 
 @pytest.mark.unit
 @pytest.mark.output
-def test_get_chemical_shift_returns_none(empty_output_object):
-    """Test if `Output.get_chemical_shift()` returns None when expected."""
-    assert not empty_output_object.get_chemical_shift()
+def test_get_chemical_shift_raises_without_parsed_output(empty_output_object):
+    """Test if `Output.get_chemical_shift()` raises `OpiOutputNotParsedError` without parsed output."""
+    with pytest.raises(OpiOutputNotParsedError):
+        empty_output_object.get_chemical_shift()
 
 
 @pytest.mark.unit
@@ -59,6 +61,7 @@ def test_get_spin_spin_coupling_returns_couplings(output_object_factory, task: s
 
 @pytest.mark.unit
 @pytest.mark.output
-def test_get_spin_spin_coupling_returns_none(empty_output_object):
-    """Test if `Output.get_spin_spin_coupling()` returns None when expected."""
-    assert not empty_output_object.get_spin_spin_coupling()
+def test_get_spin_spin_coupling_raises_without_parsed_output(empty_output_object):
+    """Test if `Output.get_spin_spin_coupling()` raises `OpiOutputNotParsedError` without parsed output."""
+    with pytest.raises(OpiOutputNotParsedError):
+        empty_output_object.get_spin_spin_coupling()

@@ -1,13 +1,13 @@
 import pytest
 
-from examples.exmp065_neb_simpletask.job import run_exmp065
+from examples.exmp067_neb_simpletask.job import run_exmp067
 
 
 @pytest.mark.examples
 @pytest.mark.orca
-def test_exmp065_neb_simpletask(tmp_path) -> None:
+def test_exmp067_neb_simpletask(tmp_path) -> None:
     """Ensure the NEB simple task finds the rotation barrier of ethane."""
-    results = run_exmp065(working_dir=tmp_path)
+    results = run_exmp067(working_dir=tmp_path)
 
     assert results.status
     structures, energies = results.primary_property

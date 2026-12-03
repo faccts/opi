@@ -7,7 +7,7 @@ from opi.simple_tasks import NebResults, NebSettings, NebTask
 from opi.utils.units import AU_TO_KCAL
 
 
-def run_exmp065(
+def run_exmp067(
     reactant: Structure | None = None,
     product: Structure | None = None,
     working_dir: Path = Path("RUN"),
@@ -48,4 +48,4 @@ def run_exmp065(
 
 
 if __name__ == "__main__":
-    run_exmp065()
+    run_exmp067()
