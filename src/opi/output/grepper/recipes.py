@@ -15,6 +15,7 @@ from opi.output.grepper.patterns import (
     NEB_CONVERGED,
     SCF_CONVERGED,
     TERMINATED_NORMALLY,
+    XTB_SCF_CONVERGED,
 )
 
 # > Coordinate line of the input file as echoed in the output, e.g. "| 10> * xyz 0 1"
@@ -163,6 +164,30 @@ def get_float_from_line(
             raise
         else:
             return None
+
+
+def get_lines_with_strings(file_name: Path, /, *search_for: str) -> list[str] | None:
+    """
+    Get the lines of `file_name` that contain any of several strings, in the order of the file.
+
+    Parameters
+    ----------
+    file_name : Path
+        Path to the file that should be searched.
+    *search_for : str
+        Strings that are searched for (case-sensitive).
+
+    Returns
+    -------
+    list[str] | None
+        The matching lines, or None if `file_name` does not exist.
+    """
+    pattern = re.compile("|".join(re.escape(string) for string in search_for))
+    try:
+        lines: list[str] = Grepper(file_name).search(pattern, fallback=[])
+    except FileNotFoundError:
+        return None
+    return lines
 
 
 def get_charge_and_mult_from_input(file_name: Path, /) -> tuple[int, int] | None:
@@ -361,7 +386,8 @@ def has_scf(file_name: Path, /) -> bool:
 
 def has_scf_converged(file_name: Path, /) -> bool:
     """
-    Searches for the message 'SUCCESS' as indicator that the SCF converged.
+    Searches for the message 'SUCCESS' as indicator that the SCF converged,
+    or for the convergence message of the external xtb program.
 
     Parameter
     ---------
@@ -373,7 +399,9 @@ def has_scf_converged(file_name: Path, /) -> bool:
     bool
         True if expression is found in file else False
     """
-    return has_string_in_file(file_name, SCF_CONVERGED)
+    return has_string_in_file(file_name, SCF_CONVERGED) or has_string_in_file(
+        file_name, XTB_SCF_CONVERGED
+    )
 
 
 def has_casscf_converged(file_name: Path, /) -> bool:
