@@ -2269,6 +2269,8 @@ class Output:
             If True and the JSON output is unavailable or lacks the structure, attempt to parse the structure
             from the plain-text `.out` file by grepping for "CARTESIAN COORDINATES (ANGSTROEM)". This is useful for recovering
             structures from failed or incomplete geometry optimisations where no JSON was written.
+            If the `.out` file holds no coordinates, the final
+            structure is read from the `<basename>.xyz` file written by ORCA.
 
         Returns
         ----------
@@ -2293,7 +2295,11 @@ class Output:
         if cartesians is None:
             if not fallback:
                 return None
-            return self._grep_structure(index)
+            structure = self._grep_structure(index)
+            if structure is None and index == -1:
+                # > The `.xyz` file only holds the final structure
+                structure = self._read_xyz_structure()
+            return structure
 
         for line in cartesians:
             elem, x_au, y_au, z_au = line
@@ -2443,6 +2449,23 @@ class Output:
 
         # > Assemble the structure, charge and multiplicity stay None if they cannot be determined
         return Structure(atoms, charge=self.get_charge(), multiplicity=self.get_mult())
+
+    def _read_xyz_structure(self) -> Structure | None:
+        """
+        Read the final structure from the `<basename>.xyz` file that ORCA writes, e.g., at the end of a
+        geometry optimization.
+        """
+        xyz_file = self.get_file(".xyz")
+        if not xyz_file.is_file():
+            return None
+
+        try:
+            structure = Structure.from_xyz(xyz_file)
+        except ValueError:
+            return None
+
+        # > Charge and multiplicity stay None if they cannot be determined
+        return Structure(structure.atoms, charge=self.get_charge(), multiplicity=self.get_mult())
 
     def _grep_gradient(self, index: int, /) -> list[StrictFiniteFloat] | None:
         """Parse gradient from "CARTESIAN GRADIENT" block of geometry `index` in the .out file (Eh/Bohr)."""
