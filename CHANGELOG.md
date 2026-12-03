@@ -99,6 +99,7 @@
 - `Structure.charge` and `Structure.multiplicity` can now be `None` for cases where they are unknown (#307).
 - Document running all code checks and the test suite via `uv run nox` in the development guide (#334).
 - The source distribution now only contains the package, the unit tests and the project metadata files: docs, examples and the tests that need ORCA are left out to make it smaller (#336).
+- Options of `%block` models that span several lines, e.g. `constraints` in `BlockGeom`, are now indented consistently in the ORCA input file: nested lines by two spaces relative to their option, and without trailing spaces (#337).
 
 ### Deprecated
 ### Removed
@@ -124,6 +125,7 @@
 - Added the missing `energy`, `irrep`, `multiplicity` and `tda` fields to `TdDft` (#309).
 - `Output.scf_converged()` now also detects the converged SCC of the external xtb program (e.g. `GFN2-XTB`), which does not print "SUCCESS" (#328).
 - `BlockMethod.exchange` and `BlockMethod.correlation` now also accept the LibXC exchange and correlation components available in ORCA, e.g. `BlockMethod(correlation="gga_c_p86")` (#330).
+- `ConnectFragments` (`connectfragments` in `BlockGeom`) can be created: its `FragConstraint` items no longer require a `mode` field, are written as `{ fragment1 fragment2 action atom1 atom2 }`, and need both connecting atoms or neither (#XXX).
 
 ## [2.0.0] - 2026-02-10
 

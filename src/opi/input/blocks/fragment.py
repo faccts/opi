@@ -3,6 +3,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, Field, field_validator
 
+from opi.input.blocks.util import format_sub_block
 from opi.models import IntGroup
 
 __all__ = ("FragList", "Fragment", "Frags")
@@ -88,5 +89,5 @@ class Frags(BaseModel):
     frags: list[Fragment] = Field(default_factory=list, min_length=1)
 
     def __str__(self) -> str:
-        s = "\n     " + "\n     ".join(str(c) for c in self.frags)
+        s = format_sub_block(self.frags, end=False)
         return s

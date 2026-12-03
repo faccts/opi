@@ -1,6 +1,8 @@
 from collections import UserDict
+from collections.abc import Iterable
 from functools import cache
 from pathlib import Path
+from textwrap import indent
 from types import UnionType
 from typing import Annotated, Any, Literal, Self, Union, get_args, get_origin
 
@@ -12,7 +14,63 @@ __all__ = (
     "InputFilePath",
     "NumList",
     "NoCaseDict",
+    "BLOCK_INDENT",
+    "NESTED_INDENT",
+    "format_option",
+    "format_sub_block",
 )
+
+# > Indentation of the options of a block in the ORCA input file
+BLOCK_INDENT = " " * 4
+# > Indentation of nested lines relative to their parent line
+NESTED_INDENT = " " * 2
+
+
+def format_option(key: str, value: str) -> str:
+    """
+    Format one option of a block for the ORCA input file.
+
+    Values write their lines relative to column 0. All lines get the indentation of the block's
+    options, so a value that spans several lines only adds its own nesting. Trailing whitespace
+    is removed from every line.
+
+    Parameters
+    ----------
+    key : str
+        Name of the option.
+    value : str
+        Value of the option, possibly spanning several lines.
+
+    Returns
+    -------
+    str
+        The option as lines of the ORCA input file, ending with a newline.
+    """
+    first, *rest = value.split("\n")
+    lines = [f"{key} {first}", *rest]
+    return "".join(f"{BLOCK_INDENT}{line}".rstrip() + "\n" for line in lines)
+
+
+def format_sub_block(items: Iterable[object], *, end: bool = True) -> str:
+    """
+    Format a sub-block that starts on the line after its option name, one item per line.
+
+    Parameters
+    ----------
+    items : Iterable[object]
+        Items of the sub-block, each written as `str(item)`.
+    end : bool, default: True
+        Whether to close the sub-block with `end`.
+
+    Returns
+    -------
+    str
+        The value of the option, relative to column 0.
+    """
+    lines = ["", *(indent(str(item), NESTED_INDENT) for item in items)]
+    if end:
+        lines.append("end")
+    return "\n".join(lines)
 
 
 def _collect_literal_strings(annotation: Any) -> list[str]:

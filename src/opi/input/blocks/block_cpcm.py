@@ -4,6 +4,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 from opi.input.blocks import BlockABC
+from opi.input.blocks.util import BLOCK_INDENT, format_option
 from opi.input.simple_keywords import Solvent
 
 __all__ = ("AtomRadii", "Radius", "BlockCpcm")
@@ -131,11 +132,11 @@ class BlockCpcm(BlockABC):
     def format_orca(self) -> str:
         special_handlers: dict[str, Callable[[Any], str | None]] = {
             "aftercoord": lambda v: None,  # Skip this field
-            "radii": lambda v: f"    radii{str(v)}",
-            "radius": lambda v: f"    radius{str(v)}",
-            "atomradii": lambda v: f"    {str(v)}",
-            "smdsolvent": lambda v: f'    smdsolvent "{str(v).lower()}"',
-            "solvent": lambda v: f'    solvent "{str(v).lower()}"',
+            "radii": lambda v: f"radii{str(v)}",
+            "radius": lambda v: f"radius{str(v)}",
+            "atomradii": lambda v: str(v),
+            "smdsolvent": lambda v: f'smdsolvent "{str(v).lower()}"',
+            "solvent": lambda v: f'solvent "{str(v).lower()}"',
         }
         s = f"%{self.name}\n"
         for key, value in self.__dict__.items():
@@ -143,9 +144,9 @@ class BlockCpcm(BlockABC):
                 if key in special_handlers:
                     line = special_handlers[key](value)
                     if line:
-                        s += line + "\n"
+                        s += f"{BLOCK_INDENT}{line}\n"
                 else:
-                    s += f"    {key} {str(value).lower()}\n"
+                    s += format_option(key, str(value).lower())
         s += "end"
 
         return s

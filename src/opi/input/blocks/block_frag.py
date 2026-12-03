@@ -15,7 +15,7 @@ class FragDefinition(Frags):
     """
 
     def __str__(self) -> str:
-        return super().__str__() + "\n    end"
+        return super().__str__() + "\nend"
 
 
 class FragProc(CaseInsensitiveLiteralModel):
