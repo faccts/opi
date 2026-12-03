@@ -106,6 +106,7 @@ may change without notice:
 
 from __future__ import annotations
 
+import math
 import re
 import warnings
 from collections.abc import Callable, Iterable, Iterator
@@ -636,8 +637,9 @@ def _orca_to_pyscf_mole(molecule: Molecule, /) -> Mole:
     Raises
     ------
     ValueError
-        If an atom lacks its element, coordinates, or basis set, if a shell is incomplete or of an
-        unsupported angular momentum, or if PySCF cannot build the molecule, e.g., because charge
+        If an atom lacks its element, coordinates, or basis set, if its nuclear charge does not
+        match its element and ECP, if a shell is incomplete or of an unsupported angular
+        momentum, or if PySCF cannot build the molecule, e.g., because charge
         and multiplicity do not match the number of electrons.
     """
     from pyscf import gto
@@ -649,6 +651,8 @@ def _orca_to_pyscf_mole(molecule: Molecule, /) -> Mole:
     basis: dict[str, list[Any]] = {}
     ecps: dict[str, list[Any]] = {}
     for idx, atom in enumerate(molecule.atoms or []):
+        if _orca_empty_dummy_atom(atom):
+            continue
         if atom.elementnumber is None or atom.coords is None or not atom.basis:
             raise ValueError(f"Atom {idx} in gbw data lacks element, coordinates, or basis set")
         element = Element.from_atomic_number(atom.elementnumber)
@@ -666,8 +670,18 @@ def _orca_to_pyscf_mole(molecule: Molecule, /) -> Mole:
             shells.append([ang, *zip(shell.exponents, shell.coefficients, strict=True)])
         basis[label] = shells
 
+        n_core = 0
         if atom.ecps is not None and _orca_ecp_in_use(atom):
             ecps[label] = _orca_to_pyscf_ecp(atom.ecps)
+            n_core = atom.ecps.n_core or 0
+        # > Core electrons removed without a matching ECP would silently turn into valence
+        # > electrons of an all-electron atom in PySCF
+        nuclear_charge = atom.nuclearcharge
+        if nuclear_charge and not math.isclose(atom.elementnumber - nuclear_charge, n_core):
+            raise ValueError(
+                f"Nuclear charge {atom.nuclearcharge} of atom {idx} in gbw data does not match its"
+                f" element and ECP ({n_core} core electrons)"
+            )
 
     try:
         mol = gto.M(
@@ -688,6 +702,25 @@ def _orca_to_pyscf_mole(molecule: Molecule, /) -> Mole:
     # > returned object, e.g., an SCF that does not converge
     mol.verbose = logger.NOTE
     return mol
+
+
+def _orca_empty_dummy_atom(atom: Atoms, /) -> bool:
+    """
+    Whether an atom of the gbw data is a dummy atom (`DA`) without basis functions.
+
+    Such atoms carry neither electrons nor basis functions and are left out of PySCF's molecule.
+
+    Parameters
+    ----------
+    atom : Atoms
+        Atom of the gbw data.
+
+    Returns
+    -------
+    bool
+        True if the atom is a dummy atom without basis functions, False otherwise.
+    """
+    return atom.elementnumber == 0 and not atom.basis and not atom.nuclearcharge
 
 
 def _orca_ecp_in_use(atom: Atoms, /) -> bool:
@@ -781,7 +814,9 @@ def _orca_to_pyscf_ao_map(atoms: list[Atoms], mol: Mole, /) -> AOMap:
     ao_loc = mol.ao_loc_nr()
     shell_positions: list[tuple[int, int, int]] = []
     orca_start = 0
-    for idx, atom in enumerate(atoms):
+    # > Dummy atoms without basis functions are not part of PySCF's molecule
+    pyscf_atoms = (atom for atom in atoms if not _orca_empty_dummy_atom(atom))
+    for idx, atom in enumerate(pyscf_atoms):
         orca_shells = [
             (_shell_ang(shell.shell), shell.exponents or []) for shell in atom.basis or []
         ]
@@ -944,7 +979,8 @@ def _integer_rohf_occupations(
         "ORCA's ROHF averaged the occupation of degenerate open-shell orbitals, which a "
         "single-determinant PySCF object cannot represent. The fractional occupation numbers "
         "were replaced by integer ones, so the energy of the PySCF object differs from ORCA's.",
-        stacklevel=4,
+        # > Caller of `GbwResults.to_pyscf()`, behind its `requires_pyscf` wrapper
+        stacklevel=6,
     )
     return integer_occ
 
@@ -1046,7 +1082,8 @@ def _check_pyscf_convertible(mf: SCF, /) -> None:
         warnings.warn(
             "The mean-field object uses a relativistic (X2C) Hamiltonian, which is not part of "
             "the gbw data. Request a corresponding Hamiltonian in ORCA.",
-            stacklevel=3,
+            # > Caller of `GbwResults.from_pyscf()`, behind its `requires_pyscf` wrapper
+            stacklevel=5,
         )
 
 

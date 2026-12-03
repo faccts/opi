@@ -51,6 +51,7 @@ class BasisShell(BaseModel):
       1 0.4203 1.0
     """
 
+    model_config = ConfigDict(validate_assignment=True)
     angmom: Literal["s", "p", "d", "f", "g", "h", "i", "k", "l", "m", "n"]
     primitives: list[tuple[float, float]]
 
@@ -120,20 +121,25 @@ class NewBasis(BaseModel):
     ... )
     """
 
-    model_config = ConfigDict(arbitrary_types_allowed=True)
+    model_config = ConfigDict(arbitrary_types_allowed=True, validate_assignment=True)
     element: Element
     basis: ORCAKeyword | None = None
     shells: list[BasisShell] | None = None
 
     @model_validator(mode="after")
     def check_basis_or_shells(self) -> Self:
+        self._check_basis_or_shells()
+        return self
+
+    def _check_basis_or_shells(self) -> None:
         if (self.basis is None) == (self.shells is None):
             raise ValueError("Exactly one of `basis` and `shells` must be given")
         if self.shells is not None and not self.shells:
             raise ValueError("`shells` must not be empty")
-        return self
 
     def __str__(self) -> str:
+        # > `shells` may have been changed in place, which `validate_assignment` does not see
+        self._check_basis_or_shells()
         if self.basis is not None:
             return f'{str(self.element)} "{self.basis.format_orca()}" end'
         assert self.shells is not None

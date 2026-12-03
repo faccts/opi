@@ -16,7 +16,7 @@ converted to PySCF, which reproduces ORCA's SCF energy and runs its own SCF. PyS
 then converted back and read by ORCA, whose SCF converges immediately. Bismuth carries an ECP
 with def2-QZVPP, which is transferred along with the basis set.
 
-Requires the optional dependency PySCF (`pip install pyscf`).
+Requires the optional dependency PySCF (`pip install "orca-pi[pyscf]"`).
 """
 
 import importlib.util
@@ -36,7 +36,7 @@ def run_exmp065(
 ) -> Output:
     # > PySCF is an optional dependency of OPI, stop before running ORCA if it is missing
     if importlib.util.find_spec("pyscf") is None:
-        print("This example requires PySCF: pip install pyscf")
+        print('This example requires PySCF: pip install "orca-pi[pyscf]"')
         sys.exit(1)
     # << END OF IF
 

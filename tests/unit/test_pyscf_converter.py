@@ -373,8 +373,10 @@ def test_from_pyscf_warns_about_relativistic_hamiltonian() -> None:
     mf = reference.x2c()
     mf.mo_coeff, mf.mo_occ = reference.mo_coeff, reference.mo_occ
 
-    with pytest.warns(UserWarning, match="relativistic"):
+    with pytest.warns(UserWarning, match="relativistic") as record:
         GbwResults.from_pyscf(mf)
+    # > The warning points to the caller of `from_pyscf()`, not to OPI
+    assert record[0].filename == __file__
 
 
 @pytest.mark.unit
@@ -384,6 +386,8 @@ def test_from_pyscf_warns_about_relativistic_hamiltonian() -> None:
     [
         # > An atom without basis functions
         (lambda molecule: setattr(molecule.atoms[0], "basis", []), "lacks element"),
+        # > Core electrons removed without an ECP that replaces them
+        (lambda molecule: setattr(molecule.atoms[0], "nuclearcharge", 6.0), "Nuclear charge"),
         # > Water cannot be a doublet, which PySCF reports with its own exception
         (lambda molecule: setattr(molecule, "multiplicity", 2), "PySCF cannot build"),
     ],

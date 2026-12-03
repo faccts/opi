@@ -659,6 +659,30 @@ def test_basisshell_rejects_invalid_primitives(primitives: list):
 
 @pytest.mark.unit
 @pytest.mark.input
+def test_newbasis_validates_assignment():
+    """Test for `NewBasis`: shells assigned next to a basis set keyword are rejected."""
+    newbasis = NewBasis(element=Element.OXYGEN, basis=BasisSet.DEF2_SVP)
+
+    with pytest.raises(ValidationError):
+        newbasis.shells = [BasisShell(angmom="s", primitives=[(0.1, 1.0)])]
+
+
+@pytest.mark.unit
+@pytest.mark.input
+def test_newbasis_rejects_shells_emptied_in_place():
+    """Test for `NewBasis`: shells removed from the list after creation are not written as empty."""
+    newbasis = NewBasis(
+        element=Element.OXYGEN, shells=[BasisShell(angmom="s", primitives=[(0.1, 1.0)])]
+    )
+    assert newbasis.shells is not None
+    newbasis.shells.clear()
+
+    with pytest.raises(ValueError, match="must not be empty"):
+        BlockBasis(addgto=newbasis).format_orca()
+
+
+@pytest.mark.unit
+@pytest.mark.input
 def test_newecp_rejects_shells():
     """Test for `BlockBasis.newecp`: ECPs cannot be given as basis set shells, also if assigned later."""
     shells = [BasisShell(angmom="g", primitives=[(1.0, 1.0)])]

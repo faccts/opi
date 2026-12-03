@@ -3,7 +3,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from opi.input.simple_keywords import Approximation, BasisSet, Method, ShellType
+from opi.core import Calculator
+from opi.input.simple_keywords import Approximation, BasisSet, Method, Scf, ShellType
+from opi.input.structures import Structure
 from tests.pyscf_conversion.helpers import WATER, run_orca, scf_energy
 
 """
@@ -67,8 +69,10 @@ def test_to_pyscf_rohf_fractional_occupations(tmp_path: Path) -> None:
     # > Ensure the test keeps covering fractional occupations
     assert 1.5 in orca_occupations
 
-    with pytest.warns(UserWarning, match="fractional occupation numbers"):
+    with pytest.warns(UserWarning, match="fractional occupation numbers") as record:
         mf = results.to_pyscf()
+    # > The warning points to the caller of `to_pyscf()`, not to OPI
+    assert record[0].filename == __file__
 
     assert set(mf.mo_occ) <= {0.0, 1.0, 2.0}
     assert mf.mo_occ.sum() == mf.mol.nelectron
@@ -76,3 +80,34 @@ def test_to_pyscf_rohf_fractional_occupations(tmp_path: Path) -> None:
     np.testing.assert_allclose(
         mf.mo_coeff.T @ overlap @ mf.mo_coeff, np.eye(mf.mo_coeff.shape[1]), atol=1e-6
     )
+
+
+@pytest.mark.orca
+def test_to_pyscf_dummy_atom(tmp_path: Path) -> None:
+    """A dummy atom without basis functions is left out of PySCF's molecule."""
+    xyz = "4\n\nO 0 0 0\nH 0 0.757 0.587\nH 0 -0.757 0.587\nDA 0 0 -1.5\n"
+    calc = Calculator(basename="job", working_dir=tmp_path)
+    calc.structure = Structure.from_xyz_block(xyz)
+    calc.input.add_simple_keywords(
+        Scf.NOAUTOSTART,
+        Scf.VERYTIGHTSCF,
+        Method.HF,
+        ShellType.RHF,
+        BasisSet.DEF2_SVP,
+        Approximation.NORI,
+    )
+    calc.write_and_run()
+    output = calc.get_output()
+    output.parse()
+    assert output.terminated_normally()
+    assert output.results_gbw is not None
+    results = output.results_gbw[0]
+    assert results.molecule is not None and results.molecule.atoms is not None
+    # > Ensure ORCA keeps listing the dummy atom without basis functions
+    assert len(results.molecule.atoms) == 4
+    assert not results.molecule.atoms[3].basis
+
+    mf = results.to_pyscf()
+
+    assert mf.mol.natm == 3
+    assert mf.energy_tot() == pytest.approx(scf_energy(output), abs=1e-6)

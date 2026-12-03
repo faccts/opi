@@ -158,7 +158,8 @@ class GbwResults(JSONLoadable):
         orbitals in PySCF. Requires the optional dependency PySCF.
 
         The basis set and effective core potentials are transferred exactly and the molecular
-        orbitals are reordered into PySCF's convention for basis functions.
+        orbitals are reordered into PySCF's convention for basis functions. Dummy atoms (`DA`)
+        without basis functions are left out of PySCF's molecule.
 
         The returned object holds the orbitals (`mo_coeff`), occupation numbers (`mo_occ`), and
         orbital energies (`mo_energy`), but no SCF has been run with it. It is a Hartree-Fock
@@ -195,7 +196,8 @@ class GbwResults(JSONLoadable):
         ImportError
             If PySCF is not installed.
         ValueError
-            If the gbw data lacks atoms, basis sets, or molecular orbitals.
+            If the gbw data lacks atoms, basis sets, or molecular orbitals, or if the nuclear
+            charge of an atom does not match its element and ECP.
 
         Warns
         -----
