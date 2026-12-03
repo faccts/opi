@@ -1425,7 +1425,7 @@ class Output:
                 return None
         return current
 
-    def _select(self, items: Sequence[Any], index: int, name: str, /) -> Any:
+    def _select_by_index(self, items: Sequence[Any], index: int, name: str, /) -> Any:
         """
         Select the item with a user-chosen index from a list.
 
@@ -1522,7 +1522,7 @@ class Output:
             return None
         # > The index is checked against the geometries and raises if it is out of range, whereas
         # > the path within the geometry returns None if a value is missing (e.g. not calculated)
-        geometry = self._select(geometries, index, "geometries")
+        geometry = self._select_by_index(geometries, index, "geometries")
         return self._walk(geometry, *attrs)
 
     def _get_gbw_data(self, index: int, /, *attrs: str | int) -> Any | None:
@@ -1556,7 +1556,7 @@ class Output:
         results_gbw = cast(list[GbwResults | None], self._safe_get("results_gbw"))
         # > The index is checked against the gbw results and raises if it is out of range, whereas
         # > the path within the gbw results returns None if a value is missing
-        result_gbw = self._select(results_gbw, index, "gbw results")
+        result_gbw = self._select_by_index(results_gbw, index, "gbw results")
         return self._walk(result_gbw, *attrs)
 
     def _find_in_outfile(
@@ -1614,7 +1614,7 @@ class Output:
         # > Check the index against the geometries of the property JSON or of the `.out` file
         if geometries:
             num_geometries = len(geometries)
-            self._select(geometries, index, "geometries")
+            self._select_by_index(geometries, index, "geometries")
         else:
             num_geometries = num_blocks or max(map(len, occurrences))
             name = "geometries" if num_blocks else "values"
