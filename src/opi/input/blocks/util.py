@@ -19,8 +19,8 @@ def _collect_literal_strings(annotation: Any) -> list[str]:
     """
     Collect the string values of all `Literal`s in a type annotation.
 
-    Descends into unions and `Annotated`, but not into containers such as `list`,
-    as only a plain string value is matched against the `Literal`s.
+    Descends into unions, `Annotated`, and the item type of lists, tuples, and sets, so that
+    the items of a list of `Literal`s are matched as well.
 
     Parameters
     ----------
@@ -37,9 +37,34 @@ def _collect_literal_strings(annotation: Any) -> list[str]:
         return [arg for arg in get_args(annotation) if isinstance(arg, str)]
     if origin is Annotated:
         return _collect_literal_strings(get_args(annotation)[0])
-    if origin is Union or origin is UnionType:
+    if origin in (Union, UnionType, list, tuple, set, frozenset):
         return [value for arg in get_args(annotation) for value in _collect_literal_strings(arg)]
     return []
+
+
+def _normalize_literal_case(lookup: dict[str, str], value: Any) -> Any:
+    """
+    Map a string, or the strings in a list, tuple, or set, onto the matching `Literal` values.
+
+    Parameters
+    ----------
+    lookup : dict[str, str]
+        Lowercased `Literal` value mapped onto the `Literal` value as defined.
+    value : Any
+        Value given for the field.
+
+    Returns
+    -------
+    Any
+        `value` with every string replaced by its matching `Literal` value, if any.
+    """
+    if not lookup:
+        return value
+    if isinstance(value, str):
+        return lookup.get(value.lower(), value)
+    if isinstance(value, list | tuple | set | frozenset):
+        return type(value)(_normalize_literal_case(lookup, item) for item in value)
+    return value
 
 
 @cache
@@ -70,7 +95,8 @@ class CaseInsensitiveLiteralModel(BaseModel):
     Base model whose `Literal` fields accept string values in any casing, as ORCA does.
 
     A string given for a field whose annotation contains a `Literal` is mapped
-    case-insensitively onto the matching `Literal` value, e.g. "Direct" onto "direct".
+    case-insensitively onto the matching `Literal` value, e.g. "Direct" onto "direct". The same
+    applies to the items of a list, tuple, or set of `Literal`s.
     Strings that match no `Literal` value are passed on unchanged, so that pydantic
     validates them against the rest of the annotation.
 
@@ -95,8 +121,7 @@ class CaseInsensitiveLiteralModel(BaseModel):
         value : Any
             Value to assign.
         """
-        if isinstance(value, str):
-            value = _literal_lookup(type(self), name).get(value.lower(), value)
+        value = _normalize_literal_case(_literal_lookup(type(self), name), value)
         super().__setattr__(name, value)
 
     @model_validator(mode="before")
@@ -119,9 +144,9 @@ class CaseInsensitiveLiteralModel(BaseModel):
             return data
         normalized = dict(data)
         for field_name, value in data.items():
-            if isinstance(field_name, str) and isinstance(value, str):
+            if isinstance(field_name, str):
                 lookup = _literal_lookup(cls, field_name)
-                normalized[field_name] = lookup.get(value.lower(), value)
+                normalized[field_name] = _normalize_literal_case(lookup, value)
         return normalized
 
 

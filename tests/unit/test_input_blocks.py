@@ -22,6 +22,7 @@ from opi.input.blocks import (
     Scan,
     Trah,
 )
+from opi.input.blocks.block_frag import FragProc
 from opi.input.simple_keywords import BasisSet
 from opi.utils.element import Element
 
@@ -825,6 +826,39 @@ def test_assignment_is_validated():
     assert block.scfmode is None
     with pytest.raises(ValidationError):
         Trah().precond = "partial"
+
+
+@pytest.mark.unit
+@pytest.mark.input
+def test_literal_list_case_insensitive():
+    """Test for `CaseInsensitiveLiteralModel`: the items of a list of `Literal`s accept any casing."""
+    fragproc = FragProc(flags=["Extend", "WATER"])
+    assert fragproc.flags == ["extend", "water"]
+    fragproc.flags = ["DelWater"]
+    assert fragproc.flags == ["delwater"]
+    assert FragProc.from_string("Extend, Water").flags == ["extend", "water"]
+
+
+@pytest.mark.unit
+@pytest.mark.input
+def test_scf_sub_block_from_dict_is_validated():
+    """Test for the SCF sub-blocks: options given as dict are lowercased and validated."""
+    assert BlockScf(trah={"precond": "Full"}).trah.precond == "full"
+    with pytest.raises(ValidationError):
+        BlockScf(trah={"precond": "bogus"})
+
+
+@pytest.mark.unit
+@pytest.mark.input
+def test_geom_coordinate_can_be_edited_stepwise():
+    """
+    Test for the `BlockGeom` coordinate models: their mode and atoms depend on each other, so
+    assigned values are not validated, which allows invalid intermediate states.
+    """
+    constraint = Constraint(mode="b", atom1=0, atom2=1)
+    constraint.atom2 = None
+    constraint.mode = "C"
+    assert str(constraint) == "{ c 0 c }"
 
 
 @pytest.mark.unit

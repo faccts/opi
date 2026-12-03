@@ -1,7 +1,7 @@
 import re
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from opi.input.blocks.util import CaseInsensitiveLiteralModel
 
@@ -12,6 +12,9 @@ class GeomWrapper(CaseInsensitiveLiteralModel):
     """
     Base class for all custom classes used for `BlockGeom`
     """
+
+    # > Mode and atoms depend on each other, so they are only validated on construction
+    model_config = ConfigDict(validate_assignment=False)
 
     mode: str
     atom1: Annotated[int, Field(ge=0)] | Literal["*"] | None = None

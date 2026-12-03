@@ -27,7 +27,7 @@ class SubBlock(CaseInsensitiveLiteralModel):
         entries : dict[str | Any]
         """
         filtered_data = {k: v for k, v in entries.items() if k in cls.model_fields.keys()}
-        return cls.model_construct(**filtered_data)  # type:ignore
+        return cls.model_validate(filtered_data)
 
 
 class DIIS(SubBlock):
@@ -153,7 +153,7 @@ class Stab(SubBlock):
 
             # Filter fields as before
         filtered_data = {k: v for k, v in entries.items() if k in cls.model_fields.keys()}
-        return cls.model_construct(**filtered_data)
+        return cls.model_validate(filtered_data)
 
     @field_validator("orbwin", "ewin", mode="before")
     @classmethod

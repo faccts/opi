@@ -81,7 +81,7 @@ class FragProc(CaseInsensitiveLiteralModel):
         -------
         FragProc
         """
-        parts = [part.strip().lower() for part in inp.split(",")]
+        parts = [part.strip() for part in inp.split(",")]
         return cls(flags=parts)
 
 
