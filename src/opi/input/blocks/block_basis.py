@@ -385,19 +385,6 @@ class BlockBasis(BlockABC):
             raise ValueError("`newecp` only supports an ECP keyword, not explicit shells")
         return value
 
-    def format_orca(self) -> str:
-        """
-        Method to convert the block into string for the ORCA input file.
-
-        Raises
-        ------
-        ValueError
-            If `newecp` holds explicit shells. These are rejected when the block is created, but
-            fields assigned afterwards are not validated.
-        """
-        self.check_newecp(self.newecp)
-        return super().format_orca()
-
     @field_validator(
         "readfragbasis",
         "readfragaux",

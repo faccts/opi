@@ -7,6 +7,8 @@
 - Rename the class representing a single simple keyword from `SimpleKeyword` to `ORCAKeyword`. `SimpleKeyword` is now the collection of all implemented simple keywords; calling `SimpleKeyword("keyword")` still creates an ad-hoc keyword, but `isinstance(keyword, SimpleKeyword)` is now `False` - use `ORCAKeyword` instead. (#218)
 - Move `POPDISP` from `DispersionCorrection` to `OutputControl`. (#218)
 - `Output` getters raise `OpiOutputNotParsedError`, `OpiOutputIndexError` or `TypeError` instead of returning None when used incorrectly, e.g. without `Output.parse()` or with an index out of range. None is still returned if a value is not in the output. (#320)
+- `Literal` options of `%block` models are now lowercased and written in lowercase, in line with the rest of the ORCA input, e.g. `BlockAutoCI(citype="CISD").citype` is now `"cisd"`, and the modes of the `BlockGeom` coordinate models (`Constraint`, `Scan`, `TSMode`, ...) are written as `{ b 0 1 c }`. Any casing is still accepted as input. (#325)
+- Values assigned to the fields of `%block` models after construction are now validated like the values given on construction, e.g. `BlockScf().scfmode = "bogus"` raises a `ValidationError`. (#325)
 
 ### Added
 - The ORCA version check now accepts pre-release versions (#301).
@@ -82,6 +84,7 @@
 - Added a tutorial notebook on the calculation of a VCD spectrum (#322).
 - Added export of gbw molecular orbitals to PySCF (`GbwResults.to_pyscf()`) and import from PySCF (`GbwResults.from_pyscf()`), including ECPs parsed into the new `Atoms.ecps` field. PySCF is added as an optional dependency (`orca-pi[pyscf]`). (#319)
 - `NewBasis` in `BlockBasis` (e.g. `addgto`, `newgto`) accepts explicit shells (`BasisShell`) in addition to a basis set keyword. (#319)
+- Literal options of `%block` models, e.g. `BlockScf(scfmode="Direct")`, now accept string values in any casing, as ORCA does, and map them onto the matching `Literal` value (#325)
 
 ### Changed
 - Refactored methods from Runner into BaseRunner (#193)
