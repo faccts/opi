@@ -2295,7 +2295,11 @@ class Output:
         if cartesians is None:
             if not fallback:
                 return None
-            return self._grep_structure(index) or self._read_xyz_structure(index)
+            structure = self._grep_structure(index)
+            if structure is None and index == -1:
+                # > The `.xyz` file only holds the final structure
+                structure = self._read_xyz_structure()
+            return structure
 
         for line in cartesians:
             elem, x_au, y_au, z_au = line
@@ -2446,13 +2450,13 @@ class Output:
         # > Assemble the structure, charge and multiplicity stay None if they cannot be determined
         return Structure(atoms, charge=self.get_charge(), multiplicity=self.get_mult())
 
-    def _read_xyz_structure(self, index: int, /) -> Structure | None:
+    def _read_xyz_structure(self) -> Structure | None:
         """
         Read the final structure from the `<basename>.xyz` file that ORCA writes, e.g., at the end of a
-        geometry optimization. Only the final structure (`index=-1`) is available from this file.
+        geometry optimization.
         """
         xyz_file = self.get_file(".xyz")
-        if index != -1 or not xyz_file.is_file():
+        if not xyz_file.is_file():
             return None
 
         try:
