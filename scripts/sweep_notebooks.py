@@ -53,7 +53,10 @@ WHITELIST = (
     "led",
     "ml_properties",
     "moplot",
+    "nmr_spectrum",
     "redox",
+    "uvvis_spectrum",
+    "vcd_spectrum",
     "wb97m2",
 )
 
