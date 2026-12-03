@@ -28,32 +28,32 @@ several lines.
     [
         pytest.param(
             BlockGeom(constraints=["{B 0 1 C}", "{A 0 1 2 C}"]),
-            "%geom\n    constraints \n     { b 0 1 c }\n     { a 0 1 2 c }\n    end\nend",
+            "%geom\n    constraints\n      { b 0 1 c }\n      { a 0 1 2 c }\n    end\nend",
             id="geom-constraints",
         ),
         pytest.param(
             BlockGeom(modify_internal=["{B 0 1 A}", "{D 0 1 2 3 R}"]),
-            "%geom\n    modify_internal \n     { b 0 1 a }\n     { d 0 1 2 3 r }\n    end\nend",
+            "%geom\n    modify_internal\n      { b 0 1 a }\n      { d 0 1 2 3 r }\n    end\nend",
             id="geom-modify_internal",
         ),
         pytest.param(
             BlockGeom(frags=["1 {0:2}", "2 {3 4}"]),
-            "%geom\n    frags \n     1 { 0:2 } end\n     2 { 3 4 } end\nend",
+            "%geom\n    frags\n      1 { 0:2 } end\n      2 { 3 4 } end\nend",
             id="geom-frags",
         ),
         pytest.param(
             BlockNeb(monitor_internals=["{B 1 2}", "{A 1 2 3}"]),
-            "%neb\n    monitor_internals \n     { b 1 2 }\n     { a 1 2 3 }\n    end\nend",
+            "%neb\n    monitor_internals\n      { b 1 2 }\n      { a 1 2 3 }\n    end\nend",
             id="neb-monitor_internals",
         ),
         pytest.param(
             BlockFrag(definition=["1 {0:2}", "2 {3 4}"]),
-            "%frag\n    definition \n     1 { 0:2 } end\n     2 { 3 4 } end\n    end\nend",
+            "%frag\n    definition\n      1 { 0:2 } end\n      2 { 3 4 } end\n    end\nend",
             id="frag-definition",
         ),
         pytest.param(
             BlockEprnmr(nmrspecequiv="1 {0 1}, 2 {2 3 4}"),
-            "%eprnmr\n    nmrspecequiv \n      1 { 0 1 } end\n      2 { 2 3 4 } end\n    end\nend",
+            "%eprnmr\n    nmrspecequiv\n      1 { 0 1 } end\n      2 { 2 3 4 } end\n    end\nend",
             id="eprnmr-nmrspecequiv",
         ),
         pytest.param(
@@ -63,7 +63,7 @@ several lines.
         ),
         pytest.param(
             BlockBasis(fragbasis=FragBasis(frag={1: BasisSet.DEF2_TZVP, 2: BasisSet.DEF2_QZVP})),
-            '%basis\n    fragbasis 1 "def2-tzvp" \n    fragbasis 2 "def2-qzvp" \nend',
+            '%basis\n    fragbasis 1 "def2-tzvp"\n    fragbasis 2 "def2-qzvp"\nend',
             id="basis-fragbasis",
         ),
         pytest.param(

@@ -3,7 +3,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from opi.input.blocks.util import CaseInsensitiveLiteralModel
+from opi.input.blocks.util import CaseInsensitiveLiteralModel, format_sub_block
 
 __all__ = ("Internal", "Internals")
 
@@ -142,6 +142,6 @@ class Internals(GeomWrapperBox):
     internals: list[Internal]
 
     def __str__(self) -> str:
-        s = "\n     " + "\n     ".join(str(c) for c in self.internals) + "\n    end"
+        s = format_sub_block(self.internals)
 
         return s

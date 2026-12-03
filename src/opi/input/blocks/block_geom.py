@@ -11,7 +11,7 @@ from pydantic import (
 from opi.input.blocks import BlockABC
 from opi.input.blocks.fragment import FragList, Fragment, Frags
 from opi.input.blocks.geom_wrapper import GeomWrapper, GeomWrapperBox
-from opi.input.blocks.util import InputFilePath, NumList
+from opi.input.blocks.util import InputFilePath, NumList, format_sub_block
 from opi.models import IntGroupEnd
 from opi.utils.element import Element
 from opi.utils.misc import FLOAT_REGEX
@@ -149,7 +149,7 @@ class Constraints(GeomWrapperBox):
     constraints: conlist(Constraint)  # type:ignore
 
     def __str__(self) -> str:
-        s = "\n     " + "\n     ".join(str(c) for c in self.constraints) + "\n    end"
+        s = format_sub_block(self.constraints)
 
         return s
 
@@ -423,7 +423,7 @@ class ModifyInternal(GeomWrapperBox):
     modifications: conlist(Modify)  # type:ignore
 
     def __str__(self) -> str:
-        s = "\n     " + "\n     ".join(str(c) for c in self.modifications) + "\n    end"
+        s = format_sub_block(self.modifications)
 
         return s
 
@@ -499,7 +499,7 @@ class ConnectFragments(GeomWrapperBox):
     constraints: conlist(FragConstraint)  # type:ignore
 
     def __str__(self) -> str:
-        s = "\n     " + "\n     ".join(str(c) for c in self.constraints) + "\n    end"
+        s = format_sub_block(self.constraints)
 
         return s
 

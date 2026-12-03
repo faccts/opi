@@ -99,6 +99,7 @@
 - `Structure.charge` and `Structure.multiplicity` can now be `None` for cases where they are unknown (#307).
 - Document running all code checks and the test suite via `uv run nox` in the development guide (#334).
 - The source distribution now only contains the package, the unit tests and the project metadata files: docs, examples and the tests that need ORCA are left out to make it smaller (#336).
+- Options of `%block` models that span several lines, e.g. `constraints` in `BlockGeom`, are now indented consistently in the ORCA input file: nested lines by two spaces relative to their option, and without trailing spaces (#XXX).
 
 ### Deprecated
 ### Removed

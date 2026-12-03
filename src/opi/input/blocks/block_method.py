@@ -476,7 +476,7 @@ class ExternalParam(BaseModel):
                 lines.append(f'"{key}" {value}')
             else:
                 # lines after first line need to add the field name
-                lines.append(f'    {self.field_name} "{key}" {value}')
+                lines.append(f'{self.field_name} "{key}" {value}')
 
         return "\n".join(lines)
 
