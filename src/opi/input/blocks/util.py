@@ -21,9 +21,9 @@ __all__ = (
 )
 
 # > Indentation of the options of a block in the ORCA input file
-BLOCK_INDENT = "    "
+BLOCK_INDENT = " " * 4
 # > Indentation of nested lines relative to their parent line
-NESTED_INDENT = "  "
+NESTED_INDENT = " " * 2
 
 
 def format_option(key: str, value: str) -> str:
