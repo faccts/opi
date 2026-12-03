@@ -6,7 +6,7 @@
 - Refactor base `Block` class to `BlockABC` - also cannot be initialized anymore. `Block` is now used to create an arbitrary block.(#276)
 - Rename the class representing a single simple keyword from `SimpleKeyword` to `ORCAKeyword`. `SimpleKeyword` is now the collection of all implemented simple keywords; calling `SimpleKeyword("keyword")` still creates an ad-hoc keyword, but `isinstance(keyword, SimpleKeyword)` is now `False` - use `ORCAKeyword` instead. (#218)
 - Move `POPDISP` from `DispersionCorrection` to `OutputControl`. (#218)
-- `Output` getters raise `OpiOutputNotParsedError`, `OpiOutputIndexError` or `TypeError` instead of returning None when used incorrectly, getters with `.out` file fallback require `Output.parse()` if a property JSON exists (`read_prop_json=False` makes them use the `.out` file), read `.out` fallback values per geometry, and `results_gbw` keeps a None entry for unreadable gbw JSON files (#320)
+- `Output` getters raise `OpiOutputNotParsedError`, `OpiOutputIndexError` or `TypeError` instead of returning None when used incorrectly, e.g. without `Output.parse()` or with an index out of range. None is still returned if a value is not in the output. (#320)
 
 ### Added
 - The ORCA version check now accepts pre-release versions (#301).
