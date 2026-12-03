@@ -297,6 +297,21 @@ def test_fallback_if_parsing_property_json_failed(opt_files_not_parsed: Output):
 
 @pytest.mark.unit
 @pytest.mark.output
+def test_fallback_if_property_json_is_skipped(opt_files_not_parsed: Output):
+    """
+    Test that getters with `.out` file fallback use it if `Output.parse()` skips the property
+    JSON on purpose, while the getters without fallback still raise.
+    """
+    opt_files_not_parsed.parse(read_prop_json=False, read_gbw_json=False)
+
+    assert opt_files_not_parsed.get_final_energy() is not None
+    assert opt_files_not_parsed.get_structure() is not None
+    with pytest.raises(OpiOutputNotParsedError):
+        opt_files_not_parsed.get_nbf()
+
+
+@pytest.mark.unit
+@pytest.mark.output
 @pytest.mark.parametrize("task", ["opt"])
 def test_numpy_integer_index(output_object_factory, task: str):
     """Test that numpy integers (e.g. from `numpy.argmin()`) are accepted as index."""

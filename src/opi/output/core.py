@@ -127,23 +127,22 @@ class Output:
     -----
     The methods of `Output` read their results from different sources:
 
-    - Status checks (`terminated_normally()`, `scf_converged()` and the other `*_converged()`
-      methods, `error_message()`, `error_messages()`) read only the `.out` file. They never need
+    - Status checks (e.g. `terminated_normally()`) read only the `.out` file. They never need
       `Output.parse()` and are meant to be called before it, e.g. to decide whether parsing
       makes sense.
-    - Getters with a `.out` file fallback (`get_final_energy()`, `get_structure()`,
-      `get_gradient()`, `get_s2()`, `get_charge()`, `get_mult()`) read the property JSON and
-      use the `.out` file only if the JSON is unavailable or lacks the requested value. The JSON
-      is unavailable if the file does not exist or `Output.parse()` failed. A property JSON that
-      exists but was not parsed is not replaced by the `.out` file, as the `.out` file can lack
-      values of the JSON (e.g. depending on the print level). To use the fallback after a failed
+    - Getters with a `.out` file fallback (e.g. `get_final_energy()` or `get_structure()`) read
+      the property JSON and use the `.out` file only if the JSON is unavailable or lacks the
+      requested value. The JSON is unavailable if the file does not exist, `Output.parse()`
+      failed, or it was called with `read_prop_json=False`. A property JSON that exists but was
+      not parsed is not replaced by the `.out` file, as the `.out` file can lack values of the
+      JSON (e.g. depending on the print level). To use the fallback after a failed
       `Output.parse()`, catch its error and call the getters afterwards.
     - All other getters read only the parsed JSON files, except for the getters that read other
       files (e.g. `get_ir()` or `get_fcidump()`), which do not need parsed JSON files.
 
-    When re-running a job in the same directory, remove the files of the previous run with
-    `cleanup_files()` first. Otherwise `Output.parse()` might read a JSON file of the previous
-    run if the new run fails before ORCA writes it.
+    Make sure that no JSON files of a previous run are left in the working directory, as
+    `Output.parse()` reads them if the new run fails before writing its own. If desired, remove
+    the files of a previous run with `cleanup_files()`.
 
     The getters return None if a value is not in the output, e.g. because it was not
     calculated. Empty containers (e.g. no imaginary frequencies) are returned as such. The
@@ -237,7 +236,6 @@ class Output:
         # > // PARSED JSON TREES
         self.results_properties: PropertyResults | None = None
         self.results_gbw: list[GbwResults | None] | None = None
-        # > Whether parsing the property JSON was attempted, also if it failed
         self._property_parse_attempted: bool = False
 
         # > // CONFIG DICT
@@ -269,7 +267,8 @@ class Output:
             the existing files will be overwritten. If False, the files will not be created. Default is None.
         read_prop_json: bool, default: True
             Whether to read the property JSON file. If True, the file will be read. If False, the file will not
-            be read. If the file should be read but is not present, a FileNotFoundError is raised.
+            be read and the getters with a `.out` file fallback use the `.out` file. If the file should be read
+            but is not present, a FileNotFoundError is raised.
         read_gbw_json: bool, default: True
             Whether to read the gbw JSON files. If True, the base gbw JSON file and any gbw JSON files from multi gbw
             runs (e.g., scan or neb) will be read. If False, none of these files will be read.
@@ -286,6 +285,9 @@ class Output:
         if read_prop_json:
             self.parse_property(do_create_property_json=do_create_property_json, strict=strict)
         else:
+            # > The property JSON is unavailable on purpose, so the getters with a `.out` file
+            # > fallback use it
+            self._property_parse_attempted = True
             # // version check is performed with property JSON
             if self.do_version_check:
                 warn("No version check possible.")
@@ -1375,8 +1377,9 @@ class Output:
         """
         Whether getters with a `.out` file fallback may use it instead of the unparsed
         property JSON. This requires the `.out` file to exist and the property JSON to be
-        unavailable, i.e., parsing it failed or the file does not exist. A property JSON that
-        exists, but was never parsed, means that `Output.parse()` was not called.
+        unavailable, i.e., parsing it failed, was skipped with `read_prop_json=False`, or the file
+        does not exist. A property JSON that exists, but was never parsed, means that
+        `Output.parse()` was not called.
 
         Returns
         -------
@@ -1689,6 +1692,8 @@ class Output:
         """
         Get the molecular charge.
 
+        This getter has a `.out` file fallback.
+
         Parameters
         ----------
         fallback : bool, default: True
@@ -1702,6 +1707,11 @@ class Output:
         Returns
         -------
         charge : StrictInt | None
+
+        Raises
+        ------
+        OpiOutputNotParsedError
+            If the property results were not parsed and the `.out` file fallback cannot be used.
         """
         charge = self._safe_get(
             "results_properties", "calculation_info", "charge", fallback=fallback
@@ -1728,6 +1738,8 @@ class Output:
         """
         Get the molecular electron multiplicity.
 
+        This getter has a `.out` file fallback.
+
         Parameters
         ----------
         fallback : bool, default: True
@@ -1741,6 +1753,11 @@ class Output:
         Returns
         -------
         mult : StrictPositiveInt | None
+
+        Raises
+        ------
+        OpiOutputNotParsedError
+            If the property results were not parsed and the `.out` file fallback cannot be used.
         """
         mult = self._safe_get("results_properties", "calculation_info", "mult", fallback=fallback)
 
@@ -1785,6 +1802,11 @@ class Output:
                 * if no electrons could be retrieved, or no multiplicity for spin resolution is available.
                 * if `spin_resolved == False`
             * int : number of beta electrons (requires `spin_resolved == True`)
+
+        Raises
+        ------
+        OpiOutputNotParsedError
+            If the property results were not parsed.
         """
         nel = self._safe_get("results_properties", "calculation_info", "numofelectrons")
 
@@ -1816,6 +1838,11 @@ class Output:
         Returns
         -------
         nbf : StrictNonNegativeInt | None
+
+        Raises
+        ------
+        OpiOutputNotParsedError
+            If the property results were not parsed.
         """
         nbf = self._safe_get("results_properties", "calculation_info", "numofbasisfuncts")
 
@@ -1832,6 +1859,11 @@ class Output:
         -------
         timings : CalculationTiming | None
             Timings of the calculation or None if the output contains none.
+
+        Raises
+        ------
+        OpiOutputNotParsedError
+            If the property results were not parsed.
         """
         timings = self._safe_get("results_properties", "calculation_timings")
 
@@ -1846,11 +1878,12 @@ class Output:
         """
         Easy access to the final single point energy.
 
+        This getter has a `.out` file fallback.
+
         Parameters
         ----------
         index : int, default: -1
             Index of the geometry for which the energy should be returned. The default -1 refers to the final geometry.
-            Raises an `OpiOutputIndexError` if the requested index is not available.
         fallback : bool, default: True
             If True and the JSON output is unavailable or lacks the energy, attempt to parse the energy
             from the plain-text `.out` file by grepping for "FINAL SINGLE POINT ENERGY" in the section of the
@@ -1861,6 +1894,15 @@ class Output:
         ----------
         final_energy: StrictFiniteFloat | None
             Returns the final energy of the ORCA calculation or None if there is none in the output for the requested index.
+
+        Raises
+        ------
+        TypeError
+            If `index` is not an integer.
+        OpiOutputNotParsedError
+            If the property results were not parsed and the `.out` file fallback cannot be used.
+        OpiOutputIndexError
+            If `index` is out of range.
         """
 
         # > Get the final energy
@@ -1887,13 +1929,21 @@ class Output:
         ----------
         index : int, default: -1
             Index of the geometry for which the energy should be returned. The default -1 refers to the final geometry.
-            Raises an `OpiOutputIndexError` if the requested index is not available.
 
         Returns
         -------
         energy_dict : dict[str, Energy] | None
             Dictionary where keys identify the energy type. If multiple energies of the same type are present, an index is
             appended after the first one, e.g., SCF, SCF_1, SCF_2, etc. If no energy for the requested index is available None is returned.
+
+        Raises
+        ------
+        TypeError
+            If `index` is not an integer.
+        OpiOutputNotParsedError
+            If the property results were not parsed.
+        OpiOutputIndexError
+            If `index` is out of range.
 
         Notes
         -----
@@ -1949,13 +1999,22 @@ class Output:
         ----------
         index : int, default: -1
             Index of the geometry for which the energy components should be returned. The default -1 refers
-            to the final geometry. Raises an `OpiOutputIndexError` if the requested index is not available.
+            to the final geometry.
 
         Returns
         -------
         dict[str, Energy] | None
             Dictionary where the keys identify the energy component, following the conventions of
             `Output.get_energies()`. None if the output contains no energy component for the requested index.
+
+        Raises
+        ------
+        TypeError
+            If `index` is not an integer.
+        OpiOutputNotParsedError
+            If the property results were not parsed.
+        OpiOutputIndexError
+            If `index` is out of range.
 
         Notes
         -----
@@ -2012,7 +2071,7 @@ class Output:
         ----------
         index : int, default: -1
             Index of the geometry for which the correction should be returned. The default -1 refers to
-            the final geometry. Raises an `OpiOutputIndexError` if the requested index is not available.
+            the final geometry.
 
         Returns
         -------
@@ -2020,6 +2079,15 @@ class Output:
             Returns the dispersion correction, which contains the correction itself and, if requested,
             its atomic decomposition (ADLD), or None if the ORCA output does not contain it for the
             requested index.
+
+        Raises
+        ------
+        TypeError
+            If `index` is not an integer.
+        OpiOutputNotParsedError
+            If the property results were not parsed.
+        OpiOutputIndexError
+            If `index` is out of range.
         """
         vdw_correction = self._get_geometry_data(index, "vdw_correction")
 
@@ -2037,7 +2105,7 @@ class Output:
         ----------
         index : int, default: -1
             Index of the geometry for which the correction should be returned. The default -1 refers to
-            the final geometry. Raises an `OpiOutputIndexError` if the requested index is not available.
+            the final geometry.
 
         Returns
         -------
@@ -2045,6 +2113,15 @@ class Output:
             Returns the gCP correction, which also covers the gCP+basis set correction of HF-3c and the
             SRB correction of B97-3c, or None if the ORCA output does not contain it for the requested
             index.
+
+        Raises
+        ------
+        TypeError
+            If `index` is not an integer.
+        OpiOutputNotParsedError
+            If the property results were not parsed.
+        OpiOutputIndexError
+            If `index` is out of range.
         """
         gcp_correction = self._get_geometry_data(index, "gcp_energy")
 
@@ -2062,7 +2139,7 @@ class Output:
         ----------
         index : int, default: -1
             Index of the geometry for which the energies should be returned. The default -1 refers to
-            the final geometry. Raises an `OpiOutputIndexError` if the requested index is not available.
+            the final geometry.
 
         Returns
         -------
@@ -2070,6 +2147,15 @@ class Output:
             Returns the ROCIS energies, which contain the total energy of the lowest root, the
             reference and correlation energy and the energies of all roots, or None if the ORCA
             output does not contain them for the requested index.
+
+        Raises
+        ------
+        TypeError
+            If `index` is not an integer.
+        OpiOutputNotParsedError
+            If the property results were not parsed.
+        OpiOutputIndexError
+            If `index` is out of range.
         """
         rocis_energies = self._get_geometry_data(index, "rocis_energies")
 
@@ -2087,13 +2173,22 @@ class Output:
         ----------
         index : int, default: -1
             Index of the geometry for which the energies should be returned. The default -1 refers to
-            the final geometry. Raises an `OpiOutputIndexError` if the requested index is not available.
+            the final geometry.
 
         Returns
         -------
         CiPsi | None
             Returns the CIPSI energies, which contain the final energy and the energies of all
             roots, or None if the ORCA output does not contain them for the requested index.
+
+        Raises
+        ------
+        TypeError
+            If `index` is not an integer.
+        OpiOutputNotParsedError
+            If the property results were not parsed.
+        OpiOutputIndexError
+            If `index` is out of range.
         """
         cipsi_energies = self._get_geometry_data(index, "cipsi_energies")
 
@@ -2107,6 +2202,8 @@ class Output:
     ) -> list[StrictFiniteFloat] | None:
         """
         Easy access to the nuclear gradient
+
+        This getter has a `.out` file fallback.
 
         Parameters
         ----------
@@ -2127,6 +2224,15 @@ class Output:
         list[StrictFiniteFloat] | None
             Returns nuclear gradient (packed in order x1, y1, z1, x2 y2, z2, ... in Eh/Bohr) for the given index
             or None if it cannot be obtained.
+
+        Raises
+        ------
+        TypeError
+            If `index` is not an integer.
+        OpiOutputNotParsedError
+            If the property results were not parsed and the `.out` file fallback cannot be used.
+        OpiOutputIndexError
+            If `index` is out of range.
         """
         # > Safely get the gradient
         gradient = self._get_geometry_data(index, "nuclear_gradient", 0, "grad", fallback=fallback)
@@ -2148,6 +2254,8 @@ class Output:
         Returns structure from ORCA job as Structure object (by default the final structure).
         Returns None if no structure is available.
 
+        This getter has a `.out` file fallback.
+
         Parameters
         ----------
         index : int, default: -1
@@ -2164,6 +2272,15 @@ class Output:
         structure: Structure | None
             Returns structure object generated from the output for the given index or None if no structure is available.
             Its charge and multiplicity are None if they cannot be determined from the output.
+
+        Raises
+        ------
+        TypeError
+            If `index` is not an integer.
+        OpiOutputNotParsedError
+            If the property results were not parsed and the `.out` file fallback cannot be used.
+        OpiOutputIndexError
+            If `index` is out of range.
         """
 
         atoms: list[Atom] = []
@@ -2216,6 +2333,15 @@ class Output:
         ----------
         structure: Structure | None
             Structure generated from the gbw data or None if no structure is available.
+
+        Raises
+        ------
+        TypeError
+            If `index` is not an integer.
+        OpiOutputNotParsedError
+            If the gbw results were not parsed.
+        OpiOutputIndexError
+            If `index` is out of range.
         """
         results_gbw = self._get_gbw_data(index)
         if results_gbw is None:
@@ -2357,6 +2483,15 @@ class Output:
         dict[str, list[MO]] | None
             Dictionary containing the molecular orbitals as lists.
 
+        Raises
+        ------
+        TypeError
+            If `gbw_index` is not an integer.
+        OpiOutputNotParsedError
+            If the gbw results were not parsed.
+        OpiOutputIndexError
+            If `gbw_index` is out of range.
+
         Notes
         -----
         The keys are:
@@ -2418,6 +2553,15 @@ class Output:
         -------
         MOData | None
             Returns MO data of HOMO/SOMO or None, if the HOMO could not be found.
+
+        Raises
+        ------
+        TypeError
+            If `gbw_index` is not an integer.
+        OpiOutputNotParsedError
+            If the gbw results were not parsed.
+        OpiOutputIndexError
+            If `gbw_index` is out of range.
         """
         homo_id: int | None = None
         homo_type: str | None = None
@@ -2483,6 +2627,15 @@ class Output:
         -------
         MOData | None
             Returns MO data of LUMO, or None, if the LUMO could not be found.
+
+        Raises
+        ------
+        TypeError
+            If `gbw_index` is not an integer.
+        OpiOutputNotParsedError
+            If the gbw results were not parsed.
+        OpiOutputIndexError
+            If `gbw_index` is out of range.
         """
         lumo_id: int | None = None
         lumo_type: str | None = None
@@ -2528,6 +2681,15 @@ class Output:
         -------
         float | None
             Returns the HOMO-LUMO gap in eV or None if the gap could not be obtained.
+
+        Raises
+        ------
+        TypeError
+            If `gbw_index` is not an integer.
+        OpiOutputNotParsedError
+            If the gbw results were not parsed.
+        OpiOutputIndexError
+            If `gbw_index` is out of range.
         """
         homo_data = self.get_homo(gbw_index)
         if homo_data is not None:
@@ -2553,12 +2715,20 @@ class Output:
         ----------
         index : int, default: -1
             Index of the geometry for which the population should be returned. The default -1 refers to the final geometry.
-            Raises an `OpiOutputIndexError` if the requested index is not available.
 
         Returns
         ----------
         mulliken : list[PopulationAnalysis] | None
             Returns the population(s) or None if there is none in the output for the requested index.
+
+        Raises
+        ------
+        TypeError
+            If `index` is not an integer.
+        OpiOutputNotParsedError
+            If the property results were not parsed.
+        OpiOutputIndexError
+            If `index` is out of range.
         """
 
         # > Get the Mulliken population
@@ -2577,12 +2747,20 @@ class Output:
         ----------
         index : int, default: -1
             Index of the geometry for which the population should be returned. The default -1 refers to the final geometry.
-            Raises an `OpiOutputIndexError` if the requested index is not available.
 
         Returns
         ----------
         loewdin : list[PopulationAnalysis] | None
             Returns the population(s) or None if there is none in the output for the requested index.
+
+        Raises
+        ------
+        TypeError
+            If `index` is not an integer.
+        OpiOutputNotParsedError
+            If the property results were not parsed.
+        OpiOutputIndexError
+            If `index` is out of range.
         """
 
         # > Get the Loewdin population
@@ -2603,12 +2781,20 @@ class Output:
         ----------
         index : int, default: -1
             Index of the geometry for which the population should be returned. The default -1 refers to the final geometry.
-            Raises an `OpiOutputIndexError` if the requested index is not available.
 
         Returns
         ----------
         chelpg : list[PopulationAnalysis] | None
             Returns the population(s) or None if there is none in the output for the requested index.
+
+        Raises
+        ------
+        TypeError
+            If `index` is not an integer.
+        OpiOutputNotParsedError
+            If the property results were not parsed.
+        OpiOutputIndexError
+            If `index` is out of range.
         """
 
         # > Get the CHELPG population
@@ -2627,12 +2813,20 @@ class Output:
         ----------
         index : int, default: -1
             Index of the geometry for which the population should be returned. The default -1 refers to the final geometry.
-            Raises an `OpiOutputIndexError` if the requested index is not available.
 
         Returns
         ----------
         mayer : list[MayerPopulationAnalysis] | None
             Returns the population(s) or None if there is none in the output for the requested index.
+
+        Raises
+        ------
+        TypeError
+            If `index` is not an integer.
+        OpiOutputNotParsedError
+            If the property results were not parsed.
+        OpiOutputIndexError
+            If `index` is out of range.
         """
 
         # > Get the Mayer population
@@ -2651,12 +2845,20 @@ class Output:
         ----------
         index : int, default: -1
             Index of the geometry for which the population should be returned. The default -1 refers to the final geometry.
-            Raises an `OpiOutputIndexError` if the requested index is not available.
 
         Returns
         ----------
         mbis : list[HirshfeldPopulationAnalysis] | None
             Returns the population(s) or None if there is none in the output for the requested index.
+
+        Raises
+        ------
+        TypeError
+            If `index` is not an integer.
+        OpiOutputNotParsedError
+            If the property results were not parsed.
+        OpiOutputIndexError
+            If `index` is out of range.
         """
 
         # > Get the Hirshfeld population
@@ -2675,12 +2877,20 @@ class Output:
         ----------
         index : int, default: -1
             Index of the geometry for which the population should be returned. The default -1 refers to the final geometry.
-            Raises an `OpiOutputIndexError` if the requested index is not available.
 
         Returns
         ----------
         mbis : list[MbisPopulationAnalysis] | None
             Returns the population(s) or None if there is none in the output for the requested index.
+
+        Raises
+        ------
+        TypeError
+            If `index` is not an integer.
+        OpiOutputNotParsedError
+            If the property results were not parsed.
+        OpiOutputIndexError
+            If `index` is out of range.
         """
 
         # > Get the MBIS population
@@ -2699,12 +2909,20 @@ class Output:
         ----------
         index : int, default: -1
             Index of the geometry for which the dipole moments should be returned. The default -1 refers to the final geometry.
-            Raises an `OpiOutputIndexError` if the requested index is not available.
 
         Returns
         ----------
         dipole : list[DipoleMoment] | None
             Returns the dipole moment(s) or None if there is none in the output for the requested index.
+
+        Raises
+        ------
+        TypeError
+            If `index` is not an integer.
+        OpiOutputNotParsedError
+            If the property results were not parsed.
+        OpiOutputIndexError
+            If `index` is out of range.
         """
 
         dipole = self._get_geometry_data(index, "dipole_moment")
@@ -2722,12 +2940,20 @@ class Output:
         ----------
         index : int, default: -1
             Index of the geometry for which the quadrupole moments should be returned. The default -1 refers to the final geometry.
-            Raises an `OpiOutputIndexError` if the requested index is not available.
 
         Returns
         ----------
         quadrupole : list[QuadrupoleMoment] | None
             Returns the quadrupole moment(s) or None if there is none in the output for the requested index.
+
+        Raises
+        ------
+        TypeError
+            If `index` is not an integer.
+        OpiOutputNotParsedError
+            If the property results were not parsed.
+        OpiOutputIndexError
+            If `index` is out of range.
         """
 
         quadrupole = self._get_geometry_data(index, "quadrupole_moment")
@@ -2745,12 +2971,20 @@ class Output:
         ----------
         index : int, default: -1
             Index of the geometry for which the polarizabilies should be returned. The default -1 refers to the final geometry.
-            Raises an `OpiOutputIndexError` if the requested index is not available.
 
         Returns
         ----------
         pol : list[Polarizability] | None
             Returns the polarizabilities or None if there is none in the output for the requested index.
+
+        Raises
+        ------
+        TypeError
+            If `index` is not an integer.
+        OpiOutputNotParsedError
+            If the property results were not parsed.
+        OpiOutputIndexError
+            If `index` is out of range.
         """
 
         pol = self._get_geometry_data(index, "polarizability")
@@ -2771,12 +3005,20 @@ class Output:
         ----------
         index : int, default: -1
             Index of the geometry for which the spectrum should be returned. The default -1 refers to the final geometry.
-            Raises an `OpiOutputIndexError` if the requested index is not available.
 
         Returns
         ----------
         absorption_spectrum : list[AbsorptionSpectrum] | None
             Returns the spectra or None if there is none in the output for the requested index.
+
+        Raises
+        ------
+        TypeError
+            If `index` is not an integer.
+        OpiOutputNotParsedError
+            If the property results were not parsed.
+        OpiOutputIndexError
+            If `index` is out of range.
         """
 
         absorption_spectrum = self._get_geometry_data(index, "absorption_spectrum")
@@ -2807,12 +3049,20 @@ class Output:
         ----------
         index : int, default: -1
             Index of the geometry for which the shieldings should be returned. The default -1 refers to the final geometry.
-            Raises an `OpiOutputIndexError` if the requested index is not available.
 
         Returns
         ----------
         chemical_shift : list[ChemicalShift] | None
             Returns the shieldings or None if there is none in the output for the requested index.
+
+        Raises
+        ------
+        TypeError
+            If `index` is not an integer.
+        OpiOutputNotParsedError
+            If the property results were not parsed.
+        OpiOutputIndexError
+            If `index` is out of range.
         """
 
         chemical_shift = self._get_geometry_data(index, "chemical_shift")
@@ -2835,12 +3085,20 @@ class Output:
         ----------
         index : int, default: -1
             Index of the geometry for which the couplings should be returned. The default -1 refers to the final geometry.
-            Raises an `OpiOutputIndexError` if the requested index is not available.
 
         Returns
         ----------
         spin_spin_coupling : list[SpinSpinCoupling] | None
             Returns the couplings or None if there is none in the output for the requested index.
+
+        Raises
+        ------
+        TypeError
+            If `index` is not an integer.
+        OpiOutputNotParsedError
+            If the property results were not parsed.
+        OpiOutputIndexError
+            If `index` is out of range.
         """
 
         spin_spin_coupling = self._get_geometry_data(index, "spin_spin_coupling")
@@ -2858,11 +3116,12 @@ class Output:
         the ideal values for RHF and ROHF. The ideal value for ROHF requires the multiplicity which is obtained via
         `self.get_mult()`.
 
+        This getter reads the `.out` file following the rules of the `.out` file fallback.
+
         Parameters
         ----------
         index : int, default: -1
             Index of the geometry for which S² should be returned. The default -1 refers to the final geometry.
-            Raises an `OpiOutputIndexError` if the requested index is not available.
             For RHF/ROHF the index is not relevant since the ideal values are returned. For UHF the value
             is grepped from the section of the output file that belongs to the requested geometry.
 
@@ -2870,6 +3129,15 @@ class Output:
         ----------
         tuple[StrictFiniteFloat, StrictFiniteFloat] | tuple[None, None]
             Return the expectation value and the ideal value or None if nothing is found.
+
+        Raises
+        ------
+        TypeError
+            If `index` is not an integer.
+        OpiOutputNotParsedError
+            If the property results were not parsed and the `.out` file fallback cannot be used.
+        OpiOutputIndexError
+            If `index` is out of range.
         """
         # > Find the values first, which checks the index and raises if neither the property JSON
         # > nor the `.out` file is available
@@ -2919,13 +3187,22 @@ class Output:
         ----------
         index : int, default: -1
             Index of the geometry for which the zpe should be returned. The default -1 refers to the final geometry.
-            Raises an `OpiOutputIndexError` if the requested index is not available. Note that in typical ORCA jobs
-            thermochemical properties are only available for the final geometry.
+            Note that in typical ORCA jobs thermochemical properties are only available for the
+            final geometry.
 
         Returns
         ----------
         zpe : StrictFiniteFloat | None
             Returns the zero-point energy in a.u., or None if nothing is found.
+
+        Raises
+        ------
+        TypeError
+            If `index` is not an integer.
+        OpiOutputNotParsedError
+            If the property results were not parsed.
+        OpiOutputIndexError
+            If `index` is out of range.
         """
         # > "thermochemistry_energies" contains a list, but there should always be only one index
         zpe = self._get_geometry_data(index, "thermochemistry_energies", 0, "zpe")
@@ -2943,13 +3220,22 @@ class Output:
         ----------
         index : int, default: -1
             Index of the geometry for which the zpe should be returned. The default -1 refers to the final geometry.
-            Raises an `OpiOutputIndexError` if the requested index is not available. Note that in typical ORCA jobs
-            thermochemical properties are only available for the final geometry.
+            Note that in typical ORCA jobs thermochemical properties are only available for the
+            final geometry.
 
         Returns
         ----------
         inner_energy : StrictFiniteFloat | None
             Returns the inner energy (U) in a.u., or None if nothing is found.
+
+        Raises
+        ------
+        TypeError
+            If `index` is not an integer.
+        OpiOutputNotParsedError
+            If the property results were not parsed.
+        OpiOutputIndexError
+            If `index` is out of range.
         """
         # > "thermochemistry_energies" contains a list, but there should always be only one index
         inner_energy = self._get_geometry_data(index, "thermochemistry_energies", 0, "innerenergyu")
@@ -2967,13 +3253,22 @@ class Output:
         ----------
         index : int, default: -1
             Index of the geometry for which the zpe should be returned. The default -1 refers to the final geometry.
-            Raises an `OpiOutputIndexError` if the requested index is not available. Note that in typical ORCA jobs
-            thermochemical properties are only available for the final geometry.
+            Note that in typical ORCA jobs thermochemical properties are only available for the
+            final geometry.
 
         Returns
         ----------
         enthalpy : StrictFiniteFloat | None
             Returns the enthalpy (H) in a.u., or None if nothing is found.
+
+        Raises
+        ------
+        TypeError
+            If `index` is not an integer.
+        OpiOutputNotParsedError
+            If the property results were not parsed.
+        OpiOutputIndexError
+            If `index` is out of range.
         """
         # > "thermochemistry_energies" contains a list, but there should always be only one index
         enthalpy = self._get_geometry_data(index, "thermochemistry_energies", 0, "enthalpyh")
@@ -2991,13 +3286,22 @@ class Output:
         ----------
         index : int, default: -1
             Index of the geometry for which the zpe should be returned. The default -1 refers to the final geometry.
-            Raises an `OpiOutputIndexError` if the requested index is not available. Note that in typical ORCA jobs
-            thermochemical properties are only available for the final geometry.
+            Note that in typical ORCA jobs thermochemical properties are only available for the
+            final geometry.
 
         Returns
         ----------
         entropy : StrictFiniteFloat | None
             Returns the entropy (S) in a.u., or None if nothing is found.
+
+        Raises
+        ------
+        TypeError
+            If `index` is not an integer.
+        OpiOutputNotParsedError
+            If the property results were not parsed.
+        OpiOutputIndexError
+            If `index` is out of range.
         """
         # > "thermochemistry_energies" contains a list, but there should always be only one index
         entropy = self._get_geometry_data(index, "thermochemistry_energies", 0, "entropys")
@@ -3015,13 +3319,22 @@ class Output:
         ----------
         index : int, default: -1
             Index of the geometry for which the zpe should be returned. The default -1 refers to the final geometry.
-            Raises an `OpiOutputIndexError` if the requested index is not available. Note that in typical ORCA jobs
-            thermochemical properties are only available for the final geometry.
+            Note that in typical ORCA jobs thermochemical properties are only available for the
+            final geometry.
 
         Returns
         ----------
         free_energy : StrictFiniteFloat | None
             Returns the free energy (G) in a.u., or None if nothing is found.
+
+        Raises
+        ------
+        TypeError
+            If `index` is not an integer.
+        OpiOutputNotParsedError
+            If the property results were not parsed.
+        OpiOutputIndexError
+            If `index` is out of range.
         """
         # > "thermochemistry_energies" contains a list, but there should always be only one index
         free_energy = self._get_geometry_data(index, "thermochemistry_energies", 0, "freeenergyg")
@@ -3039,13 +3352,22 @@ class Output:
         ----------
         index : int, default: -1
             Index of the geometry for which the zpe should be returned. The default -1 refers to the final geometry.
-            Raises an `OpiOutputIndexError` if the requested index is not available. Note that in typical ORCA jobs
-            thermochemical properties are only available for the final geometry.
+            Note that in typical ORCA jobs thermochemical properties are only available for the
+            final geometry.
 
         Returns
         ----------
         el_energy : StrictFiniteFloat | None
             Returns electronic energy in a.u., or None if nothing is found.
+
+        Raises
+        ------
+        TypeError
+            If `index` is not an integer.
+        OpiOutputNotParsedError
+            If the property results were not parsed.
+        OpiOutputIndexError
+            If `index` is out of range.
         """
         # > "thermochemistry_energies" contains a list, but there should always be only one index
         el_energy = self._get_geometry_data(index, "thermochemistry_energies", 0, "elenergy")
@@ -3064,14 +3386,23 @@ class Output:
         ----------
         index : int, default: -1
             Index of the geometry for which the zpe should be returned. The default -1 refers to the final geometry.
-            Raises an `OpiOutputIndexError` if the requested index is not available. Note that in typical ORCA jobs
-            thermochemical properties are only available for the final geometry.
+            Note that in typical ORCA jobs thermochemical properties are only available for the
+            final geometry.
 
         Returns
         ----------
         free_energy_thermo : StrictFiniteFloat | None
             Free energy contributions from thermostatistical corrections (G_thermo) in a.u., or None if one of the
             components is missing.
+
+        Raises
+        ------
+        TypeError
+            If `index` is not an integer.
+        OpiOutputNotParsedError
+            If the property results were not parsed.
+        OpiOutputIndexError
+            If `index` is out of range.
         """
         free_energy = self.get_free_energy(index=index)
         el_energy = self.get_el_energy(index=index)
@@ -3090,8 +3421,7 @@ class Output:
         ----------
         index : int, default: -1
             Index of the geometry for which the frequencies should be returned. The default -1 refers to the final geometry.
-            Raises an `OpiOutputIndexError` if the requested index is not available. Note that in typical ORCA jobs
-            frequencies are only available for the final geometry.
+            Note that in typical ORCA jobs frequencies are only available for the final geometry.
         threshold : float | None, default: None
             Frequencies more negative than ``-threshold`` (in cm⁻¹) are returned.
             If threshold is None no frequencies will be sorted out.
@@ -3101,6 +3431,15 @@ class Output:
         frequencies : dict[int, float] | None
             Dictionary mapping 1-based mode index to vibrational frequency in cm⁻¹, or None if no frequency
             data is found.
+
+        Raises
+        ------
+        TypeError
+            If `index` is not an integer.
+        OpiOutputNotParsedError
+            If the property results were not parsed.
+        OpiOutputIndexError
+            If `index` is out of range.
         """
         # > "thermochemistry_energies" contains a list, but there should always be only one index
         freq_list = self._get_geometry_data(index, "thermochemistry_energies", 0, "freq")
@@ -3132,9 +3471,8 @@ class Output:
         ----------
         index : int, default: -1
             Index of the geometry for which the normal modes should be returned. The default -1
-            refers to the final geometry. Raises an `OpiOutputIndexError` if the requested index
-            is not available. Note that in typical ORCA jobs normal modes are only available for
-            the final geometry.
+            refers to the final geometry. Note that in typical ORCA jobs normal modes are only
+            available for the final geometry.
 
         Returns
         -------
@@ -3142,6 +3480,15 @@ class Output:
             Dictionary mapping the 1-based mode index, as in `get_frequencies()`, to the
             (x, y, z) displacement of every atom, in the order of the atoms in the structure.
             None if no normal modes are found.
+
+        Raises
+        ------
+        TypeError
+            If `index` is not an integer.
+        OpiOutputNotParsedError
+            If the property results were not parsed.
+        OpiOutputIndexError
+            If `index` is out of range.
         """
         modes = self._get_geometry_data(index, "hessian", "modes")
 
@@ -3173,6 +3520,11 @@ class Output:
         imaginary_frequencies : dict[int, float] | None
             Dictionary mapping 1-based mode index to imaginary frequency in cm⁻¹. Returns None if no frequency
             data is present, and an empty dict if all frequencies are real.
+
+        Raises
+        ------
+        OpiOutputNotParsedError
+            If the property results were not parsed.
         """
         return self.get_frequencies(threshold=threshold)
 
@@ -3193,6 +3545,11 @@ class Output:
         is_minimum : bool | None
             True if no frequency lies below ``-threshold``, False if at least one does, or None
             if no frequency data is available.
+
+        Raises
+        ------
+        OpiOutputNotParsedError
+            If the property results were not parsed.
         """
         imaginary_frequencies = self.get_imaginary_frequencies(threshold=threshold)
 
@@ -3220,6 +3577,11 @@ class Output:
         is_transition_state : bool | None
             True if exactly one frequency lies below ``-threshold``, False otherwise, or None
             if no frequency data is available.
+
+        Raises
+        ------
+        OpiOutputNotParsedError
+            If the property results were not parsed.
         """
         imaginary_frequencies = self.get_imaginary_frequencies(threshold=threshold)
 
@@ -3272,6 +3634,15 @@ class Output:
         gbw_index: int, default = 0
                 Index of the gbw file in `self.gbw_json_files` for which integrals are requested.
                 Negative indices count from the end. Default 0 refers to the main gbw file.
+
+        Raises
+        ------
+        TypeError
+            If `gbw_index` is not an integer.
+        OpiOutputNotParsedError
+            If the gbw results were not parsed.
+        OpiOutputIndexError
+            If `gbw_index` is out of range.
         """
 
         if recreate_json:
@@ -3308,6 +3679,15 @@ class Output:
         gbw_index: int, default = 0
                 Index of the gbw file in `self.gbw_json_files` for which integrals are requested.
                 Negative indices count from the end. Default 0 refers to the main gbw file.
+
+        Raises
+        ------
+        TypeError
+            If `gbw_index` is not an integer.
+        OpiOutputNotParsedError
+            If the gbw results were not parsed.
+        OpiOutputIndexError
+            If `gbw_index` is out of range.
         """
 
         if recreate_json:
@@ -3343,6 +3723,15 @@ class Output:
         gbw_index: int, default = 0
                 Index of the gbw file in `self.gbw_json_files` for which integrals are requested.
                 Negative indices count from the end. Default 0 refers to the main gbw file.
+
+        Raises
+        ------
+        TypeError
+            If `gbw_index` is not an integer.
+        OpiOutputNotParsedError
+            If the gbw results were not parsed.
+        OpiOutputIndexError
+            If `gbw_index` is out of range.
         """
 
         if recreate_json:
@@ -3378,6 +3767,15 @@ class Output:
         gbw_index: int, default = 0
                 Index of the gbw file in `self.gbw_json_files` for which integrals are requested.
                 Negative indices count from the end. Default 0 refers to the main gbw file.
+
+        Raises
+        ------
+        TypeError
+            If `gbw_index` is not an integer.
+        OpiOutputNotParsedError
+            If the gbw results were not parsed.
+        OpiOutputIndexError
+            If `gbw_index` is out of range.
         """
 
         if recreate_json:
@@ -3413,6 +3811,15 @@ class Output:
         gbw_index: int, default = 0
                 Index of the gbw file in `self.gbw_json_files` for which integrals are requested.
                 Negative indices count from the end. Default 0 refers to the main gbw file.
+
+        Raises
+        ------
+        TypeError
+            If `gbw_index` is not an integer.
+        OpiOutputNotParsedError
+            If the gbw results were not parsed.
+        OpiOutputIndexError
+            If `gbw_index` is out of range.
         """
 
         if recreate_json:
@@ -3448,6 +3855,15 @@ class Output:
         gbw_index: int, default = 0
                 Index of the gbw file in `self.gbw_json_files` for which integrals are requested.
                 Negative indices count from the end. Default 0 refers to the main gbw file.
+
+        Raises
+        ------
+        TypeError
+            If `gbw_index` is not an integer.
+        OpiOutputNotParsedError
+            If the gbw results were not parsed.
+        OpiOutputIndexError
+            If `gbw_index` is out of range.
         """
 
         if recreate_json:
@@ -3482,6 +3898,15 @@ class Output:
         gbw_index: int, default = 0
                 Index of the gbw file in `self.gbw_json_files` for which integrals are requested.
                 Negative indices count from the end. Default 0 refers to the main gbw file.
+
+        Raises
+        ------
+        TypeError
+            If `gbw_index` is not an integer.
+        OpiOutputNotParsedError
+            If the gbw results were not parsed.
+        OpiOutputIndexError
+            If `gbw_index` is out of range.
         """
 
         if recreate_json:
@@ -3516,6 +3941,15 @@ class Output:
         gbw_index: int, default = 0
                 Index of the gbw file in `self.gbw_json_files` for which integrals are requested.
                 Negative indices count from the end. Default 0 refers to the main gbw file.
+
+        Raises
+        ------
+        TypeError
+            If `gbw_index` is not an integer.
+        OpiOutputNotParsedError
+            If the gbw results were not parsed.
+        OpiOutputIndexError
+            If `gbw_index` is out of range.
         """
 
         if recreate_json:
@@ -3550,6 +3984,15 @@ class Output:
         gbw_index: int, default = 0
                 Index of the gbw file in `self.gbw_json_files` for which densities are requested.
                 Negative indices count from the end. Default 0 refers to the main gbw file.
+
+        Raises
+        ------
+        TypeError
+            If `gbw_index` is not an integer.
+        OpiOutputNotParsedError
+            If the gbw results were not parsed.
+        OpiOutputIndexError
+            If `gbw_index` is out of range.
         """
         if recreate_json:
             if self.config_dict is None:
@@ -3583,6 +4026,15 @@ class Output:
         gbw_index: int, default = 0
                 Index of the gbw file in `self.gbw_json_files` for which densities are requested.
                 Negative indices count from the end. Default 0 refers to the main gbw file.
+
+        Raises
+        ------
+        TypeError
+            If `gbw_index` is not an integer.
+        OpiOutputNotParsedError
+            If the gbw results were not parsed.
+        OpiOutputIndexError
+            If `gbw_index` is out of range.
         """
         if recreate_json:
             if self.config_dict is None:
