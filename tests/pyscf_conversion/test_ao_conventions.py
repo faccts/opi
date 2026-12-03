@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 from opi.input.blocks import BasisShell, BlockBasis, NewBasis
+from opi.input.simple_keywords import Approximation, BasisSet, Method, ShellType
 from opi.output.models.json.gbw._pyscf_converter import _orca_to_pyscf_ao_map
 from opi.utils.element import Element
 from tests.pyscf_conversion.helpers import run_orca
@@ -31,7 +32,12 @@ def test_ao_conventions_reproduce_orca_overlap(tmp_path: Path) -> None:
     # > orca_2json fail
     shells = [BasisShell(angmom=letter, primitives=[(1.2, 1.0)]) for letter in "fghiklmn"]
     basis_block = BlockBasis(addgto=NewBasis(element=Element.OXYGEN, shells=shells))
-    output = run_orca(tmp_path, mol, "HF RHF def2-svp NoRI", blocks=[basis_block])
+    output = run_orca(
+        tmp_path,
+        mol,
+        [Method.HF, ShellType.RHF, BasisSet.DEF2_SVP, Approximation.NORI],
+        blocks=[basis_block],
+    )
 
     # > The recreated gbw JSON only holds the requested integrals, so the gbw data is read first
     assert output.results_gbw is not None

@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 from opi.input.blocks import BasisShell, BlockBasis, NewBasis
+from opi.input.simple_keywords import Approximation, BasisSet, Method, ShellType
 from opi.output.models.json.gbw.gbw_results import GbwResults
 from opi.utils.element import Element
 from tests.pyscf_conversion.helpers import run_orca, scf_energy
@@ -38,7 +39,12 @@ def test_high_angular_momentum(tmp_path: Path, letters: str, import_to_orca: boo
     mol = pyscf.gto.M(atom="O 0 0 0; H 0.61 0.52 0.55; H -0.43 -0.77 0.31", verbose=0)
     shells = [BasisShell(angmom=letter, primitives=[(1.2, 1.0)]) for letter in letters]
     basis_block = BlockBasis(addgto=NewBasis(element=Element.OXYGEN, shells=shells))
-    output = run_orca(tmp_path, mol, "HF RHF def2-svp NoRI", blocks=[basis_block])
+    output = run_orca(
+        tmp_path,
+        mol,
+        [Method.HF, ShellType.RHF, BasisSet.DEF2_SVP, Approximation.NORI],
+        blocks=[basis_block],
+    )
 
     assert output.results_gbw is not None
     mf = output.results_gbw[0].to_pyscf()
@@ -57,6 +63,10 @@ def test_high_angular_momentum(tmp_path: Path, letters: str, import_to_orca: boo
         moread_dir.mkdir()
         gbw_file = GbwResults.from_pyscf(mf).to_gbw_file(moread_dir / "guess.gbw")
         output_moread = run_orca(
-            moread_dir, mol, "HF RHF def2-svp NoRI", moinp=gbw_file, blocks=[basis_block]
+            moread_dir,
+            mol,
+            [Method.HF, ShellType.RHF, BasisSet.DEF2_SVP, Approximation.NORI],
+            moinp=gbw_file,
+            blocks=[basis_block],
         )
         assert output_moread.get_final_energy() == pytest.approx(mf.e_tot, abs=1e-7)

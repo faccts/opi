@@ -2,6 +2,13 @@ from pathlib import Path
 
 import pytest
 
+from opi.input.simple_keywords import (
+    Approximation,
+    BasisSet,
+    Method,
+    ORCAKeyword,
+    ShellType,
+)
 from opi.output.models.json.gbw.gbw_results import GbwResults
 from tests.pyscf_conversion.helpers import WATER, run_orca
 
@@ -20,25 +27,25 @@ pytestmark = pytest.mark.pyscf
     ("atom", "basis", "spin", "method"),
     [
         # > ECP and general contractions
-        ("H 0 0 0; I 0 0 1.61", "def2-svp", 0, "RHF"),
-        (WATER, "cc-pvdz", 0, "RHF"),
+        ("H 0 0 0; I 0 0 1.61", BasisSet.DEF2_SVP, 0, "RHF"),
+        (WATER, BasisSet.CC_PVDZ, 0, "RHF"),
         # > g functions
-        (WATER, "def2-qzvp", 0, "RHF"),
+        (WATER, BasisSet.DEF2_QZVP, 0, "RHF"),
         # > h functions, whose |m| = 5 functions do not change sign, unlike |m| = 3, 4
-        (WATER, "cc-pv5z", 0, "RHF"),
-        ("O 0 0 0; H 0 0 0.97", "def2-tzvp", 1, "UHF"),
-        ("O 0 0 0; H 0 0 0.97", "def2-svp", 1, "ROHF"),
+        (WATER, BasisSet.CC_PV5Z, 0, "RHF"),
+        ("O 0 0 0; H 0 0 0.97", BasisSet.DEF2_TZVP, 1, "UHF"),
+        ("O 0 0 0; H 0 0 0.97", BasisSet.DEF2_SVP, 1, "ROHF"),
     ],
 )
 def test_from_pyscf_orca_moread(
-    tmp_path: Path, atom: str, basis: str, spin: int, method: str
+    tmp_path: Path, atom: str, basis: ORCAKeyword, spin: int, method: str
 ) -> None:
     """ORCA must accept converged orbitals of PySCF as converged guess."""
-    mol = pyscf.gto.M(atom=atom, basis=basis, ecp=basis, spin=spin, verbose=0)
+    mol = pyscf.gto.M(atom=atom, basis=basis.keyword, ecp=basis.keyword, spin=spin, verbose=0)
     mf = getattr(pyscf.scf, method)(mol).run(conv_tol=1e-11)
     gbw_file = GbwResults.from_pyscf(mf).to_gbw_file(tmp_path / "guess.gbw")
 
-    output = run_orca(tmp_path, mol, f"HF {method} {basis}", moinp=gbw_file)
+    output = run_orca(tmp_path, mol, [Method.HF, getattr(ShellType, method), basis], moinp=gbw_file)
 
     assert output.get_final_energy() == pytest.approx(mf.e_tot, abs=1e-7)
 
@@ -53,6 +60,11 @@ def test_from_pyscf_orca_moread_other_hf_type(
     mf = getattr(pyscf.scf, pyscf_method)(mol).run(conv_tol=1e-11)
     gbw_file = GbwResults.from_pyscf(mf).to_gbw_file(tmp_path / "guess.gbw")
 
-    output = run_orca(tmp_path, mol, f"HF {orca_method} def2-svp NoRI", moinp=gbw_file)
+    output = run_orca(
+        tmp_path,
+        mol,
+        [Method.HF, getattr(ShellType, orca_method), BasisSet.DEF2_SVP, Approximation.NORI],
+        moinp=gbw_file,
+    )
 
     assert output.get_final_energy() == pytest.approx(mf.e_tot, abs=1e-7)

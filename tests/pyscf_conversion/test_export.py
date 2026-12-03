@@ -3,6 +3,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from opi.input.simple_keywords import Approximation, BasisSet, Method, ShellType
 from tests.pyscf_conversion.helpers import WATER, run_orca, scf_energy
 
 """
@@ -19,7 +20,7 @@ pytestmark = pytest.mark.pyscf
 def test_to_pyscf_ecp_energy(tmp_path: Path) -> None:
     """PySCF must reproduce ORCA's Hartree-Fock energy of a molecule with an ECP."""
     mol = pyscf.gto.M(atom="H 0 0 0; I 0 0 1.61", verbose=0)
-    output = run_orca(tmp_path, mol, "HF RHF def2-svp")
+    output = run_orca(tmp_path, mol, [Method.HF, ShellType.RHF, BasisSet.DEF2_SVP])
 
     assert output.results_gbw is not None
     mf = output.results_gbw[0].to_pyscf()
@@ -36,7 +37,11 @@ def test_to_pyscf_ecp_energy(tmp_path: Path) -> None:
 def test_to_pyscf_hf_types(tmp_path: Path, atom: str, spin: int, method: str) -> None:
     """PySCF must reproduce ORCA's Hartree-Fock energy for restricted and unrestricted orbitals."""
     mol = pyscf.gto.M(atom=atom, spin=spin, verbose=0)
-    output = run_orca(tmp_path, mol, f"HF {method} def2-svp NoRI")
+    output = run_orca(
+        tmp_path,
+        mol,
+        [Method.HF, getattr(ShellType, method), BasisSet.DEF2_SVP, Approximation.NORI],
+    )
 
     assert output.results_gbw is not None
     mf = output.results_gbw[0].to_pyscf()
@@ -52,7 +57,9 @@ def test_to_pyscf_rohf_fractional_occupations(tmp_path: Path) -> None:
     ROHF cannot represent this, so integer occupations are used and a warning is issued.
     """
     mol = pyscf.gto.M(atom="O 0 0 0; H 0 0 0.97", spin=1, verbose=0)
-    output = run_orca(tmp_path, mol, "HF ROHF def2-svp NoRI")
+    output = run_orca(
+        tmp_path, mol, [Method.HF, ShellType.ROHF, BasisSet.DEF2_SVP, Approximation.NORI]
+    )
     assert output.results_gbw is not None
     results = output.results_gbw[0]
     assert results.molecule is not None and results.molecule.molecularorbitals is not None
