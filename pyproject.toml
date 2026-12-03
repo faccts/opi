@@ -60,6 +60,26 @@ source = "uv-dynamic-versioning"
 [tool.hatch.build.targets.wheel]
 packages = ["src/opi"]
 
+# > Source distribution: the package, the unit tests and the project metadata files.
+# > The unit tests run without ORCA (`pytest -m unit`), so packagers can run them.
+# > Docs, examples and the tests that need ORCA stay in the repository.
+[tool.hatch.build.targets.sdist]
+only-include = [
+    "src",
+    "tests/__init__.py",
+    "tests/conftest.py",
+    "tests/helpers.py",
+    "tests/README.md",
+    "tests/fixtures",
+    "tests/json_files",
+    "tests/unit",
+    "CHANGELOG.md",
+    "CITATION.cff",
+    "LICENSE",
+    "README.md",
+    "pyproject.toml",
+]
+
 # > Fallback version
 [tool.uv-dynamic-versioning]
 fallback-version = "0.0.0"
