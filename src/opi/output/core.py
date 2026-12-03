@@ -286,8 +286,11 @@ class Output:
             self.parse_property(do_create_property_json=do_create_property_json, strict=strict)
         else:
             # > The property JSON is unavailable on purpose, so the getters with a `.out` file
-            # > fallback use it
+            # > fallback use it. Results of an earlier `parse()` are dropped, as they might belong
+            # > to a previous run.
             self._property_parse_attempted = True
+            self.property_json_data = None
+            self.results_properties = None
             # // version check is performed with property JSON
             if self.do_version_check:
                 warn("No version check possible.")
@@ -3116,7 +3119,7 @@ class Output:
         the ideal values for RHF and ROHF. The ideal value for ROHF requires the multiplicity which is obtained via
         `self.get_mult()`.
 
-        This getter reads the `.out` file following the rules of the `.out` file fallback.
+        For UHF, this getter reads the `.out` file following the rules of the `.out` file fallback.
 
         Parameters
         ----------
@@ -3135,15 +3138,13 @@ class Output:
         TypeError
             If `index` is not an integer.
         OpiOutputNotParsedError
-            If the property results were not parsed and the `.out` file fallback cannot be used.
+            For UHF, if the property results were not parsed and the `.out` file fallback cannot
+            be used.
         OpiOutputIndexError
-            If `index` is out of range.
+            For UHF, if `index` is out of range.
         """
-        # > Find the values first, which checks the index and raises if neither the property JSON
-        # > nor the `.out` file is available
-        expec_occurrence, ideal_occurrence = self._find_in_outfile(
-            index, S2_EXPECTATION_VALUE, S2_IDEAL_VALUE
-        )
+        # > Check the index type first, so that a wrong type is reported for any HF type
+        index = self._check_index(index, "geometries")
         expec_s2: StrictFiniteFloat | None = None
         ideal_s2: StrictFiniteFloat | None = None
         # > Get HFType, without gbw results S² can still be grepped from the output file
@@ -3164,7 +3165,11 @@ class Output:
                     expec_s2 = ideal_s2
             # > For UHF or None we just try to get S2 from the output
             case Hftyp.UHF | _:
-                # > Grep from output file
+                # > Grep from output file, which checks the index and raises if neither the
+                # > property JSON nor the `.out` file is available
+                expec_occurrence, ideal_occurrence = self._find_in_outfile(
+                    index, S2_EXPECTATION_VALUE, S2_IDEAL_VALUE
+                )
                 outfile = self.get_outfile()
                 if expec_occurrence is not None and ideal_occurrence is not None:
                     expec_s2 = get_float_from_line(
@@ -3615,6 +3620,10 @@ class Output:
         self.create_gbw_json(force=True, config=config_dict, gbw_index=gbw_index)
         # > Reload the parsed data, which has one entry per gbw JSON file
         if self.gbw_json_data is None or self.results_gbw is None:
+            return
+        if not len(self.gbw_json_data) == len(self.results_gbw) == self.num_gbw_json_files:
+            # > `gbw_json_files` changed after parsing, so all files are read again
+            self.parse_gbw(do_create_gbw_json=False)
             return
         gbw_json_data = self._process_json_file(self.gbw_json_files[gbw_index])
         self.gbw_json_data[gbw_index] = gbw_json_data

@@ -297,6 +297,24 @@ def test_fallback_if_parsing_property_json_failed(opt_files_not_parsed: Output):
 
 @pytest.mark.unit
 @pytest.mark.output
+def test_skipping_property_json_drops_earlier_results(opt_files_not_parsed: Output):
+    """
+    Test that `Output.parse()` with `read_prop_json=False` drops property results of an earlier
+    `parse()`, so that the getters with `.out` file fallback do not read stale results.
+    """
+    opt_files_not_parsed.parse(read_gbw_json=False)
+    assert opt_files_not_parsed.results_properties is not None
+
+    opt_files_not_parsed.parse(read_prop_json=False, read_gbw_json=False)
+
+    assert opt_files_not_parsed.results_properties is None
+    assert opt_files_not_parsed.get_final_energy() is not None
+    with pytest.raises(OpiOutputNotParsedError):
+        opt_files_not_parsed.get_nbf()
+
+
+@pytest.mark.unit
+@pytest.mark.output
 def test_fallback_if_property_json_is_skipped(opt_files_not_parsed: Output):
     """
     Test that getters with `.out` file fallback use it if `Output.parse()` skips the property
@@ -380,18 +398,17 @@ def test_not_parsed_error_in_get_s2(empty_output_object: Output):
 @pytest.mark.unit
 @pytest.mark.output
 @pytest.mark.parametrize("task", ["opt"])
-def test_index_error_in_get_s2_for_rhf(output_object_factory, tmp_path: Path, task: str):
+def test_get_s2_ignores_index_for_rhf(output_object_factory, task: str):
     """
-    Test that `get_s2()` checks the index for RHF as well, against the `.out` file if the property
-    JSON is unavailable.
+    Test that `get_s2()` returns the ideal values for RHF without checking the range of the index
+    or needing the property results, as the index is not relevant for RHF.
     """
     output_object = output_object_factory(task)
     output_object.results_properties = None
-    shutil.copy(FALLBACK_OUT, tmp_path / f"{output_object.basename}.out")
-    output_object.working_dir = tmp_path
     assert output_object.get_s2(index=-1) == (0.0, 0.0)
-    with pytest.raises(OpiOutputIndexError, match="output file"):
-        output_object.get_s2(index=10**6)
+    assert output_object.get_s2(index=10**6) == (0.0, 0.0)
+    with pytest.raises(TypeError, match="integer"):
+        output_object.get_s2(index=1.0)
 
 
 @pytest.mark.unit
@@ -408,6 +425,29 @@ def test_recreate_gbw_results_with_negative_index(
     output_object.recreate_gbw_results({}, -1)
     assert output_object.results_gbw[-1] is not old_results
     assert output_object.results_gbw[-1] == old_results
+
+
+@pytest.mark.unit
+@pytest.mark.output
+@pytest.mark.parametrize("task", ["led"])
+def test_recreate_gbw_results_after_new_gbw_json_files(
+    output_object_factory, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, task: str
+):
+    """
+    Test that `recreate_gbw_results()` reads all gbw JSON files again if `gbw_json_files` changed
+    after parsing, instead of failing with an `IndexError`.
+    """
+    output_object = output_object_factory(task)
+    # > Recreating the gbw JSON needs ORCA, the existing files are reloaded instead
+    monkeypatch.setattr(output_object, "create_gbw_json", lambda **_: None)
+    new_file = tmp_path / "job.new.json"
+    shutil.copy(output_object.gbw_json_files[0], new_file)
+    output_object.gbw_json_files = [*output_object.gbw_json_files, new_file]
+
+    output_object.recreate_gbw_results({}, -1)
+
+    assert len(output_object.results_gbw) == len(output_object.gbw_json_files)
+    assert output_object.results_gbw[-1] is not None
 
 
 def _output_with_unreadable_gbw_file(source: Path, tmp_path: Path, unreadable: int) -> Output:
