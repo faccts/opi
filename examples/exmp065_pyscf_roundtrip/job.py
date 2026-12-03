@@ -31,38 +31,6 @@ from opi.output.core import Output
 from opi.output.models.json.gbw.gbw_results import GbwResults
 
 
-def run_orca(structure: Structure, working_dir: Path, basename: str, moinp: Path | None) -> Output:
-    """Run a Hartree-Fock single point with ORCA, optionally with an SCF guess from `moinp`."""
-    calc = Calculator(basename=basename, working_dir=working_dir)
-    calc.structure = structure
-    calc.input.add_simple_keywords(
-        Scf.NOAUTOSTART,
-        Method.HF,
-        BasisSet.DEF2_QZVPP,
-        Approximation.NORI,
-        Scf.VERYTIGHTSCF,
-        Task.SP,
-    )
-    if moinp is not None:
-        calc.input.add_simple_keywords(Scf.MOREAD)
-        calc.input.moinp = moinp
-    calc.input.ncores = 4
-
-    calc.write_input()
-    calc.run()
-
-    output = calc.get_output()
-    if not output.terminated_normally():
-        print(f"ORCA calculation failed, see output file: {output.get_outfile()}")
-        print(output.error_message())
-        sys.exit(1)
-    # << END OF IF
-
-    # > Parse JSON files
-    output.parse()
-    return output
-
-
 def run_exmp065(
     structure: Structure | None = None, working_dir: Path | None = Path("RUN")
 ) -> Output:
@@ -81,7 +49,31 @@ def run_exmp065(
         structure = Structure.from_xyz("inp.xyz")
 
     # > 1. ORCA calculation
-    output = run_orca(structure, working_dir, "job", moinp=None)
+    calc = Calculator(basename="job", working_dir=working_dir)
+    calc.structure = structure
+    calc.input.add_simple_keywords(
+        Scf.NOAUTOSTART,
+        Method.HF,
+        BasisSet.DEF2_QZVPP,
+        Approximation.NORI,
+        Scf.VERYTIGHTSCF,
+        Task.SP,
+    )
+    calc.input.ncores = 4
+
+    calc.write_input()
+    calc.run()
+
+    output = calc.get_output()
+    if not output.terminated_normally():
+        print(f"ORCA calculation failed, see output file: {output.get_outfile()}")
+        print(output.error_message())
+        sys.exit(1)
+    # << END OF IF
+
+    # > Parse JSON files
+    output.parse()
+
     print("ORCA SCF ENERGY")
     print(output.get_final_energy())
 
@@ -109,8 +101,34 @@ def run_exmp065(
     moread_dir = working_dir / "moread"
     moread_dir.mkdir()
     gbw_file = GbwResults.from_pyscf(mf).to_gbw_file(moread_dir / "from_pyscf.gbw")
-    # > ORCA reads the gbw file with `MORead` and `%moinp`, see `run_orca()`
-    output_moread = run_orca(structure, moread_dir, "job_moread", moinp=gbw_file)
+    # > ORCA reads the gbw file with `MORead` and `%moinp`
+    calc_moread = Calculator(basename="job_moread", working_dir=moread_dir)
+    calc_moread.structure = structure
+    calc_moread.input.add_simple_keywords(
+        Scf.NOAUTOSTART,
+        Method.HF,
+        BasisSet.DEF2_QZVPP,
+        Approximation.NORI,
+        Scf.VERYTIGHTSCF,
+        Task.SP,
+        Scf.MOREAD,
+    )
+    calc_moread.input.moinp = gbw_file
+    calc_moread.input.ncores = 4
+
+    calc_moread.write_input()
+    calc_moread.run()
+
+    output_moread = calc_moread.get_output()
+    if not output_moread.terminated_normally():
+        print(f"ORCA calculation failed, see output file: {output_moread.get_outfile()}")
+        print(output_moread.error_message())
+        sys.exit(1)
+    # << END OF IF
+
+    # > Parse JSON files
+    output_moread.parse()
+
     print("ORCA SCF ENERGY WITH PYSCF'S ORBITALS AS GUESS")
     print(output_moread.get_final_energy())
 
