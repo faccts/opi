@@ -80,6 +80,8 @@
 - Added a manually started GitHub Actions release workflow that builds a tagged release, uploads it to TestPyPI, verifies it and then uploads the same files to PyPI; see `.github/RELEASING.md` (#333).
 - Added `Output.get_vcd()` and the `VcdMode` class which return the calculated VCD spectrum from the ORCA output file (#322).
 - Added a tutorial notebook on the calculation of a VCD spectrum (#322).
+- Added export of gbw molecular orbitals to PySCF (`GbwResults.to_pyscf()`) and import from PySCF (`GbwResults.from_pyscf()`), including ECPs parsed into the new `Atoms.ecps` field. PySCF is added as an optional dependency (`orca-pi[pyscf]`). (#319)
+- `NewBasis` in `BlockBasis` (e.g. `addgto`, `newgto`) accepts explicit shells (`BasisShell`) in addition to a basis set keyword. (#319)
 
 ### Changed
 - Refactored methods from Runner into BaseRunner (#193)
