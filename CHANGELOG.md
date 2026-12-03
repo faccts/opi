@@ -85,6 +85,7 @@
 - Added export of gbw molecular orbitals to PySCF (`GbwResults.to_pyscf()`) and import from PySCF (`GbwResults.from_pyscf()`), including ECPs parsed into the new `Atoms.ecps` field. PySCF is added as an optional dependency (`orca-pi[pyscf]`). (#319)
 - `NewBasis` in `BlockBasis` (e.g. `addgto`, `newgto`) accepts explicit shells (`BasisShell`) in addition to a basis set keyword. (#319)
 - Literal options of `%block` models, e.g. `BlockScf(scfmode="Direct")`, now accept string values in any casing, as ORCA does, and map them onto the matching `Literal` value (#325)
+- `Output.get_structure()` falls back to the `<basename>.xyz` file for the final structure if neither the JSON nor the .out file contains coordinates (#335).
 
 ### Changed
 - Refactored methods from Runner into BaseRunner (#193)
