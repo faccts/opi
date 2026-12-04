@@ -86,7 +86,7 @@
 - `NewBasis` in `BlockBasis` (e.g. `addgto`, `newgto`) accepts explicit shells (`BasisShell`) in addition to a basis set keyword. (#319)
 - Literal options of `%block` models, e.g. `BlockScf(scfmode="Direct")`, now accept string values in any casing, as ORCA does, and map them onto the matching `Literal` value (#325)
 - `Output.get_structure()` falls back to the `<basename>.xyz` file for the final structure if neither the JSON nor the .out file contains coordinates (#335).
-- The thermochemistry getters (`get_zpe()`, `get_inner_energy()`, `get_enthalpy()`, `get_entropy()`, `get_free_energy()`, `get_el_energy()`, `get_free_energy_delta()`) fall back to the `.out` file if the property JSON is unavailable or lacks the thermochemistry (#XXX)
+- The thermochemistry getters (`get_zpe()`, `get_inner_energy()`, `get_enthalpy()`, `get_entropy()`, `get_free_energy()`, `get_el_energy()`, `get_free_energy_delta()`) fall back to the `.out` file if the property JSON is unavailable or lacks the thermochemistry (#338).
 
 ### Changed
 - Refactored methods from Runner into BaseRunner (#193)
