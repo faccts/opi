@@ -15,7 +15,7 @@ def run_exmp060(
     if structure is None:
         structure = Structure.from_xyz("inp.xyz")
 
-    goat_settings = GoatSettings(goat_maxiter=128, goat_explore=True)
+    goat_settings = GoatSettings(goat_maxiter=16, goat_explore=True)
     goat_task = GoatTask("gfn2-xtb", task_settings=goat_settings)
 
     goat_result = goat_task.run("job", structure, working_dir=working_dir, ncores=4)
@@ -29,7 +29,9 @@ def run_exmp060(
 
     # > Print structures that were read
     for structure, properties in zip(structures, properties_list):
-        print(f"FINAL ENERGY: {properties.energy_total}")
+        print(
+            f"FINAL ENERGY: {properties.energy_total} Eh ({properties.energy_relative:.2f} kcal/mol)"
+        )
         print(structure.to_xyz_block())
 
     return structures, properties_list
