@@ -47,6 +47,12 @@ GRADIENT_BLOCK = "CARTESIAN GRADIENT"
 FINAL_ENERGY = "FINAL SINGLE POINT ENERGY"
 S2_EXPECTATION_VALUE = "Expectation value of <S**2>"
 S2_IDEAL_VALUE = "Ideal value S*(S+1)"
+THERMO_EL_ENERGY = "Electronic energy                ..."
+THERMO_ZPE = "Zero point energy                ..."
+THERMO_INNER_ENERGY = "Total thermal energy              ..."
+THERMO_ENTHALPY = "Total Enthalpy                    ..."
+THERMO_ENTROPY = "Final entropy term                ..."
+THERMO_FREE_ENERGY = "Final Gibbs free energy         ..."
 
 # > Named error pattern instances
 NO_COORDS_ERROR = ErrorPattern(

@@ -2,6 +2,7 @@ import re
 from typing import Annotated, Literal, Sequence
 
 from pydantic import (
+    ConfigDict,
     Field,
     conlist,
     field_validator,
@@ -11,7 +12,12 @@ from pydantic import (
 from opi.input.blocks import BlockABC
 from opi.input.blocks.fragment import FragList, Fragment, Frags
 from opi.input.blocks.geom_wrapper import GeomWrapper, GeomWrapperBox
-from opi.input.blocks.util import InputFilePath, NumList
+from opi.input.blocks.util import (
+    CaseInsensitiveLiteralModel,
+    InputFilePath,
+    NumList,
+    format_sub_block,
+)
 from opi.models import IntGroupEnd
 from opi.utils.element import Element
 from opi.utils.misc import FLOAT_REGEX
@@ -149,7 +155,7 @@ class Constraints(GeomWrapperBox):
     constraints: conlist(Constraint)  # type:ignore
 
     def __str__(self) -> str:
-        s = "\n     " + "\n     ".join(str(c) for c in self.constraints) + "\n    end"
+        s = format_sub_block(self.constraints)
 
         return s
 
@@ -423,12 +429,12 @@ class ModifyInternal(GeomWrapperBox):
     modifications: conlist(Modify)  # type:ignore
 
     def __str__(self) -> str:
-        s = "\n     " + "\n     ".join(str(c) for c in self.modifications) + "\n    end"
+        s = format_sub_block(self.modifications)
 
         return s
 
 
-class FragConstraint(GeomWrapper):
+class FragConstraint(CaseInsensitiveLiteralModel):
     """
     Class to model individual constraints for the `ConnectFragment` class
 
@@ -440,17 +446,27 @@ class FragConstraint(GeomWrapper):
         Define second fragment
     action: {"c", "o"}
         Define action
-    atom1: int
-        Specify first atom
-    atom2: int
-        Specify second atrom
+    atom1: int | None, default: None
+        First atom of the pair that connects the fragments; give it together with `atom2`
+    atom2: int | None, default: None
+        Second atom of the pair that connects the fragments; give it together with `atom1`
     """
+
+    # > The atoms depend on each other, so they are only validated on construction
+    model_config = ConfigDict(validate_assignment=False)
 
     fragment1: Annotated[int, Field(gt=0)]
     fragment2: Annotated[int, Field(gt=0)]
     action: Literal["c", "o"]
     atom1: Annotated[int, Field(ge=0)] | None = None
     atom2: Annotated[int, Field(ge=0)] | None = None
+
+    @model_validator(mode="after")
+    def check_atom_pair(self) -> "FragConstraint":
+        """The fragments are connected via a pair of atoms, so give both atoms or none."""
+        if (self.atom1 is None) != (self.atom2 is None):
+            raise ValueError("Give both `atom1` and `atom2`, or neither")
+        return self
 
     def __str__(self) -> str:
         return (
@@ -499,7 +515,7 @@ class ConnectFragments(GeomWrapperBox):
     constraints: conlist(FragConstraint)  # type:ignore
 
     def __str__(self) -> str:
-        s = "\n     " + "\n     ".join(str(c) for c in self.constraints) + "\n    end"
+        s = format_sub_block(self.constraints)
 
         return s
 

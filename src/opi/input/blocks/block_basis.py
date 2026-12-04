@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict, field_validator, model_validator
 from pydantic_core.core_schema import ValidationInfo
 
 from opi.input.blocks import BlockABC
-from opi.input.blocks.util import InputFilePath
+from opi.input.blocks.util import NESTED_INDENT, InputFilePath
 from opi.input.simple_keywords import (
     ORCAKeyword,
 )
@@ -25,12 +25,6 @@ __all__ = (
     "FragAuxC",
     "BlockBasis",
 )
-
-
-# > Indentation of the options of a block, as written by `BlockABC.format_orca()`
-_BLOCK_INDENT = "    "
-# > Indentation of nested lines relative to their parent line
-_NESTED_INDENT = "  "
 
 
 class BasisShell(BaseModel):
@@ -87,7 +81,7 @@ class BasisShell(BaseModel):
     def __str__(self) -> str:
         lines = [f"{self.angmom.upper()} {len(self.primitives)}"]
         lines += [
-            f"{_NESTED_INDENT}{i} {exponent} {coefficient}"
+            f"{NESTED_INDENT}{i} {exponent} {coefficient}"
             for i, (exponent, coefficient) in enumerate(self.primitives, start=1)
         ]
         return "\n".join(lines)
@@ -145,8 +139,8 @@ class NewBasis(BaseModel):
         assert self.shells is not None
         # > The first line follows the name of the option, all others are lines of their own
         lines = [str(self.element)]
-        lines += [indent(str(shell), _BLOCK_INDENT + _NESTED_INDENT) for shell in self.shells]
-        lines.append(f"{_BLOCK_INDENT}end")
+        lines += [indent(str(shell), NESTED_INDENT) for shell in self.shells]
+        lines.append("end")
         return "\n".join(lines)
 
 
@@ -185,7 +179,7 @@ class FragBasis(BaseModel):
         s = ""
         s += f'{list(self.frag.keys())[0]} "{list(self.frag.values())[0]}" '
         for key, value in list(self.frag.items())[1:]:
-            s += f'\n    {self.name} {key} "{value}" '
+            s += f'\n{self.name} {key} "{value}" '
 
         return s
 
