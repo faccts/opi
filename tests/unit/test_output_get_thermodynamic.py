@@ -227,3 +227,62 @@ def test_get_normal_modes_raises_for_invalid_index(output_object_factory, task):
     output_object = output_object_factory(task)
     with pytest.raises(OpiOutputIndexError):
         output_object.get_normal_modes(index=100)
+
+
+@pytest.mark.unit
+@pytest.mark.output
+def test_thermochemistry_fallback(output_freq_no_json: Output):
+    """
+    Test that the thermochemistry getters read the values printed in the `.out` file of a
+    frequency calculation if no JSON is available.
+    """
+    output = output_freq_no_json
+    assert output.get_el_energy() == pytest.approx(-76.35945920, abs=1e-8)
+    assert output.get_el_energy() == pytest.approx(output.get_final_energy(), abs=1e-8)
+    assert output.get_zpe() == pytest.approx(0.02073535, abs=1e-8)
+    assert output.get_inner_energy() == pytest.approx(-76.33588708, abs=1e-8)
+    assert output.get_enthalpy() == pytest.approx(-76.33494287, abs=1e-8)
+    assert output.get_entropy() == pytest.approx(0.02142693, abs=1e-8)
+    assert output.get_free_energy() == pytest.approx(-76.35636980, abs=1e-8)
+    assert output.get_free_energy_delta() == pytest.approx(-76.35636980 - -76.35945920, abs=1e-8)
+
+
+@pytest.mark.unit
+@pytest.mark.output
+@pytest.mark.parametrize(
+    "getter",
+    [
+        "get_zpe",
+        "get_inner_energy",
+        "get_enthalpy",
+        "get_entropy",
+        "get_free_energy",
+        "get_el_energy",
+        "get_free_energy_delta",
+    ],
+)
+def test_thermochemistry_no_fallback(output_freq_no_json: Output, getter: str):
+    """
+    Test that the thermochemistry getters raise `OpiOutputNotParsedError` with `fallback=False`
+    if no JSON is present.
+    """
+    assert getattr(output_freq_no_json, getter)() is not None
+    with pytest.raises(OpiOutputNotParsedError):
+        getattr(output_freq_no_json, getter)(fallback=False)
+
+
+@pytest.mark.unit
+@pytest.mark.output
+def test_thermochemistry_fallback_index(output_freq_no_json: Output):
+    """Test that the fallback checks the geometry index against the `.out` file."""
+    assert output_freq_no_json.get_free_energy(index=0) == output_freq_no_json.get_free_energy()
+    with pytest.raises(OpiOutputIndexError):
+        output_freq_no_json.get_free_energy(index=1)
+
+
+@pytest.mark.unit
+@pytest.mark.output
+def test_thermochemistry_fallback_without_frequencies(output_no_json: Output):
+    """Test that the fallback returns None if the `.out` file contains no thermochemistry."""
+    assert output_no_json.get_free_energy() is None
+    assert output_no_json.get_free_energy_delta() is None

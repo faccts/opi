@@ -1,0 +1,22 @@
+
+---------------------------------
+CARTESIAN COORDINATES (ANGSTROEM)
+---------------------------------
+  O     -3.566260    1.776390    0.000000
+  H     -2.596260    1.776390    0.000000
+  H     -3.889590    1.360400   -0.814440
+
+ Total Charge           Charge          ....    0
+ Multiplicity           Mult            ....    1
+
+-------------------------   --------------------
+FINAL SINGLE POINT ENERGY       -76.359459203723
+-------------------------   --------------------
+
+Electronic energy                ...    -76.35945920 Eh
+Zero point energy                ...      0.02073535 Eh      13.01 kcal/mol
+Total thermal energy                    -76.33588708 Eh
+Total thermal energy              ...    -76.33588708 Eh 
+Total Enthalpy                    ...    -76.33494287 Eh
+Final entropy term                ...      0.02142693 Eh     13.45 kcal/mol
+Final Gibbs free energy         ...    -76.35636980 Eh
