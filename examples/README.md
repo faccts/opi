@@ -87,5 +87,6 @@ python3 job.py
 - exmp064_orca_mm_forcefield: Generate, repeat, merge and split ORCA force field files with `orca_mm` and run a QM/MM calculation
 - exmp065_pyscf_roundtrip: Convert a heavy-element HF wavefunction (BiH3, def2-QZVPP with ECP) from ORCA to PySCF and back, reusing PySCF's orbitals as ORCA SCF guess (requires PySCF)
 - exmp066_add_basis_shells: Add a diffuse s and p shell to oxygen in water with explicit `BasisShell` objects in `%basis` (`addgto`)
+- exmp067_neb_simpletask: GFN2-xTB climbing-image NEB of the ethane rotation using the `NebTask` functionality
 
 
