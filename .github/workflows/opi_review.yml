@@ -1,0 +1,340 @@
+name: PR convention review (opi-review)
+
+# > Runs the `.claude/skills/opi-review` skill once per review round — whenever a review is
+# > requested (or re-requested) on a PR to main or to a branch whose name starts with `feat` —
+# > and keeps its report in a single PR comment.
+# > The first round is a fresh review. Later rounds run `--recheck` against the findings the
+# > previous round left open; once none are left, the next round is a fresh review again.
+# > Open findings are carried between rounds in a hidden state block inside that comment.
+# > Two jobs, so that the PR's own code never runs where a secret is:
+# >   `nox`        runs `nox -t pr_check` on the PR head (the PR's `noxfile.py`, dependencies and
+# >                package build) with no secret and a read-only token, and uploads its output.
+# >   `opi-review` holds the secrets and runs nothing from the PR: it checks the PR out only to
+# >                read it, writes out the diff, and Claude reads that and the uploaded nox
+# >                output instead of running git or nox.
+# > Claude gets no shell and can only read the checkout and those files, since the PR's text
+# > can try to steer it; reading and writing the PR comment is done by the surrounding steps.
+
+on:
+  # > `pull_request_target` instead of `pull_request` so PRs from forks get the secret too. It
+  # > runs this file as it is on the base branch, so edits here only apply once merged there.
+  pull_request_target:
+    # > `**` also matches `/`, so this covers `feat/...` as well as `feat-...`.
+    branches: [ "main", "feat**" ]
+    # > One event per requested reviewer; the concurrency group collapses them into one run.
+    types: [ review_requested ]
+
+concurrency:
+  group: opi-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  authorize:
+    # > The `nox` job runs the PR's own code. It holds no secret, but it runs in the base repo's
+    # > context (where it can write to the base branch's Actions cache) and spends its runner
+    # > minutes, so both jobs only go ahead when the review was requested by someone with write
+    # > access. Draft PRs are not reviewed yet.
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      allowed: ${{ steps.check.outputs.allowed }}
+    steps:
+      - name: Check requester permission
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          REQUESTER: ${{ github.event.sender.login }}
+        run: |
+          permission=$(gh api "repos/$REPO/collaborators/$REQUESTER/permission" --jq .permission \
+            || echo none)
+          if [ "$permission" = admin ] || [ "$permission" = write ]; then
+            echo "allowed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Review requested by $REQUESTER ($permission access); opi-review needs a requester with write access."
+            echo "allowed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  nox:
+    # > Runs the PR's own code, so: no secret, a token that can only read this public repo, and
+    # > no other output than the nox log. That log is written by the PR's code and may say
+    # > anything; the review job treats it as text and never runs it. Do not add job `outputs`
+    # > here — this job's code could set them to anything, and the review job would trust them.
+    # > Do not restore an Actions cache in any workflow that runs on main without keying it on
+    # > something this job cannot write: `pull_request_target` lets this job save cache entries
+    # > in the base branch's scope.
+    needs: authorize
+    if: needs.authorize.outputs.allowed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+
+    steps:
+      - name: Check out PR head
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          # > The PR's code runs in this job; keep the token out of `.git/config`.
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install uv
+        run: |
+          curl -LsSf https://astral.sh/uv/install.sh | sh
+          echo "$HOME/.local/bin" >> $GITHUB_PATH
+
+      - name: Build nox session environments
+        run: |
+          uv sync --only-group dev
+          # > Built up front so the log below holds only the checks' own output. An install that
+          # > fails here fails again in the real run, and its error then lands in the log.
+          .venv/bin/nox -t pr_check --install-only --no-stop-on-first-error \
+            || echo "::warning::Building the pr_check session environments failed."
+
+      - name: Run nox -t pr_check
+        run: |
+          # > The command the skill would run. A failing session is a finding, not a job failure:
+          # > the review reads the per-session summary at the end of the log.
+          nox_log="$RUNNER_TEMP/nox.txt"
+          status=0
+          .venv/bin/nox -t pr_check --no-stop-on-first-error > "$nox_log" 2>&1 || status=$?
+          cat "$nox_log"
+          echo "::notice::nox -t pr_check exited with status $status."
+
+      - name: Upload nox output
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ runner.temp }}/nox.txt
+          # > Uploaded as the plain file, not zipped, so the review job unpacks nothing this
+          # > job made. The artifact is named after the file: `nox.txt`.
+          archive: false
+          retention-days: 3
+          if-no-files-found: error
+
+  opi-review:
+    needs: [ authorize, nox ]
+    # > `!cancelled()` so the review still runs when the nox job fails, and says that nox output
+    # > is missing; not `always()`, which would also run it after the run was cancelled.
+    if: ${{ !cancelled() && needs.authorize.outputs.allowed == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: write
+    # > No `id-token: write`: claude-code-action only uses OIDC when no `github_token` is given.
+    # > `GH_TOKEN` is set only on the steps that call `gh`, not here.
+    env:
+      CLAUDE_JOB_DIR: ${{ github.workspace }}/../claude-job
+      REPO: ${{ github.repository }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      BASE_REF: ${{ github.base_ref }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      # > What Claude reads besides the checkout: the nox log and the git output it needs.
+      REVIEW_INPUTS: ${{ github.workspace }}/../opi-review-inputs
+
+    steps:
+      - name: Check out PR head
+        uses: actions/checkout@v4
+        with:
+          # > Only read from here on: no step in this job runs anything from the PR. That is why
+          # > there is no Python, uv or nox in this job. claude-code-action restores `.claude/`,
+          # > `.mcp.json`, `CLAUDE.md` and the like from the base branch before Claude starts.
+          ref: ${{ github.event.pull_request.head.sha }}
+          # > Full history to find the merge base with main.
+          fetch-depth: 0
+          # > The repo is public, so the fetch below needs no credentials. (claude-code-action
+          # > writes its own token into `.git/config` later; Claude is denied reads of `.git/`.)
+          persist-credentials: false
+
+      - name: Fetch base branch
+        run: git fetch --no-tags origin "$BASE_REF"
+
+      - name: Download nox output
+        # > Missing when the nox job failed; the review then reports nox output as unavailable.
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: nox.txt
+          # > Outside the checkout and outside `$CLAUDE_JOB_DIR`, so the file cannot land on
+          # > anything this job relies on.
+          path: ${{ env.REVIEW_INPUTS }}
+
+      - name: Prepare review inputs
+        id: inputs
+        run: |
+          # > Claude gets no shell in this job (a shell could read any file on the runner, the
+          # > environment of Claude's own process included), so everything it would have asked
+          # > git for is written out here. `git diff <base> HEAD` compares commits, not the
+          # > working tree, so the symlink replacement below does not show up in it.
+          mkdir -p "$REVIEW_INPUTS"
+          inputs=$(realpath "$REVIEW_INPUTS")
+          base=$(git merge-base "origin/$BASE_REF" HEAD)
+          echo "$base" > "$inputs/merge-base.txt"
+          git diff --stat=300 "$base" HEAD > "$inputs/diff-stat.txt"
+          git diff -U20 "$base" HEAD -- . ':!*.ipynb' ':!uv.lock' > "$inputs/diff.txt"
+          # > The download may have put the log one directory down.
+          found=$(find "$inputs" -mindepth 2 -maxdepth 2 -type f -name nox.txt | head -n 1)
+          if [ -n "$found" ]; then mv "$found" "$inputs/nox.txt"; fi
+
+          # > Replace every symlink in the checkout with a plain file holding its target, as git
+          # > does with `core.symlinks=false`, so no path Claude reads here leads out of it.
+          find . -path ./.git -prune -o -type l -print0 \
+            | while IFS= read -r -d '' link; do
+                target=$(readlink -- "$link")
+                rm -f -- "$link"
+                printf '%s\n' "$target" > "$link"
+              done
+
+          echo "dir=$inputs" >> "$GITHUB_OUTPUT"
+
+      - name: Load previous review round
+        id: prev
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUTS: ${{ steps.inputs.outputs.dir }}
+        run: |
+          mkdir -p "$CLAUDE_JOB_DIR/tmp"
+          state_file="$CLAUDE_JOB_DIR/state.json"
+          # > Only trust state written by this workflow's bot account, never a user's comment.
+          comment=$(gh api --paginate "repos/$REPO/issues/$PR_NUMBER/comments" \
+            --jq '.[] | select(.user.login == "github-actions[bot]"
+                            and (.body | contains("<!-- opi-review:state ")))
+                      | {id, body}' | jq -s 'last')
+          comment_id=$(jq -r '.id // empty' <<< "$comment")
+          jq -r '.body // empty' <<< "$comment" \
+            | sed -n 's/.*<!-- opi-review:state \([A-Za-z0-9+/=]*\) -->.*/\1/p' \
+            | base64 -d > "$state_file" 2>/dev/null || true
+          jq -e 'has("round") and has("findings")' "$state_file" > /dev/null 2>&1 \
+            || echo '{"round": 0, "findings": []}' > "$state_file"
+
+          if [ "$(jq '.findings | length' "$state_file")" -gt 0 ]; then
+            mode=recheck
+          else
+            mode=fresh
+          fi
+          echo "comment_id=$comment_id" >> "$GITHUB_OUTPUT"
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "state_file=$state_file" >> "$GITHUB_OUTPUT"
+
+          prompt_file="$CLAUDE_JOB_DIR/prompt.md"
+          if [ "$mode" = recheck ]; then
+            {
+              echo "/opi-review --recheck --precomputed $INPUTS origin/$BASE_REF"
+              echo
+              echo "Prior findings from the previous review round, verbatim, to recheck:"
+              echo
+              jq -r '.findings | to_entries[] | "\(.key + 1). \(.value)"' "$state_file"
+              echo
+              echo "In \`carry_forward\`, return the prior findings above whose verdict is Open,"
+              echo "Partial, or Unverifiable, each verbatim as given here, in the same order."
+            } > "$prompt_file"
+          else
+            {
+              echo "/opi-review --precomputed $INPUTS origin/$BASE_REF"
+              echo
+              echo "In \`carry_forward\`, return every finding of your report that is caused by"
+              echo "this diff — nox failures in the diff, reading findings, and nits; not"
+              echo "pre-existing ones — one self-contained line each, with its \`path:line\`,"
+              echo "rule code or category, and what is wrong, so a later recheck can verify it."
+            } > "$prompt_file"
+          fi
+          {
+            echo
+            echo "You are running non-interactively in CI for PR #$PR_NUMBER of $REPO. The PR"
+            echo "head is checked out; review exactly the changes in"
+            echo "\`git diff origin/$BASE_REF...HEAD\`. You have no shell here: the diff and the"
+            echo "nox output were computed before you started, into the \`--precomputed\`"
+            echo "directory, so read them from there. Do not post anything to GitHub yourself."
+            echo "Put the complete report, in GitHub-flavored markdown, in \`report\`; it is"
+            echo "posted verbatim as the PR comment."
+          } >> "$prompt_file"
+          {
+            echo "prompt<<OPI_REVIEW_EOF"
+            cat "$prompt_file"
+            echo "OPI_REVIEW_EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Run opi-review
+        id: review
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          prompt: ${{ steps.prev.outputs.prompt }}
+          # > What Claude can reach if text in the PR or the nox log steers it, layered:
+          # > - `blockReadsOutsideWorkingDirectories`: Read, Grep and Glob refuse any path outside
+          # >   the checkout and `--add-dir`, in every permission mode (Claude Code >= 2.1.257).
+          # > - `--permission-mode default`: what no rule allows is denied. The action's default,
+          # >   auto mode, would let a safety review approve calls no rule covers.
+          # > - No `Read`, `Grep` or `Glob` in `--allowedTools`: reads in the working directories
+          # >   need no rule, and a bare `Read` rule would allow reads anywhere.
+          # > - Deny `Bash` outright: Claude Code runs read-only commands such as `cat` without
+          # >   asking, in every mode, and they could read the environment of Claude's process.
+          # > - Deny `.git/`: claude-code-action writes this job's token into `.git/config`.
+          # > - Deny `/proc`: process environments, in case a layer above does not hold.
+          settings: |
+            {"permissions": {"blockReadsOutsideWorkingDirectories": true}}
+          claude_args: |
+            --max-turns 60
+            --permission-mode default
+            --add-dir ${{ steps.inputs.outputs.dir }}
+            --allowedTools "Skill,Task,Agent"
+            --disallowedTools "Bash,Read(./.git/**),Read(//proc/**)"
+            --json-schema '{"type":"object","properties":{"report":{"type":"string","description":"The complete opi-review report in GitHub-flavored markdown."},"carry_forward":{"type":"array","items":{"type":"string"},"description":"Findings to recheck in the next review round, one self-contained line each."}},"required":["report","carry_forward"]}'
+
+      - name: Post review comment
+        if: always() && steps.prev.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STRUCTURED_OUTPUT: ${{ steps.review.outputs.structured_output }}
+          COMMENT_ID: ${{ steps.prev.outputs.comment_id }}
+          MODE: ${{ steps.prev.outputs.mode }}
+          STATE_FILE: ${{ steps.prev.outputs.state_file }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          prev_round=$(jq '.round' "$STATE_FILE")
+          report=$(jq -r '.report // empty' <<< "${STRUCTURED_OUTPUT:-null}" 2>/dev/null || true)
+
+          # > Tripwire: never publish this job's token, which claude-code-action put in
+          # > `.git/config`. It only catches the token written out verbatim; what keeps Claude
+          # > from reading it at all is the permission setup of the review step.
+          if [ -n "$GH_TOKEN" ] && grep -qF -- "$GH_TOKEN" <<< "${STRUCTURED_OUTPUT:-}"; then
+            echo "::error::The review output contains this job's token; it is not posted."
+            report=""
+          fi
+
+          if [ -n "$report" ]; then
+            round=$((prev_round + 1))
+            state=$(jq -c --argjson round "$round" '{round: $round, findings: .carry_forward}' \
+              <<< "$STRUCTURED_OUTPUT")
+            status="Round $round · $MODE review"
+          else
+            # > The review failed: say so, but keep the previous state so no finding is lost.
+            state=$(jq -c . "$STATE_FILE")
+            report="_opi-review did not produce a report for this round — see the [workflow run]($RUN_URL). Findings from the previous round are kept for the next one._"
+            status="Round $prev_round · review failed"
+          fi
+          open=$(jq '.findings | length' <<< "$state")
+
+          body_file="$RUNNER_TEMP/review.md"
+          {
+            echo "<sub>opi-review · $status · commit ${HEAD_SHA:0:7} · $open finding(s) carried to the next round · automated, read-only · does not review logic</sub>"
+            echo
+            echo "$report"
+            echo
+            echo "<!-- opi-review:state $(base64 -w0 <<< "$state") -->"
+          } > "$body_file"
+
+          # > Keep one comment per PR, updated every round.
+          if [ -n "$COMMENT_ID" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$COMMENT_ID" -F "body=@$body_file" > /dev/null
+          else
+            gh pr comment "$PR_NUMBER" --repo "$REPO" --body-file "$body_file"
+          fi
