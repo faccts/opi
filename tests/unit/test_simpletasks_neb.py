@@ -17,6 +17,7 @@ Unit tests for `NebTask`, `NebSettings` and `NebResults`:
 - NebSettings maps to `! NEB-CI` and the typed `%neb` fields
 - NebTask.add_product() writes the product and sets `%neb Neb_End_XYZFile` for one run only
 - NebTask.add_product() rejects a product whose atoms do not match the reactant
+- NebTask.add_product() does not overwrite an existing product file unless asked to
 - NebTask.run() requires the product as keyword argument and passes it to ORCA
 - NebResults reads the minimal energy pathway from a `_MEP_trj.xyz` file of a real ORCA run
   (GFN2-xTB NEB-CI of the ethane rotation, as run by examples/exmp067_neb_simpletask)
@@ -165,6 +166,25 @@ def test_add_product_sets_end_file(tmp_path: Path, ethane: Structure) -> None:
     task_block = task.input.get_block(BlockNeb)
     assert isinstance(task_block, BlockNeb)
     assert task_block.neb_end_xyzfile is None
+
+
+@pytest.mark.unit
+@pytest.mark.simpletasks
+def test_add_product_keeps_existing_file(tmp_path: Path, ethane: Structure) -> None:
+    """An existing product file is kept, unless overwriting is requested."""
+    calculator = NebTask(method="gfn2-xtb").make_calculator(
+        "job", ethane, tmp_path, version_check=False
+    )
+    product_file = tmp_path / "job_product.xyz"
+    product_file.write_text("existing")
+
+    with pytest.raises(FileExistsError):
+        NebTask.add_product(calculator, ethane)
+    assert product_file.read_text() == "existing"
+    assert calculator.input.get_block(BlockNeb) is None
+
+    NebTask.add_product(calculator, ethane, overwrite=True)
+    assert len(Structure.from_xyz(product_file)) == len(ethane)
 
 
 @pytest.mark.unit

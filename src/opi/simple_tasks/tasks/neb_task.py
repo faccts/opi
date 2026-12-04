@@ -199,13 +199,14 @@ class NebTask(SimpleTask[NebResults]):
         self._task_settings.interpolation = new_value  # type:ignore
 
     @staticmethod
-    def add_product(calculator: Calculator, product: Structure) -> Path:
+    def add_product(calculator: Calculator, product: Structure, *, overwrite: bool = False) -> Path:
         """
         Write the product structure into the working directory of ``calculator`` and point
         ``%neb Neb_End_XYZFile`` of its input to it.
 
         Only the input of ``calculator`` is changed, so the product does not stick to the task.
-        Any product already set in that input is replaced.
+        An existing product file is only replaced if ``overwrite`` is True, e.g. to replace the
+        product of an earlier call.
 
         Parameters
         ----------
@@ -214,6 +215,8 @@ class NebTask(SimpleTask[NebResults]):
         product : Structure
             The product structure. Its atoms must match those of the reactant in number,
             element and order.
+        overwrite : bool, default False
+            Whether an existing product file in the working directory is overwritten.
 
         Returns
         -------
@@ -224,6 +227,8 @@ class NebTask(SimpleTask[NebResults]):
         ------
         ValueError
             If the atoms of the product do not match those of the reactant.
+        FileExistsError
+            If the product file already exists and ``overwrite`` is False.
         """
         reactant = calculator.structure
         if isinstance(reactant, Structure):
@@ -233,6 +238,10 @@ class NebTask(SimpleTask[NebResults]):
                 )
 
         product_file = calculator.working_dir / f"{calculator.basename}_product.xyz"
+        if product_file.exists() and not overwrite:
+            raise FileExistsError(
+                f"The product file {product_file} already exists, set overwrite=True to replace it."
+            )
         product_file.write_text(product.to_xyz_block())
 
         block = typing.cast(BlockNeb, calculator.input.get_block(BlockNeb, create_missing=True))
