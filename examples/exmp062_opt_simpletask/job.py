@@ -10,7 +10,7 @@ from opi.simple_tasks.method_settings import DftSettings
 def run_exmp062(structure: Structure | None = None, working_dir: Path = Path("RUN")) -> OptResults:
     # > if no structure is given read structure from inp.xyz
     if structure is None:
-        structure = Structure.from_xyz("../exmp059_singlepoint_simpletask/inp.xyz")
+        structure = Structure.from_xyz("inp.xyz")
 
     # > set up the task
     simple_task = OptTask(
