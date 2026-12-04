@@ -26,6 +26,12 @@ from opi.output.grepper.patterns import (
     GRADIENT_BLOCK,
     S2_EXPECTATION_VALUE,
     S2_IDEAL_VALUE,
+    THERMO_EL_ENERGY,
+    THERMO_ENTHALPY,
+    THERMO_ENTROPY,
+    THERMO_FREE_ENERGY,
+    THERMO_INNER_ENERGY,
+    THERMO_ZPE,
 )
 from opi.output.grepper.recipes import (
     get_charge_and_mult_from_input,
@@ -1562,6 +1568,61 @@ class Output:
         result_gbw = self._select_by_index(results_gbw, index, "gbw results")
         return self._walk(result_gbw, *attrs)
 
+    def _get_float_with_outfile_fallback(
+        self,
+        index: int,
+        attrs: tuple[str | int, ...],
+        search_for: str,
+        field: int,
+        /,
+        *,
+        fallback: bool,
+        last_if_missing: bool = False,
+    ) -> float | None:
+        """
+        Get a float of the geometry with `index` from the property JSON or, if `fallback` is True
+        and the JSON is unavailable or lacks it, from the `.out` file.
+
+        Parameters
+        ----------
+        index : int
+            User-chosen index of the geometry.
+        attrs : tuple[str | int, ...]
+            Path to the value within the geometry of the property JSON, see `_get_geometry_data()`.
+        search_for : str
+            String marking the line of the value in the `.out` file.
+        field : int
+            Field of the value in that line, see `Grepper.search()`.
+        fallback : bool
+            Whether the `.out` file fallback is used.
+        last_if_missing : bool, default: False
+            See `_find_in_outfile()`.
+
+        Returns
+        -------
+        float | None
+            The value, or None if it is not found.
+
+        Raises
+        ------
+        TypeError
+            If `index` is not an integer.
+        OpiOutputNotParsedError
+            If the property results were not parsed and the `.out` file fallback cannot be used.
+        OpiOutputIndexError
+            If `index` is out of range.
+        """
+        value = self._get_geometry_data(index, *attrs, fallback=fallback)
+        if value is not None:
+            return cast(float, value)
+        if not fallback:
+            return None
+
+        (occurrence,) = self._find_in_outfile(index, search_for, last_if_missing=last_if_missing)
+        if occurrence is None:
+            return None
+        return get_float_from_line(self.get_outfile(), search_for, occurrence, field, strict=False)
+
     def _find_in_outfile(
         self, index: int, /, *search_for: str, last_if_missing: bool = False
     ) -> list[int | None]:
@@ -1908,21 +1969,14 @@ class Output:
             If `index` is out of range.
         """
 
-        # > Get the final energy
-        final_energy = self._get_geometry_data(
-            index, "single_point_data", "finalenergy", fallback=fallback
+        return self._get_float_with_outfile_fallback(
+            index,
+            ("single_point_data", "finalenergy"),
+            FINAL_ENERGY,
+            -1,
+            fallback=fallback,
+            last_if_missing=True,
         )
-
-        if final_energy is not None:
-            return cast(StrictFiniteFloat, final_energy)
-
-        if not fallback:
-            return None
-
-        (occurrence,) = self._find_in_outfile(index, FINAL_ENERGY, last_if_missing=True)
-        if occurrence is None:
-            return None
-        return get_float_from_line(self.get_outfile(), FINAL_ENERGY, occurrence, -1, strict=False)
 
     def get_energies(self, *, index: int = -1) -> dict[str, Energy] | None:
         """
@@ -3207,16 +3261,21 @@ class Output:
         else:
             return None, None
 
-    def get_zpe(self, *, index: int = -1) -> StrictPositiveFloat | None:
+    def get_zpe(self, *, index: int = -1, fallback: bool = True) -> StrictPositiveFloat | None:
         """
         Returns the zero-point energy (in a.u.) from the thermochemistry key in properties results.
+
+        This getter has a `.out` file fallback.
 
         Parameters
         ----------
         index : int, default: -1
-            Index of the geometry for which the zpe should be returned. The default -1 refers to the final geometry.
+            Index of the geometry for which the value should be returned. The default -1 refers to the final geometry.
             Note that in typical ORCA jobs thermochemical properties are only available for the
             final geometry.
+        fallback : bool, default: True
+            If True and the JSON output is unavailable or lacks the value, attempt to parse it from the
+            thermochemistry section of the plain-text `.out` file (line "Zero point energy").
 
         Returns
         ----------
@@ -3228,28 +3287,36 @@ class Output:
         TypeError
             If `index` is not an integer.
         OpiOutputNotParsedError
-            If the property results were not parsed.
+            If the property results were not parsed and the `.out` file fallback cannot be used.
         OpiOutputIndexError
             If `index` is out of range.
         """
         # > "thermochemistry_energies" contains a list, but there should always be only one index
-        zpe = self._get_geometry_data(index, "thermochemistry_energies", 0, "zpe")
+        return self._get_float_with_outfile_fallback(
+            index,
+            ("thermochemistry_energies", 0, "zpe"),
+            THERMO_ZPE,
+            4,
+            fallback=fallback,
+        )
 
-        if zpe is not None:
-            zpe = cast(StrictPositiveFloat, zpe)
-
-        return zpe
-
-    def get_inner_energy(self, *, index: int = -1) -> StrictFiniteFloat | None:
+    def get_inner_energy(
+        self, *, index: int = -1, fallback: bool = True
+    ) -> StrictFiniteFloat | None:
         """
         Returns the inner energy (in a.u.) from the thermochemistry key in properties results.
+
+        This getter has a `.out` file fallback.
 
         Parameters
         ----------
         index : int, default: -1
-            Index of the geometry for which the zpe should be returned. The default -1 refers to the final geometry.
+            Index of the geometry for which the value should be returned. The default -1 refers to the final geometry.
             Note that in typical ORCA jobs thermochemical properties are only available for the
             final geometry.
+        fallback : bool, default: True
+            If True and the JSON output is unavailable or lacks the value, attempt to parse it from the
+            thermochemistry section of the plain-text `.out` file (line "Total thermal energy").
 
         Returns
         ----------
@@ -3261,28 +3328,34 @@ class Output:
         TypeError
             If `index` is not an integer.
         OpiOutputNotParsedError
-            If the property results were not parsed.
+            If the property results were not parsed and the `.out` file fallback cannot be used.
         OpiOutputIndexError
             If `index` is out of range.
         """
         # > "thermochemistry_energies" contains a list, but there should always be only one index
-        inner_energy = self._get_geometry_data(index, "thermochemistry_energies", 0, "innerenergyu")
+        return self._get_float_with_outfile_fallback(
+            index,
+            ("thermochemistry_energies", 0, "innerenergyu"),
+            THERMO_INNER_ENERGY,
+            4,
+            fallback=fallback,
+        )
 
-        if inner_energy is not None:
-            inner_energy = cast(StrictFiniteFloat, inner_energy)
-
-        return inner_energy
-
-    def get_enthalpy(self, *, index: int = -1) -> StrictFiniteFloat | None:
+    def get_enthalpy(self, *, index: int = -1, fallback: bool = True) -> StrictFiniteFloat | None:
         """
         Returns the enthalpy (in a.u.) from the thermochemistry key in properties results.
+
+        This getter has a `.out` file fallback.
 
         Parameters
         ----------
         index : int, default: -1
-            Index of the geometry for which the zpe should be returned. The default -1 refers to the final geometry.
+            Index of the geometry for which the value should be returned. The default -1 refers to the final geometry.
             Note that in typical ORCA jobs thermochemical properties are only available for the
             final geometry.
+        fallback : bool, default: True
+            If True and the JSON output is unavailable or lacks the value, attempt to parse it from the
+            thermochemistry section of the plain-text `.out` file (line "Total Enthalpy").
 
         Returns
         ----------
@@ -3294,61 +3367,75 @@ class Output:
         TypeError
             If `index` is not an integer.
         OpiOutputNotParsedError
-            If the property results were not parsed.
+            If the property results were not parsed and the `.out` file fallback cannot be used.
         OpiOutputIndexError
             If `index` is out of range.
         """
         # > "thermochemistry_energies" contains a list, but there should always be only one index
-        enthalpy = self._get_geometry_data(index, "thermochemistry_energies", 0, "enthalpyh")
+        return self._get_float_with_outfile_fallback(
+            index,
+            ("thermochemistry_energies", 0, "enthalpyh"),
+            THERMO_ENTHALPY,
+            3,
+            fallback=fallback,
+        )
 
-        if enthalpy is not None:
-            enthalpy = cast(StrictFiniteFloat, enthalpy)
-
-        return enthalpy
-
-    def get_entropy(self, *, index: int = -1) -> StrictFiniteFloat | None:
+    def get_entropy(self, *, index: int = -1, fallback: bool = True) -> StrictFiniteFloat | None:
         """
-        Returns the entropy (in a.u.) from the thermochemistry key in properties results.
+        Returns the entropy term T*S (in a.u.) from the thermochemistry key in properties results.
+
+        This getter has a `.out` file fallback.
 
         Parameters
         ----------
         index : int, default: -1
-            Index of the geometry for which the zpe should be returned. The default -1 refers to the final geometry.
+            Index of the geometry for which the value should be returned. The default -1 refers to the final geometry.
             Note that in typical ORCA jobs thermochemical properties are only available for the
             final geometry.
+        fallback : bool, default: True
+            If True and the JSON output is unavailable or lacks the value, attempt to parse it from the
+            thermochemistry section of the plain-text `.out` file (line "Final entropy term").
 
         Returns
         ----------
         entropy : StrictFiniteFloat | None
-            Returns the entropy (S) in a.u., or None if nothing is found.
+            Returns the entropy term (T*S) in a.u., or None if nothing is found.
 
         Raises
         ------
         TypeError
             If `index` is not an integer.
         OpiOutputNotParsedError
-            If the property results were not parsed.
+            If the property results were not parsed and the `.out` file fallback cannot be used.
         OpiOutputIndexError
             If `index` is out of range.
         """
         # > "thermochemistry_energies" contains a list, but there should always be only one index
-        entropy = self._get_geometry_data(index, "thermochemistry_energies", 0, "entropys")
+        return self._get_float_with_outfile_fallback(
+            index,
+            ("thermochemistry_energies", 0, "entropys"),
+            THERMO_ENTROPY,
+            4,
+            fallback=fallback,
+        )
 
-        if entropy is not None:
-            entropy = cast(StrictFiniteFloat, entropy)
-
-        return entropy
-
-    def get_free_energy(self, *, index: int = -1) -> StrictFiniteFloat | None:
+    def get_free_energy(
+        self, *, index: int = -1, fallback: bool = True
+    ) -> StrictFiniteFloat | None:
         """
         Returns the free energy (in a.u.) from the thermochemistry key in properties results.
+
+        This getter has a `.out` file fallback.
 
         Parameters
         ----------
         index : int, default: -1
-            Index of the geometry for which the zpe should be returned. The default -1 refers to the final geometry.
+            Index of the geometry for which the value should be returned. The default -1 refers to the final geometry.
             Note that in typical ORCA jobs thermochemical properties are only available for the
             final geometry.
+        fallback : bool, default: True
+            If True and the JSON output is unavailable or lacks the value, attempt to parse it from the
+            thermochemistry section of the plain-text `.out` file (line "Final Gibbs free energy").
 
         Returns
         ----------
@@ -3360,28 +3447,34 @@ class Output:
         TypeError
             If `index` is not an integer.
         OpiOutputNotParsedError
-            If the property results were not parsed.
+            If the property results were not parsed and the `.out` file fallback cannot be used.
         OpiOutputIndexError
             If `index` is out of range.
         """
         # > "thermochemistry_energies" contains a list, but there should always be only one index
-        free_energy = self._get_geometry_data(index, "thermochemistry_energies", 0, "freeenergyg")
+        return self._get_float_with_outfile_fallback(
+            index,
+            ("thermochemistry_energies", 0, "freeenergyg"),
+            THERMO_FREE_ENERGY,
+            5,
+            fallback=fallback,
+        )
 
-        if free_energy is not None:
-            free_energy = cast(StrictFiniteFloat, free_energy)
-
-        return free_energy
-
-    def get_el_energy(self, *, index: int = -1) -> StrictFiniteFloat | None:
+    def get_el_energy(self, *, index: int = -1, fallback: bool = True) -> StrictFiniteFloat | None:
         """
         Returns the electronic energy (in a.u.) from the thermochemistry key in properties results.
+
+        This getter has a `.out` file fallback.
 
         Parameters
         ----------
         index : int, default: -1
-            Index of the geometry for which the zpe should be returned. The default -1 refers to the final geometry.
+            Index of the geometry for which the value should be returned. The default -1 refers to the final geometry.
             Note that in typical ORCA jobs thermochemical properties are only available for the
             final geometry.
+        fallback : bool, default: True
+            If True and the JSON output is unavailable or lacks the value, attempt to parse it from the
+            thermochemistry section of the plain-text `.out` file (line "Electronic energy").
 
         Returns
         ----------
@@ -3393,29 +3486,36 @@ class Output:
         TypeError
             If `index` is not an integer.
         OpiOutputNotParsedError
-            If the property results were not parsed.
+            If the property results were not parsed and the `.out` file fallback cannot be used.
         OpiOutputIndexError
             If `index` is out of range.
         """
         # > "thermochemistry_energies" contains a list, but there should always be only one index
-        el_energy = self._get_geometry_data(index, "thermochemistry_energies", 0, "elenergy")
+        return self._get_float_with_outfile_fallback(
+            index,
+            ("thermochemistry_energies", 0, "elenergy"),
+            THERMO_EL_ENERGY,
+            3,
+            fallback=fallback,
+        )
 
-        if el_energy is not None:
-            el_energy = cast(StrictFiniteFloat, el_energy)
-
-        return el_energy
-
-    def get_free_energy_delta(self, *, index: int = -1) -> StrictFiniteFloat | None:
+    def get_free_energy_delta(
+        self, *, index: int = -1, fallback: bool = True
+    ) -> StrictFiniteFloat | None:
         """
         Returns the thermostatistical contributions to the free energy by subtracting the electronic energy from the
         free energy.
 
+        This getter has a `.out` file fallback, see `Output.get_free_energy()`.
+
         Parameters
         ----------
         index : int, default: -1
-            Index of the geometry for which the zpe should be returned. The default -1 refers to the final geometry.
+            Index of the geometry for which the value should be returned. The default -1 refers to the final geometry.
             Note that in typical ORCA jobs thermochemical properties are only available for the
             final geometry.
+        fallback : bool, default: True
+            Whether the free energy and the electronic energy may be read from the `.out` file.
 
         Returns
         ----------
@@ -3428,12 +3528,12 @@ class Output:
         TypeError
             If `index` is not an integer.
         OpiOutputNotParsedError
-            If the property results were not parsed.
+            If the property results were not parsed and the `.out` file fallback cannot be used.
         OpiOutputIndexError
             If `index` is out of range.
         """
-        free_energy = self.get_free_energy(index=index)
-        el_energy = self.get_el_energy(index=index)
+        free_energy = self.get_free_energy(index=index, fallback=fallback)
+        el_energy = self.get_el_energy(index=index, fallback=fallback)
         if free_energy is not None and el_energy is not None:
             return free_energy - el_energy
         else:
