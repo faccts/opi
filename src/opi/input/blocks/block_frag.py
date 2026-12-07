@@ -1,10 +1,10 @@
 from typing import Literal
 
-from pydantic import BaseModel, field_validator
+from pydantic import field_validator
 
 from opi.input.blocks import BlockABC
 from opi.input.blocks.fragment import Fragment, Frags
-from opi.input.blocks.util import InputFilePath, InputString
+from opi.input.blocks.util import CaseInsensitiveLiteralModel, InputFilePath, InputString
 
 __all__ = ("FragDefinition", "BlockFrag")
 
@@ -15,10 +15,10 @@ class FragDefinition(Frags):
     """
 
     def __str__(self) -> str:
-        return super().__str__() + "\n    end"
+        return super().__str__() + "\nend"
 
 
-class FragProc(BaseModel):
+class FragProc(CaseInsensitiveLiteralModel):
     """
     Class to model `fragproc` attribute in `BlockFrag`
     """
@@ -81,7 +81,7 @@ class FragProc(BaseModel):
         -------
         FragProc
         """
-        parts = [part.strip().lower() for part in inp.split(",")]
+        parts = [part.strip() for part in inp.split(",")]
         return cls(flags=parts)
 
 

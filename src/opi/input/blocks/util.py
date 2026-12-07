@@ -1,10 +1,211 @@
 from collections import UserDict
+from collections.abc import Iterable
+from functools import cache
 from pathlib import Path
-from typing import Any, Self
+from textwrap import indent
+from types import UnionType
+from typing import Annotated, Any, Literal, Self, Union, get_args, get_origin
 
-from pydantic import BaseModel, ConfigDict, conlist
+from pydantic import BaseModel, ConfigDict, conlist, model_validator
 
-__all__ = ("InputString", "InputFilePath", "NumList", "NoCaseDict")
+__all__ = (
+    "CaseInsensitiveLiteralModel",
+    "InputString",
+    "InputFilePath",
+    "NumList",
+    "NoCaseDict",
+    "BLOCK_INDENT",
+    "NESTED_INDENT",
+    "format_option",
+    "format_sub_block",
+)
+
+# > Indentation of the options of a block in the ORCA input file
+BLOCK_INDENT = " " * 4
+# > Indentation of nested lines relative to their parent line
+NESTED_INDENT = " " * 2
+
+
+def format_option(key: str, value: str) -> str:
+    """
+    Format one option of a block for the ORCA input file.
+
+    Values write their lines relative to column 0. All lines get the indentation of the block's
+    options, so a value that spans several lines only adds its own nesting. Trailing whitespace
+    is removed from every line.
+
+    Parameters
+    ----------
+    key : str
+        Name of the option.
+    value : str
+        Value of the option, possibly spanning several lines.
+
+    Returns
+    -------
+    str
+        The option as lines of the ORCA input file, ending with a newline.
+    """
+    first, *rest = value.split("\n")
+    lines = [f"{key} {first}", *rest]
+    return "".join(f"{BLOCK_INDENT}{line}".rstrip() + "\n" for line in lines)
+
+
+def format_sub_block(items: Iterable[object], *, end: bool = True) -> str:
+    """
+    Format a sub-block that starts on the line after its option name, one item per line.
+
+    Parameters
+    ----------
+    items : Iterable[object]
+        Items of the sub-block, each written as `str(item)`.
+    end : bool, default: True
+        Whether to close the sub-block with `end`.
+
+    Returns
+    -------
+    str
+        The value of the option, relative to column 0.
+    """
+    lines = ["", *(indent(str(item), NESTED_INDENT) for item in items)]
+    if end:
+        lines.append("end")
+    return "\n".join(lines)
+
+
+def _collect_literal_strings(annotation: Any) -> list[str]:
+    """
+    Collect the string values of all `Literal`s in a type annotation.
+
+    Descends into unions, `Annotated`, and the item type of lists, tuples, and sets, so that
+    the items of a list of `Literal`s are matched as well.
+
+    Parameters
+    ----------
+    annotation : Any
+        Type annotation of a pydantic field.
+
+    Returns
+    -------
+    list[str]
+        The string values of the `Literal`s found, in order of appearance.
+    """
+    origin = get_origin(annotation)
+    if origin is Literal:
+        return [arg for arg in get_args(annotation) if isinstance(arg, str)]
+    if origin is Annotated:
+        return _collect_literal_strings(get_args(annotation)[0])
+    if origin in (Union, UnionType, list, tuple, set, frozenset):
+        return [value for arg in get_args(annotation) for value in _collect_literal_strings(arg)]
+    return []
+
+
+def _normalize_literal_case(lookup: dict[str, str], value: Any) -> Any:
+    """
+    Map a string, or the strings in a list, tuple, or set, onto the matching `Literal` values.
+
+    Parameters
+    ----------
+    lookup : dict[str, str]
+        Lowercased `Literal` value mapped onto the `Literal` value as defined.
+    value : Any
+        Value given for the field.
+
+    Returns
+    -------
+    Any
+        `value` with every string replaced by its matching `Literal` value, if any.
+    """
+    if not lookup:
+        return value
+    if isinstance(value, str):
+        return lookup.get(value.lower(), value)
+    if isinstance(value, list | tuple | set | frozenset):
+        return type(value)(_normalize_literal_case(lookup, item) for item in value)
+    return value
+
+
+@cache
+def _literal_lookup(model: type[BaseModel], field_name: str) -> dict[str, str]:
+    """
+    Map the lowercased `Literal` string values of a model field onto their exact spelling.
+
+    Parameters
+    ----------
+    model : type[BaseModel]
+        Model class that defines the field.
+    field_name : str
+        Name of the field.
+
+    Returns
+    -------
+    dict[str, str]
+        Lowercased `Literal` value mapped onto the `Literal` value as defined.
+    """
+    field = model.model_fields.get(field_name)
+    if field is None:
+        return {}
+    return {value.lower(): value for value in _collect_literal_strings(field.annotation)}
+
+
+class CaseInsensitiveLiteralModel(BaseModel):
+    """
+    Base model whose `Literal` fields accept string values in any casing, as ORCA does.
+
+    A string given for a field whose annotation contains a `Literal` is mapped
+    case-insensitively onto the matching `Literal` value, e.g. "Direct" onto "direct". The same
+    applies to the items of a list, tuple, or set of `Literal`s.
+    Strings that match no `Literal` value are passed on unchanged, so that pydantic
+    validates them against the rest of the annotation.
+
+    Values are mapped and validated both on construction and on assignment.
+    On construction, the mapping is done by a model validator, so that it precedes all field
+    validators, including the field-specific "before" validators of subclasses.
+    On assignment, pydantic validates the assigned value on its own, so `__setattr__()` maps it
+    before it is validated.
+    """
+
+    model_config = ConfigDict(validate_assignment=True)
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        """
+        Map a string value case-insensitively onto the matching `Literal` value of the field,
+        then assign and validate it.
+
+        Parameters
+        ----------
+        name : str
+            Name of the attribute.
+        value : Any
+            Value to assign.
+        """
+        value = _normalize_literal_case(_literal_lookup(type(self), name), value)
+        super().__setattr__(name, value)
+
+    @model_validator(mode="before")
+    @classmethod
+    def normalize_literal_case(cls, data: Any) -> Any:
+        """
+        Map string values case-insensitively onto the matching `Literal` value of their field.
+
+        Parameters
+        ----------
+        data : Any
+            Input data of the model, usually a dict mapping field names onto values.
+
+        Returns
+        -------
+        Any
+            `data` with every string value replaced by its matching `Literal` value, if any.
+        """
+        if not isinstance(data, dict):
+            return data
+        normalized = dict(data)
+        for field_name, value in data.items():
+            if isinstance(field_name, str):
+                lookup = _literal_lookup(cls, field_name)
+                normalized[field_name] = _normalize_literal_case(lookup, value)
+        return normalized
 
 
 class InputFilePath(BaseModel):

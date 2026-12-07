@@ -7,6 +7,7 @@ import pytest
 from opi.output.core import Output
 
 _FALLBACK_OUT = Path(__file__).parent / "job_fallback.out"
+_FALLBACK_FREQ_OUT = Path(__file__).parent / "job_fallback_freq.out"
 
 
 @pytest.fixture
@@ -43,6 +44,15 @@ def empty_output_object():
 def output_no_json(tmp_path: Path) -> Output:
     """Output object with a .out file but no JSON — exercises the grepper fallback."""
     shutil.copy(_FALLBACK_OUT, tmp_path / "job.out")
+    output = Output("job", version_check=False)
+    output.working_dir = tmp_path
+    return output
+
+
+@pytest.fixture
+def output_freq_no_json(tmp_path: Path) -> Output:
+    """Output object with the .out file of a frequency calculation but no JSON."""
+    shutil.copy(_FALLBACK_FREQ_OUT, tmp_path / "job.out")
     output = Output("job", version_check=False)
     output.working_dir = tmp_path
     return output

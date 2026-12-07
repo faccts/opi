@@ -4,6 +4,7 @@ from opi.input import Input
 from opi.input.simple_keywords import Goat, ORCAKeyword
 from opi.input.structures import Properties, Structure
 from opi.simple_tasks.simple_task import SimpleTask, TaskResults, TaskSettings
+from opi.utils.units import AU_TO_KCAL
 
 
 class GoatSettings(TaskSettings):
@@ -72,7 +73,8 @@ class GoatResults(TaskResults):
     @property
     def properties(self) -> list[Properties]:
         """
-        Per-conformer properties (energies, …) from the final ensemble file.
+        Per-conformer properties from the final ensemble file: the total energy in Eh and the
+        energy relative to the lowest conformer in kcal/mol.
 
         Raises
         ------
@@ -85,6 +87,14 @@ class GoatResults(TaskResults):
             )
         except (FileNotFoundError, ValueError, EOFError):
             raise ValueError("Could not obtain conformer energies from the ORCA Output")
+
+        # > The ensemble file only holds total energies, so the relative energies are computed here
+        energies = [p.energy_total for p in properties if p.energy_total is not None]
+        if energies:
+            lowest = min(energies)
+            for p in properties:
+                if p.energy_total is not None:
+                    p.energy_relative = (p.energy_total - lowest) * AU_TO_KCAL
         return properties
 
     @property

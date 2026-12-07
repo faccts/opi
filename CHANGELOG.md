@@ -6,6 +6,9 @@
 - Refactor base `Block` class to `BlockABC` - also cannot be initialized anymore. `Block` is now used to create an arbitrary block.(#276)
 - Rename the class representing a single simple keyword from `SimpleKeyword` to `ORCAKeyword`. `SimpleKeyword` is now the collection of all implemented simple keywords; calling `SimpleKeyword("keyword")` still creates an ad-hoc keyword, but `isinstance(keyword, SimpleKeyword)` is now `False` - use `ORCAKeyword` instead. (#218)
 - Move `POPDISP` from `DispersionCorrection` to `OutputControl`. (#218)
+- `Output` getters raise `OpiOutputNotParsedError`, `OpiOutputIndexError` or `TypeError` instead of returning None when used incorrectly, e.g. without `Output.parse()` or with an index out of range. None is still returned if a value is not in the output. (#320)
+- `Literal` options of `%block` models are now lowercased and written in lowercase, in line with the rest of the ORCA input, e.g. `BlockAutoCI(citype="CISD").citype` is now `"cisd"`, and the modes of the `BlockGeom` coordinate models (`Constraint`, `Scan`, `TSMode`, ...) are written as `{ b 0 1 c }`. Any casing is still accepted as input. (#325)
+- Values assigned to the fields of `%block` models after construction are now validated like the values given on construction, e.g. `BlockScf().scfmode = "bogus"` raises a `ValidationError`. (#325)
 
 ### Added
 - The ORCA version check now accepts pre-release versions (#301).
@@ -70,6 +73,20 @@
 - Added the unit conversion constants `EV_TO_CM`, `EV_TO_NM` and `CM_TO_MHZ` to `opi.utils.units` (#309).
 - Added a tutorial notebook on the calculation of a UV/Vis spectrum (#309).
 - `BlockScf.rotate` now accepts a list of several rotations. (#317)
+- Added `Output.get_chemical_shift()` and `Output.get_spin_spin_coupling()` which return the calculated NMR shielding tensors and spin-spin coupling constants (#313).
+- Added the missing `siso`, `saniso`, `sdso`, `spso`, `mult`, `irrep` and `state` fields to `ChemicalShift` and `numofnucpairssd_fc` to `SpinSpinCoupling` (#313).
+- Added a tutorial notebook on the calculation of an NMR spectrum (#313).
+- Added `SolvationModel.ALPB` for the ALPB implicit solvation of xTB methods, e.g. `SolvationModel.ALPB(Solvent.WATER)` (#326).
+- Added `Output.get_normal_modes()` to get the normal modes as Cartesian displacements of each atom, keyed by the mode index of `Output.get_frequencies()` (#327).
+- Added `Input.add_arbitrary_string_from_file()` to add the contents of a text file as an arbitrary string (#329).
+- Added a manually started GitHub Actions release workflow that builds a tagged release, uploads it to TestPyPI, verifies it and then uploads the same files to PyPI; see `.github/RELEASING.md` (#333).
+- Added `Output.get_vcd()` and the `VcdMode` class which return the calculated VCD spectrum from the ORCA output file (#322).
+- Added a tutorial notebook on the calculation of a VCD spectrum (#322).
+- Added export of gbw molecular orbitals to PySCF (`GbwResults.to_pyscf()`) and import from PySCF (`GbwResults.from_pyscf()`), including ECPs parsed into the new `Atoms.ecps` field. PySCF is added as an optional dependency (`orca-pi[pyscf]`). (#319)
+- `NewBasis` in `BlockBasis` (e.g. `addgto`, `newgto`) accepts explicit shells (`BasisShell`) in addition to a basis set keyword. (#319)
+- Literal options of `%block` models, e.g. `BlockScf(scfmode="Direct")`, now accept string values in any casing, as ORCA does, and map them onto the matching `Literal` value (#325)
+- `Output.get_structure()` falls back to the `<basename>.xyz` file for the final structure if neither the JSON nor the .out file contains coordinates (#335).
+- The thermochemistry getters (`get_zpe()`, `get_inner_energy()`, `get_enthalpy()`, `get_entropy()`, `get_free_energy()`, `get_el_energy()`, `get_free_energy_delta()`) fall back to the `.out` file if the property JSON is unavailable or lacks the thermochemistry (#338).
 
 ### Changed
 - Refactored methods from Runner into BaseRunner (#193)
@@ -81,6 +98,9 @@
 - The gbw-JSON files redumped by `Output` (`do_redump_jsons`) now use the keys of the original ORCA JSON files instead of the field names of the models (#289).
 - A failing ORCA module is now reported as "Error in <MODULE> part of the calculation" for every module, not only MDCI and MP2. It no longer stops the error scan, so `Output.error_messages()` also lists its cause, e.g. an MPI process killed by the out-of-memory killer (#303).
 - `Structure.charge` and `Structure.multiplicity` can now be `None` for cases where they are unknown (#307).
+- Document running all code checks and the test suite via `uv run nox` in the development guide (#334).
+- The source distribution now only contains the package, the unit tests and the project metadata files: docs, examples and the tests that need ORCA are left out to make it smaller (#336).
+- Options of `%block` models that span several lines, e.g. `constraints` in `BlockGeom`, are now indented consistently in the ORCA input file: nested lines by two spaces relative to their option, and without trailing spaces (#337).
 
 ### Deprecated
 ### Removed
@@ -104,6 +124,9 @@
 - OPI now finds the ORCA helper binaries (e.g. `orca_plot`) when the `orca` it is pointed to, directly or through `$PATH`, sits at the top of an installation that keeps its binaries in `bin/` and its libraries in `lib/`.(#321)
 - Fixed `TdDft.xy` (`X+Y`), which failed validation for full TD-DFT (RPA) runs because the amplitudes are a list of rows, and added the previously unmodelled `X-Y` amplitudes as `TdDft.x_minus_y` (#309).
 - Added the missing `energy`, `irrep`, `multiplicity` and `tda` fields to `TdDft` (#309).
+- `Output.scf_converged()` now also detects the converged SCC of the external xtb program (e.g. `GFN2-XTB`), which does not print "SUCCESS" (#328).
+- `BlockMethod.exchange` and `BlockMethod.correlation` now also accept the LibXC exchange and correlation components available in ORCA, e.g. `BlockMethod(correlation="gga_c_p86")` (#330).
+- `ConnectFragments` (`connectfragments` in `BlockGeom`) can be created: its `FragConstraint` items no longer require a `mode` field, are written as `{ fragment1 fragment2 action atom1 atom2 }`, and need both connecting atoms or neither (#XXX).
 
 ## [2.0.0] - 2026-02-10
 

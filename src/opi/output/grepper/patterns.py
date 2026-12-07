@@ -24,6 +24,9 @@ from opi.output.grepper.error_pattern import (
 # > Success strings - String that indicate something finished with success
 TERMINATED_NORMALLY = "****ORCA TERMINATED NORMALLY****"
 SCF_CONVERGED = "SUCCESS"
+# > Printed by the external xtb program (e.g. GFN2-XTB) as
+# > "*** convergence criteria satisfied after X iterations ***"
+XTB_SCF_CONVERGED = "convergence criteria satisfied after"
 GEOMETRY_CONVERGED = "HURRAY"
 NEB_CONVERGED = "H U R R A Y"
 CC_CONVERGED = "The Coupled-Cluster iterations have converged"
@@ -36,6 +39,20 @@ HAS_GEOMETRY_OPT = "Geometry Optimization Run"
 HAS_SCF = "SCF SETTINGS"
 HAS_FREQ = "VIBRATIONAL FREQUENCIES"
 HAS_ABORTING = "aborting"
+
+# > Value strings - Strings that mark values in the output file
+# > Printed for every geometry, which is used to assign the other values to the geometries
+GEOMETRY_BLOCK = "CARTESIAN COORDINATES (ANGSTROEM)"
+GRADIENT_BLOCK = "CARTESIAN GRADIENT"
+FINAL_ENERGY = "FINAL SINGLE POINT ENERGY"
+S2_EXPECTATION_VALUE = "Expectation value of <S**2>"
+S2_IDEAL_VALUE = "Ideal value S*(S+1)"
+THERMO_EL_ENERGY = "Electronic energy                ..."
+THERMO_ZPE = "Zero point energy                ..."
+THERMO_INNER_ENERGY = "Total thermal energy              ..."
+THERMO_ENTHALPY = "Total Enthalpy                    ..."
+THERMO_ENTROPY = "Final entropy term                ..."
+THERMO_FREE_ENERGY = "Final Gibbs free energy         ..."
 
 # > Named error pattern instances
 NO_COORDS_ERROR = ErrorPattern(
@@ -60,6 +77,13 @@ CIS_TDA_NOT_CONVERGED_ERROR = ErrorPattern(
 SCF_NOT_CONVERGED_ERROR = ErrorPattern(
     "SCF NOT CONVERGED",
     "SCF did not converge",
+    critical=True,
+)
+# > Printed by the external xtb program (e.g. GFN2-XTB) as
+# > "*** convergence criteria cannot be satisfied within X iterations ***"
+XTB_SCF_NOT_CONVERGED_ERROR = ErrorPattern(
+    "convergence criteria cannot be satisfied",
+    "xtb SCC did not converge",
     critical=True,
 )
 OPT_NOT_CONVERGED_ERROR = ErrorPattern(
@@ -122,6 +146,7 @@ ERROR_PATTERNS: list[ErrorPattern] = [
     CPSCF_NOT_CONVERGED_ERROR,  # critical
     CC_NOT_CONVERGED_ERROR,  # critical
     SCF_NOT_CONVERGED_ERROR,  # critical
+    XTB_SCF_NOT_CONVERGED_ERROR,  # critical
     # > Memory errors
     NotEnoughMemoryScfError(),  # critical
     TRIPLES_OOM_ERROR,  # critical

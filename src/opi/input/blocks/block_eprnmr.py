@@ -4,7 +4,12 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, Field, field_validator
 
 from opi.input.blocks import BlockABC
-from opi.input.blocks.util import InputFilePath, NumList
+from opi.input.blocks.util import (
+    CaseInsensitiveLiteralModel,
+    InputFilePath,
+    NumList,
+    format_sub_block,
+)
 from opi.models import IntGroup
 from opi.utils.element import Element
 
@@ -84,7 +89,7 @@ class NucleiFlag(BaseModel):
         return instance
 
 
-class Nuclei(BaseModel):
+class Nuclei(CaseInsensitiveLiteralModel):
     """
     Class to model `nuclei` attribute in `BlockEprnmr`
 
@@ -253,11 +258,7 @@ class NmrEquiv(BaseModel):
     groups: list[NmrGroup]
 
     def __str__(self) -> str:
-        s = "\n"
-        for group in self.groups:
-            s += f"      {str(group)}\n"
-        s += "    end"
-        return s
+        return format_sub_block(self.groups)
 
     @classmethod
     def from_string(cls, inp: str) -> "NmrEquiv":
