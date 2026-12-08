@@ -24,4 +24,6 @@ def test_exmp033_mo_getters(example_input_file, tmp_path) -> None:
     # Assert all values are list[MO]
     assert all(isinstance(v, list) and all(isinstance(x, MO) for x in v) for v in mos.values())
     # Assert HOMO-LUMO gap
-    assert isinstance(output.get_hl_gap(), float)
+    gap_alpha, gap_beta = output.get_hl_gap()
+    assert isinstance(gap_alpha, float) and gap_alpha > 0
+    assert isinstance(gap_beta, float) and gap_beta > 0

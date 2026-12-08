@@ -28,7 +28,7 @@ def run_exmp039(working_dir: Path | None = Path("RUN")) -> Output:
     calc.run()
 
     output = calc.get_output()
-    if not output.terminated_normally() and output.neb_converged():
+    if not output.terminated_normally() or not output.neb_converged():
         print(f"ORCA calculation failed, see output file: {output.get_outfile()}")
         print(output.error_message())
         sys.exit(1)
@@ -42,7 +42,9 @@ def run_exmp039(working_dir: Path | None = Path("RUN")) -> Output:
     # > Print hl gap for scan
     print("Printing HOMO-LUMO gap along the minimal energy pathway.")
     for index, gbw in enumerate(output.results_gbw[1:], start=1):
-        print(index, output.get_hl_gap(index))
+        gaps = output.get_hl_gap(index)
+        if gaps is not None:
+            print(index, f"{gaps[0]:.2f} eV")
 
     # > Printing energies
     print("Printing the final energies along the final TS-optimization trajectory.")

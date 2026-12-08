@@ -15,14 +15,15 @@ def run_exmp045() -> Output:
     # > same basename as existing calculation in the 'RUN' directory
     calc = Calculator(basename="job", working_dir=working_dir)
     output = calc.get_output()
-    if not output.terminated_normally():
-        print(f"ORCA calculation failed, see output file: {output.get_outfile()}")
-        print(output.error_message())
-        sys.exit(1)
-    # << END OF IF
 
-    # > Parse JSON files (will be created by parse from gbw and property.txt files)
-    output.parse()
+    # > Parse the stored property JSON file of the calculation
+    output.parse(read_gbw_json=False)
+
+    # > check whether ORCA terminated normally, as recorded in the property JSON file
+    status = output.results_properties.calculation_status
+    if status is None or status.status != "NORMAL TERMINATION":
+        print("ORCA calculation did not terminate normally")
+        sys.exit(1)
 
     # check for convergence of the SCF
     if output.results_properties.geometries[0].single_point_data.converged:
@@ -33,7 +34,6 @@ def run_exmp045() -> Output:
 
     print("FINAL SINGLE POINT ENERGY")
     print(output.get_final_energy())
-    print(output.get_homo())
     return output
 
 

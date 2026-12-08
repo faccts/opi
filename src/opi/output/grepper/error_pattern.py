@@ -133,6 +133,24 @@ class UnknownBlockKeyError(ErrorPattern):
         return f"Unknown block key: {match[0].split(':')[-1]}" if match else ""
 
 
+class BlockSyntaxError(ErrorPattern):
+    """
+    Triggered when ORCA cannot read the syntax of an option inside a block, e.g. a malformed
+    sub-block. ORCA names the block, the option and the input line in the line before.
+    """
+
+    grep_string = "block - check syntax!"
+    message = "The syntax of a block option is invalid"
+    critical = True
+
+    def extract(self, file_path: Path) -> str:
+        grepper = Grepper(file_path)
+        if not grepper.search(self.grep_string, case_sensitive=True):
+            return ""
+        match = grepper.search("Error in [", case_sensitive=True)
+        return f"Invalid block syntax: {match[0].strip()}" if match else self.message
+
+
 class UnknownBlockValueError(ErrorPattern):
     """
     Triggered when ORCA encounters an invalid value for a block option,

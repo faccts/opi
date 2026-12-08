@@ -8,19 +8,30 @@ from opi.input.blocks import (
     BlockABC,
     BlockAutoCI,
     BlockBasis,
+    BlockCasscf,
+    BlockCis,
+    BlockDocker,
     BlockEprnmr,
+    BlockFrag,
+    BlockFreq,
     BlockGeom,
     BlockGoat,
     BlockIce,
+    BlockIrc,
+    BlockMdci,
     BlockMethod,
+    BlockNeb,
     BlockQmmm,
     BlockScf,
     Constraint,
+    MrciNewBlock,
     NewBasis,
     Nuclei,
     NucleiFlag,
     Scan,
+    Stab,
     Trah,
+    TSMode,
 )
 from opi.input.blocks.block_frag import FragProc
 from opi.input.simple_keywords import BasisSet
@@ -107,7 +118,7 @@ def blocks(request) -> tuple:
 def test_add_blocks(empty_calc: Calculator, blocks: tuple):
     """Test for `Input.add_blocks()` with singular and multiple blocks."""
     empty_calc.input.add_blocks(*blocks)
-    assert empty_calc.input.has_blocks(*blocks)
+    assert all(empty_calc.input.has_blocks(*blocks))
 
 
 @pytest.mark.unit
@@ -793,6 +804,9 @@ def test_literal_case_insensitive_sub_blocks():
     assert constraint.mode == "b"
     assert str(constraint) == "{ b 0 1 c }"
     assert Constraint.from_string("{ B 0 1 C }") == constraint
+    newblock = MrciNewBlock(mult=1, excitations="CISD", flags={"IJSS": False})
+    assert newblock.excitations == "cisd"
+    assert newblock.flags == {"ijss": False}
 
 
 @pytest.mark.unit
@@ -883,3 +897,151 @@ def test_block_method_rejects_wrong_libxc_component(field: str, value: str):
     """Test for `BlockMethod`: a LibXC component of the wrong kind is rejected."""
     with pytest.raises(ValidationError):
         BlockMethod(**{field: value})
+
+
+@pytest.mark.unit
+@pytest.mark.input
+@pytest.mark.parametrize(
+    "coreorb, lines",
+    [
+        ({0: [0, 3]}, ["    coreorb[0]=0,3\n"]),
+        ({0: 2}, ["    coreorb[0]=2\n"]),
+        ({0: [0, 1], 1: [0, 1]}, ["    coreorb[0]=0,1\n", "    coreorb[1]=0,1\n"]),
+    ],
+)
+def test_mdci_coreorb_format(coreorb: dict[int, int | list[int]], lines: list[str]):
+    """Test for `IndexedNumList`: `CoreOrb` is written as one `CoreOrb[index]=values` line per spin."""
+    formatted = BlockMdci(docore=True, coreorb=coreorb).format_orca()
+    assert "".join(lines) in formatted
+
+
+@pytest.mark.unit
+@pytest.mark.input
+def test_cis_orbwin_xasloc_format():
+    """Test that `OrbWin` and `XASLoc` are written as one `name[index]=values` line per spin."""
+    formatted = BlockCis(
+        orbwin={0: [1, 1, -1, -1], 1: [1, 1, -1, -1]}, xasloc={0: [1, 4]}
+    ).format_orca()
+    assert "    orbwin[0]=1,1,-1,-1\n    orbwin[1]=1,1,-1,-1\n" in formatted
+    assert "    xasloc[0]=1,4\n" in formatted
+
+
+@pytest.mark.unit
+@pytest.mark.input
+def test_casscf_weights_format():
+    """Test that the CASSCF root `Weights` are written as one `weights[n]=values` line per block."""
+    formatted = BlockCasscf(weights={0: [0.5, 0.2, 0.2, 0.2], 1: [0.7, 0.3]}).format_orca()
+    assert "    weights[0]=0.5,0.2,0.2,0.2\n    weights[1]=0.7,0.3\n" in formatted
+
+
+@pytest.mark.unit
+@pytest.mark.input
+@pytest.mark.parametrize(
+    "field",
+    [
+        "normalpnofraginter",
+        "tightpnofraginter",
+        "loosepnofraginter",
+        "hffragmentinteraction",
+        "hffraginter",
+        "mp2fraginter",
+        "covalent",
+    ],
+)
+def test_mdci_fragment_pairs_format(field: str):
+    """Test that the `%mdci` pair options are written as pairs, including `*` wildcards."""
+    formatted = BlockMdci(**{field: [(1, 1), (2, "*")]}).format_orca()
+    assert f"    {field} {{1 1}} {{2 *}}\n" in formatted
+
+
+@pytest.mark.unit
+@pytest.mark.input
+@pytest.mark.parametrize(
+    "model_cls, field",
+    [
+        (BlockDocker, "bias"),
+        (BlockDocker, "gridcenteratoms"),
+        (BlockFrag, "definition"),
+        (BlockFrag, "ghostfrags"),
+        (BlockFreq, "hybrid_hess"),
+        (BlockFreq, "partial_hess"),
+        (BlockGeom, "bias"),
+        (BlockGeom, "hybrid_hess"),
+        (BlockGeom, "activeatoms"),
+        (BlockGeom, "ts_active_atoms"),
+        (BlockGeom, "ts_active_atoms2"),
+        (BlockGeom, "constraints"),
+        (BlockGeom, "scan"),
+        (BlockGeom, "ts_mode"),
+        (BlockGeom, "modify_internal"),
+        (BlockGeom, "connectfragments"),
+        (BlockGeom, "constrainfragments"),
+        (BlockGeom, "rigidfrags"),
+        (BlockGeom, "relaxfrags"),
+        (BlockGeom, "relaxhfrags"),
+        (BlockGeom, "ghostfrags"),
+        (BlockGeom, "fixfrags"),
+        (BlockGoat, "uphillatoms"),
+        (BlockGoat, "topobreak"),
+        (BlockGoat, "reactiveatoms"),
+        (BlockIrc, "monitor_internals"),
+        (BlockMethod, "extparamx"),
+        (BlockMethod, "extparamc"),
+        (BlockMethod, "extparamxc"),
+        (BlockNeb, "monitor_internals"),
+        (Stab, "orbwin"),
+        (Stab, "ewin"),
+    ],
+)
+def test_option_accepts_none(model_cls: type, field: str):
+    """Test that an option with a converting validator can be set to None and is then omitted."""
+    unset = model_cls()
+    expected = unset.format_orca() if isinstance(unset, BlockABC) else str(unset)
+
+    constructed = model_cls(**{field: None})
+    assigned = model_cls()
+    setattr(assigned, field, None)
+
+    for model in (constructed, assigned):
+        assert getattr(model, field) is None
+        formatted = model.format_orca() if isinstance(model, BlockABC) else str(model)
+        assert formatted == expected
+
+
+@pytest.mark.unit
+@pytest.mark.input
+@pytest.mark.parametrize(
+    "atoms",
+    [
+        {"mode": "a", "atom1": 0, "atom2": 1},
+        {"mode": "d", "atom1": 0, "atom2": 1, "atom3": 2},
+    ],
+)
+def test_constraint_rejects_missing_atoms(atoms):
+    """Test that angle and dihedral constraints need all their atoms, also if one index is 0."""
+    with pytest.raises(ValidationError):
+        Constraint(**atoms)
+
+
+@pytest.mark.unit
+@pytest.mark.input
+@pytest.mark.parametrize(
+    "string, expected",
+    [
+        ("{ C 1 C }", "{ c 1 c }"),
+        ("{ B 0 1 1.5 C }", "{ b 0 1 1.5 c }"),
+        ("{ D 0 1 2 3 C }", "{ d 0 1 2 3 c }"),
+    ],
+)
+def test_constraint_from_string(string, expected):
+    """Test that constraints of all modes, including Cartesian ones, are read from strings."""
+    assert str(Constraint.from_string(string)) == expected
+
+
+@pytest.mark.unit
+@pytest.mark.input
+def test_tsmode_accepts_mode_zero():
+    """Test that the TS mode can follow the first Hessian mode, which has index 0."""
+    assert str(TSMode(mode="m", x=0)) == "{ m 0 }"
+    with pytest.raises(ValidationError):
+        TSMode(mode="m")

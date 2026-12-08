@@ -6,8 +6,8 @@ import pytest
 from opi.core import Calculator
 from opi.input import Input
 from opi.input.blocks import BlockScf
-from opi.input.simple_keywords import BasisSet, Dft, ORCAKeyword, Task
-from opi.input.structures import Structure
+from opi.input.simple_keywords import BasisSet, Dft, ORCAKeyword, Scf, Task
+from opi.input.structures import Structure, XyzFile
 from opi.simple_tasks import SinglePointTask
 from opi.simple_tasks.simple_task import SimpleTask
 
@@ -64,17 +64,31 @@ def test_prepare_working_dir_creates_missing_directory(tmp_path: Path) -> None:
 
 @pytest.mark.unit
 @pytest.mark.simpletasks
-def test_prepare_working_dir_wipes_existing_directory(tmp_path: Path) -> None:
-    """Without `strict` an existing directory is deleted and recreated empty."""
+def test_prepare_working_dir_deletes_only_job_files(tmp_path: Path) -> None:
+    """Without `strict` only the files of the job are deleted, all other files are kept."""
     working_dir = tmp_path / "RUN"
     working_dir.mkdir()
-    (working_dir / "job.out").write_text("stale output")
+    for name in ("job.out", "job_trj.xyz", "job_start.xyz", "other.out", "job2.xyz", "notes.txt"):
+        (working_dir / name).write_text("content")
 
     task = SinglePointTask(method="pbe")
-    task.prepare_working_dir(working_dir)
+    task.prepare_working_dir(working_dir, basename="job", keep=[working_dir / "job_start.xyz"])
 
-    assert working_dir.is_dir()
-    assert not any(working_dir.iterdir())
+    remaining = {p.name for p in working_dir.iterdir()}
+    assert remaining == {"job_start.xyz", "other.out", "job2.xyz", "notes.txt"}
+
+
+@pytest.mark.unit
+@pytest.mark.simpletasks
+def test_prepare_working_dir_without_basename_deletes_nothing(tmp_path: Path) -> None:
+    """Without a basename an existing directory is kept as it is."""
+    working_dir = tmp_path / "RUN"
+    working_dir.mkdir()
+    (working_dir / "job.out").write_text("output")
+
+    SinglePointTask(method="pbe").prepare_working_dir(working_dir)
+
+    assert (working_dir / "job.out").exists()
 
 
 @pytest.mark.unit
@@ -162,7 +176,8 @@ def test_make_input_applies_resource_overrides() -> None:
 @pytest.mark.unit
 @pytest.mark.simpletasks
 def test_make_input_applies_moinp_override(tmp_path: Path) -> None:
-    """`moinp` is applied to the returned input."""
+    """`moinp` is applied to the returned input together with `MORead`, as ORCA ignores the
+    orbital input file otherwise."""
     gbw_file = tmp_path / "job.gbw"
     gbw_file.write_bytes(b"")
 
@@ -170,7 +185,10 @@ def test_make_input_applies_moinp_override(tmp_path: Path) -> None:
     input_object = task.make_input(moinp=gbw_file)
 
     assert input_object.moinp == gbw_file.resolve()
+    assert Scf.MOREAD in (input_object.simple_keywords or [])
     assert task.input.moinp is None
+    assert Scf.MOREAD not in (task.input.simple_keywords or [])
+    assert Scf.MOREAD not in (task.make_input().simple_keywords or [])
 
 
 @pytest.mark.unit
@@ -296,3 +314,44 @@ def test_run_honours_overridden_steps(tmp_path: Path, structure: Structure, no_o
     assert results.calculator is executed[0]
     # > The overridden execute() never runs ORCA, so nothing was written.
     assert not any((tmp_path / "RUN").iterdir())
+
+
+@pytest.mark.unit
+@pytest.mark.simpletasks
+def test_run_keeps_the_files_it_reads(tmp_path: Path, structure: Structure, no_orca: None) -> None:
+    """The cleanup before a run keeps the orbital and structure files the run reads, even if
+    they belong to the job, but deletes the other old files of the job."""
+    working_dir = tmp_path / "RUN"
+    working_dir.mkdir()
+    for name in ("job.out", "job.gbw", "job_start.xyz"):
+        (working_dir / name).write_text("content")
+    (working_dir / "job_start.xyz").write_text(structure.to_xyz_block())
+
+    task = SinglePointTask(method="pbe")
+    task.run(
+        "job",
+        XyzFile(working_dir / "job_start.xyz"),
+        working_dir=working_dir,
+        moinp=working_dir / "job.gbw",
+    )
+
+    assert {p.name for p in working_dir.iterdir()} == {"job.gbw", "job_start.xyz"}
+
+
+@pytest.mark.unit
+@pytest.mark.simpletasks
+def test_run_keeps_the_orbital_file_set_on_the_task(
+    tmp_path: Path, structure: Structure, no_orca: None
+) -> None:
+    """An orbital input file set on the task's input survives the cleanup before the run."""
+    working_dir = tmp_path / "RUN"
+    working_dir.mkdir()
+    for name in ("job.out", "job.gbw"):
+        (working_dir / name).write_text("content")
+
+    task = SinglePointTask(method="pbe")
+    task.input.moinp = working_dir / "job.gbw"
+    results = task.run("job", structure, working_dir=working_dir)
+
+    assert {p.name for p in working_dir.iterdir()} == {"job.gbw"}
+    assert results.calculator.input.moinp == (working_dir / "job.gbw").resolve()

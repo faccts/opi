@@ -14,6 +14,7 @@ from opi.output.grepper.patterns import (
     HAS_SCF,
     NEB_CONVERGED,
     SCF_CONVERGED,
+    SURFF_ATOM_TABLE,
     TERMINATED_NORMALLY,
     XTB_SCF_CONVERGED,
 )
@@ -454,3 +455,42 @@ def has_autoci_converged(file_name: Path, /) -> bool:
         True if expression is found in file else False
     """
     return has_string_in_file(file_name, AUTOCI_CONVERGED)
+
+
+def get_surff_charges(file_name: Path, /) -> list[float] | None:
+    """
+    Get the atomic charges of the last SURFF atom table in `file_name`. SURFF prints this table
+    only at its highest print level.
+
+    Parameters
+    ----------
+    file_name : Path
+        Path to the ORCA output file.
+
+    Returns
+    -------
+    list[float] | None
+        Atomic charges in the order of the atoms, or None if the file does not exist or contains
+        no SURFF atom table.
+    """
+    try:
+        file = file_name.open()
+    except FileNotFoundError:
+        return None
+
+    charges: list[float] | None = None
+    with file:
+        lines = iter(file)
+        for line in lines:
+            if SURFF_ATOM_TABLE in line:
+                # > Skip the line with the units and the separator
+                next(lines, None)
+                next(lines, None)
+                charges = []
+                # > One row per atom ("Atom Z Q ..."), the table ends at an empty line
+                for row in lines:
+                    fields = row.split()
+                    if not fields:
+                        break
+                    charges.append(float(fields[2]))
+    return charges

@@ -13,7 +13,7 @@ from opi.input.blocks.util import (
 from opi.models import IntGroup
 from opi.utils.element import Element
 
-__all__ = ("NucleiFlag", "Nuclei", "NmrGroup", "NmrEquiv", "BlockEprnmr")
+__all__ = ("NucleiFlag", "Nuclei", "NmrGroup", "NmrEquiv", "SpinSpinPairs", "BlockEprnmr")
 
 
 class NucleiFlag(BaseModel):
@@ -22,21 +22,39 @@ class NucleiFlag(BaseModel):
     """
 
     ppp: float | None = None
+    """HFC proportionality factor for this nucleus (ge*gN*betaE*betaN)."""
     qqq: float | None = None
+    """Quadrupole moment for this nucleus."""
     iii: float | None = None
+    """Nuclear spin for this nucleus."""
     ist: int | None = None
+    """Isotope."""
     ssgn: float | None = None
+    """Nuclear g-factor for spin-spin coupling and spin-rotation constants (overrides ``ist``)."""
     aiso: bool = False
+    """Calculate the isotropic (Fermi-contact) part of the HFC."""
     adip: bool = False
+    """Calculate the dipolar part of the HFC."""
     aorb: bool = False
+    """2nd order contribution to the HFC from SOC."""
     fgrad: bool = False
+    """Calculate the electric field gradient."""
     rho: bool = False
+    """Calculate the electron density at the nucleus."""
     shift: bool = False
+    """NMR shielding tensor (orbital contribution)."""
+    srot: bool = False
+    """Spin-rotation tensor."""
     ssdso: bool = False
+    """Spin-spin coupling constants, diamagnetic spin orbit term."""
     sspso: bool = False
+    """Spin-spin coupling constants, paramagnetic spin orbit term."""
     ssfc: bool = False
+    """Spin-spin coupling constants, Fermi contact term."""
     sssd: bool = False
+    """Spin-spin coupling constants, spin dipole term."""
     ssall: bool = False
+    """Spin-spin coupling constants, calculate all above contributions."""
 
     def __str__(self) -> str:
         flags = []
@@ -272,32 +290,102 @@ class NmrEquiv(BaseModel):
         return NmrEquiv(groups=groups)
 
 
+class SpinSpinPairs(BaseModel):
+    """
+    Class to model the `spinspinelempairs` and `spinspinatompairs` attributes in `BlockEprnmr`,
+    written as ``{A B} {C D} ...``.
+
+    Attributes
+    ----------
+    pairs: list[tuple[str | int, str | int]]
+        Pairs of element symbols, atomic numbers or atom indices; ``"*"`` is a wildcard.
+    """
+
+    pairs: list[tuple[str | int, str | int]]
+
+    def __str__(self) -> str:
+        return " ".join(f"{{{a} {b}}}" for a, b in self.pairs)
+
+
 class BlockEprnmr(BlockABC):
-    """Class to model %eprnmr block in ORCA"""
+    """
+    Class to model %eprnmr block in ORCA.
+
+    Controls the calculation of EPR and NMR parameters, such as g-tensors, hyperfine couplings,
+    zero-field splittings and NMR shieldings.
+    """
 
     _name: str = "eprnmr"
     aftercoord: bool = True
     gtensor: int | None = None
+    """Calculate the g-tensor (using CP-KS theory)."""
     gtensor_dso_zeff: bool | None = None
     gtensor_1el2el: int | None = None
+    """Print the 1- and 2-electron contributions to the g-tensor."""
     hfcgaugecorrection_zeff: bool | None = None
+    """Use effective nuclear charges for the gauge correction."""
     hfcgaugecorrection_angulargrid: int | None = None
+    """< 0 means to use the DFT grid setting."""
     hfcgaugecorrection_prunegrid: int | None = None
+    """< 0 means to use the DFT grid setting."""
     hfcgaugecorrection_intacc: float | None = None
+    """< 0 means to use the DFT grid setting."""
     hfcgaugecorrection_bfcutoff: float | None = None
+    """< 0 means to use the DFT grid setting."""
     hfcgaugecorrection_wcutoff: float | None = None
+    """< 0 means to use the DFT grid setting."""
     hfcgaugecorrection_numeric: bool | None = None
+    """Calculate DSO integrals numerically (faster)."""
+    avoids0resp: bool | None = None
+    """
+    Avoid the S(0) response for the spin-orbit (``aorb``) contribution to the HFC and use the
+    conventional approach instead (default ``false``).
+    """
     nmrshielding: int | None = None
+    """
+    Calculate the NMR shielding tensor. Options are ``1`` – for chosen nuclei (specified with the
+    ``Nuclei`` keyword); ``2`` – for all nuclei (equivalent to the ``NMR`` simple input keyword).
+    """
     dtensor: Literal["ss", "so", "soc", "ssandso"] | None = None
+    """
+    Calculate the D-tensor. Options are ``ss`` – spin-spin part; ``so`` – spin-orbit part;
+    ``ssandso`` – both parts.
+    """
     dsoc: Literal["qro", "pk", "cp", "pcp", "cvw"] | None = None
-    dss: Literal["direct", "uno"] | None = None
+    """
+    Method for the SOC part of the D-tensor. Options are ``qro`` – quasi-restricted method, must be
+    combined with ``!UNO``; ``pk`` – Pederson-Khanna method (``qro`` and ``pk`` are only valid for
+    pure functionals, no HF exchange); ``cp`` – coupled-perturbed method (default); ``cvw`` – van
+    Wüllen method.
+    """
+    dss: Literal["direct", "uno", "quintet"] | None = None
+    """
+    Spin density for the spin-spin part of the D-tensor. Options are ``direct`` – directly use the
+    canonical orbitals for the spin density; ``uno`` – use spin density from UNOs; ``quintet`` –
+    contract the correlated quintet density of AUTOCI (``%autoci QuintetDensity relaxed``) with the
+    spin-spin integrals.
+    """
     printlevel: int | None = None
+    """Amount of output (default 2)."""
     solver: Literal["cg", "diis", "pople"] | None = None
+    """
+    Solver for the CP-SCF equations. Options are ``pople`` – Pople solver (default); ``cg`` –
+    conjugate gradient; ``diis`` – DIIS type solver.
+    """
     tol: float | None = None
+    """Convergence tolerance (default ``1e-3``)."""
     maxiter: int | None = None
+    """Maximum number of iterations (default ``64``)."""
     maxdiis: int | None = None
+    """Max. number of DIIS vectors (only DIIS, default ``10``)."""
     levelshift: float | None = None
+    """Level shift for DIIS (ignored otherwise, default ``0.05``)."""
     giao_1el: Literal["giao_1el_numeric", "giao_1el_analytic"] | None = None
+    """
+    Treatment of 1-electron integrals in the RHS of the CP-SCF equations. Options are
+    ``giao_1el_analytic`` – analytical (default); ``giao_1el_numeric`` – numerical, for testing
+    only.
+    """
     giao_2el: (
         Literal[
             "giao_2el_same_as_scf",
@@ -312,18 +400,76 @@ class BlockEprnmr(BlockABC):
         ]
         | None
     ) = None
+    """
+    Treatment of 2-electron integrals in the RHS of the CP-SCF equations (default same as used for
+    the SCF). Options are ``giao_2el_rijk`` – RIJK approximation; ``giao_2el_same_as_scf`` – Use
+    same scheme as in SCF; ``giao_2el_analytic`` – Fully analytical; ``giao_2el_rijonx`` – RIJ
+    approximation with analytical K; ``giao_2el_cosjonx`` – COSJ approximation with analytical K;
+    ``giao_2el_rijcosx`` – RIJ approximation with COSX approximation; ``giao_2el_cosjx`` – COSJ
+    approximation with COSX approximation; ``giao_2el_exactjcosx`` – Exact J with COSX
+    approximation; ``giao_2el_exactjrik`` – Exact J with RIK approximation.
+    """
+    do_giao_soc2el: bool | None = None
+    """
+    Whether to include the 2-electron contribution to the GIAO term from the SOMF operator (usually
+    small but expensive, disabled by default).
+    """
     spinspinrthresh: float | None = None
+    """
+    Distance threshold in Angstrom restricting the spin-spin couplings to be computed (default
+    ``5.0``).
+    """
+    spinspinelempairs: SpinSpinPairs | None = None
+    """
+    Restrict the spin-spin couplings to certain element pairs (if they are added to the ``Nuclei``
+    list and are within ``SpinSpinRThresh``). Pairs of element symbols or atomic numbers, ``"*"``
+    is a wildcard, e.g. ``[("C", "C"), ("H", "*"), (6, 7)]`` (default ``{* *}``, i.e. all).
+    """
+    spinspinatompairs: SpinSpinPairs | None = None
+    """
+    Restrict the spin-spin couplings to certain atom pairs (if they are added to the ``Nuclei``
+    list and are within ``SpinSpinRThresh``). Pairs of atom indices (starting at 0), ``"*"`` is a
+    wildcard, e.g. ``[(1, 0), (5, "*")]`` (default ``{* *}``, i.e. all).
+    """
     printreducedcoupling: bool | None = None
+    """Whether to print reduced spin-spin coupling constants (default ``false``)."""
     printeuler: bool | None = None
+    """Whether to calculate Euler angles via ``orca_euler``."""
     nmrspectrum: bool | None = None
     nmrref: float | None = None
     nmrspecfreq: float | None = None
     nmrcoal: float | None = None
-    tau: Literal["ms", "gi", "dobson"] | None = None
+    tau: Literal[0, "ms", "gi", "dobson"] | None = None
+    """
+    Treatment of tau in meta-GGA DFT. Options are ``0`` – gauge-variant; ``gi`` – ad-hoc
+    gauge-invariant; ``ms`` – field-dependent, gauge-invariant version of Maximoff and Scuseria;
+    ``dobson`` – current density-dependent, gauge-invariant version of Dobson (default).
+    """
     dospinadmixture: bool | None = None
     nuclei: Nuclei | None = None
+    """
+    Nuclei for which nuclear properties are calculated (``Nuclei = all <type> { flags }``, atom
+    numbering starts at 1) and the flags/parameters to use, e.g. ``"all N { aiso, adip }"``.
+    """
     ewin: NumList | None = None
     zeff: NumList | None = None
+    ori: (
+        NumList
+        | Literal[
+            "giao",
+            "centerofelcharge",
+            "centerofnuccharge",
+            "centerofspindens",
+            "centerofmass",
+        ]
+        | None
+    ) = None
+    """
+    Gauge origin. Options are ``giao`` – use the GIAO formalism (default); ``centerofelcharge`` –
+    center of electronic charge; ``centerofnuccharge`` – center of nuclear charge;
+    ``centerofspindens`` – center of spin density; ``centerofmass`` – center of mass; ``[N]`` – atom
+    ``N``; ``[x, y, z]`` – explicit position (in coordinate input units, default Angstrom).
+    """
     origin: (
         NumList
         | Literal[
@@ -338,6 +484,10 @@ class BlockEprnmr(BlockABC):
         | None
     ) = None
     locorbgbw: InputFilePath | None = None
+    """
+    GBW file with orthonormal MOs in the same basis (e.g. localized orbitals) over which the NMR
+    shieldings are decomposed.
+    """
     nmrshieldingfile: InputFilePath | None = None
     nmrcouplingfile: InputFilePath | None = None
     nmrspecequiv: NmrEquiv | None = None
@@ -355,7 +505,22 @@ class BlockEprnmr(BlockABC):
         else:
             return inp
 
-    @field_validator("origin", "ewin", "zeff", mode="before")
+    @field_validator("spinspinelempairs", "spinspinatompairs", mode="before")
+    @classmethod
+    def pairs_from_list(
+        cls, inp: SpinSpinPairs | list[tuple[str | int, str | int]]
+    ) -> SpinSpinPairs:
+        """
+        Parameters
+        ----------
+        inp : SpinSpinPairs | list[tuple[str | int, str | int]]
+        """
+        if isinstance(inp, list):
+            return SpinSpinPairs(pairs=inp)
+        else:
+            return inp
+
+    @field_validator("ori", "origin", "ewin", "zeff", mode="before")
     @classmethod
     def numlist_from_list(cls, inp: NumList | str | list[int] | list[float]) -> NumList | str:
         """

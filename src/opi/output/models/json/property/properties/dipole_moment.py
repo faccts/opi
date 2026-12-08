@@ -3,8 +3,8 @@ from pydantic import StrictBool, StrictInt, StrictStr
 from opi.output.models.base.get_item import GetItem
 from opi.output.models.base.strict_types import (
     StrictFiniteFloat,
+    StrictMultiplicity,
     StrictNonNegativeFloat,
-    StrictPositiveInt,
 )
 
 
@@ -18,8 +18,8 @@ class DipoleMoment(GetItem):
         Used method: SCF, DFT, CC or similar
     level: StrictStr | None, default = None
         Typ and relaxation of the density
-    mult: StrictPositiveInt | None, default = None
-        Multiplicity of the molecule
+    mult: StrictMultiplicity | None, default = None
+        Multiplicity of the density, -1 if ORCA did not assign one (e.g. state-averaged densities)
     state : StrictInt | None, default = None
         Electronic state
     irrep : StrictInt | None, default = None
@@ -34,11 +34,13 @@ class DipoleMoment(GetItem):
         Float absolute dipole moment independent of direction
     dipoletotal: list[list[StrictFiniteFloat]] | None, default = None
         Total dipole moment in all three dimensions - x, y, z
+    atomicdipole: list[list[StrictFiniteFloat]] | None, default = None
+        Atomic dipoles (NAtoms x X, Y, Z)
     """
 
     method: StrictStr | None = None
     level: StrictStr | None = None
-    mult: StrictPositiveInt | None = None
+    mult: StrictMultiplicity | None = None
     state: StrictInt | None = None
     irrep: StrictInt | None = None
     doatomicdipole: StrictBool | None = None
@@ -46,3 +48,4 @@ class DipoleMoment(GetItem):
     dipolenuccontrib: list[list[StrictFiniteFloat]] | None = None
     dipolemagnitude: StrictNonNegativeFloat | None = None
     dipoletotal: list[list[StrictFiniteFloat]] | None = None
+    atomicdipole: list[list[StrictFiniteFloat]] | None = None

@@ -8,7 +8,7 @@
 
 Here you will find tutorials on how to use the ORCA Python Interface (OPI). As it is meant to access features of the
 [ORCA](https://www.faccts.de/orca/) quantum chemistry program package, we recommend to also check the
-[ORCA manual](https://www.faccts.de/docs/orca/6.0/manual) to learn about the methods implemented in ORCA.
+[ORCA manual](https://www.faccts.de/docs/orca/7.0/manual/) to learn about the methods implemented in ORCA.
 We also recommend to join the [ORCA forum](https://orcaforum.kofo.mpg.de/app.php/portal) where you can get some help
 regarding individual and known issues with ORCA itself.
 
@@ -19,15 +19,15 @@ regarding individual and known issues with ORCA itself.
 [![api](img/assets/opi_api.svg)](../contents/api/index)
 :::
 :::{grid-item-card}
-[![orcamanual](img/assets/opi_orca_manual.svg)](https://www.faccts.de/docs/orca/6.1/manual/)
+[![orcamanual](img/assets/opi_orca_manual.svg)](https://www.faccts.de/docs/orca/7.0/manual/)
 :::
 :::{grid-item-card}
-[![orcatutorials](img/assets/opi_orca_tutorials.svg)](https://www.faccts.de/docs/orca/6.1/tutorials/)
+[![orcatutorials](img/assets/opi_orca_tutorials.svg)](https://www.faccts.de/docs/orca/7.0/tutorials/)
 :::
 ::::
 ::::{grid} 3
 :::{grid-item-card}
-[![examples](img/assets/opi_notebooks.svg)](https://www.faccts.de/docs/opi/1.0/docs/contents/notebooks/how_to_opi.html)
+[![examples](img/assets/opi_notebooks.svg)](../contents/notebooks/how_to_opi)
 :::
 :::{grid-item-card}
 [![pypi](img/assets/opi_pypi.svg)](https://pypi.org/project/orca-pi/)

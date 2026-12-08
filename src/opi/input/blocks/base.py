@@ -6,6 +6,7 @@ from pydantic import ConfigDict, field_validator
 
 from opi.input.blocks.util import (
     CaseInsensitiveLiteralModel,
+    IndexedNumList,
     InputFilePath,
     NoCaseDict,
     format_option,
@@ -43,7 +44,7 @@ class BlockABC(CaseInsensitiveLiteralModel, ABC):
             Used to recognize that a runtime-named block refers to an already implemented block.
     """
 
-    model_config = ConfigDict(arbitrary_types_allowed=True)
+    model_config = ConfigDict(arbitrary_types_allowed=True, use_attribute_docstrings=True)
     _name: str
     aftercoord: bool = False
     _arbitrary: NoCaseDict = NoCaseDict()
@@ -278,6 +279,8 @@ class BlockABC(CaseInsensitiveLiteralModel, ABC):
             if value is not None:
                 if key == "aftercoord":  # skip aftercoord
                     continue
+                elif isinstance(value, IndexedNumList):
+                    s += value.format_lines(key)  # one `key[index]=values` line per index
                 elif isinstance(value, ORCAKeyword | Solvent):
                     # > add quotations if value is of type ORCAKeyword
                     s += format_option(key, f'"{str(value).lower()}"')

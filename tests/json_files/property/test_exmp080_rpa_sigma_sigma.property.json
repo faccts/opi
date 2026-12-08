@@ -1,0 +1,328 @@
+{
+    "Calculation_Info": {
+        "Charge": 0,
+        "Mult": 1,
+        "NumOfAtoms": 3,
+        "NumOfAuxCBasisFuncts": 76,
+        "NumOfAuxJBasisFuncts": 71,
+        "NumOfAuxJKBasisFuncts": 0,
+        "NumOfBasisFuncts": 24,
+        "NumOfCABSBasisFuncts": 0,
+        "NumOfElectrons": 10
+    },
+    "Calculation_Status": {
+        "Status": "NORMAL TERMINATION",
+        "progName": "LeanSCF",
+        "version": "7.0.0+f"
+    },
+    "Calculation_Timings": {
+        "GTOINT": 0.36259500000000006,
+        "PROP": 0.29447500000000004,
+        "SCF": 0.7497240000000001,
+        "SUM": 1.406794
+    },
+    "Geometries": [
+        {
+            "DFT_Energy": {
+                "eCNL": 0.0,
+                "eCorr": -0.37357260804572956,
+                "eExchange": 0.0,
+                "eXC": -0.37357260804572956,
+                "finalEn": -76.32837506186956,
+                "nAlphaEl": 5,
+                "nBetaEl": 5,
+                "nTotalEl": 10
+            },
+            "Dipole_Moment": [
+                {
+                    "Irrep": 0,
+                    "Level": "Relaxed density",
+                    "Method": "SCF",
+                    "Mult": 1,
+                    "State": -1,
+                    "dipoleElecContrib": [
+                        [
+                            -0.11218791326636667
+                        ],
+                        [
+                            0.07216776317530257
+                        ],
+                        [
+                            0.14129265903246185
+                        ]
+                    ],
+                    "dipoleMagnitude": 0.7379827855153164,
+                    "dipoleNucContrib": [
+                        [
+                            0.5382626530250185
+                        ],
+                        [
+                            -0.346253701318882
+                        ],
+                        [
+                            -0.6779077970676243
+                        ]
+                    ],
+                    "dipoleTotal": [
+                        [
+                            0.42607473975865184
+                        ],
+                        [
+                            -0.2740859381435794
+                        ],
+                        [
+                            -0.5366151380351625
+                        ]
+                    ],
+                    "doAtomicDipole": false
+                }
+            ],
+            "Energy": [
+                {
+                    "Method": "SCF",
+                    "Mult": [
+                        [
+                            1
+                        ]
+                    ],
+                    "totalEnergy": [
+                        [
+                            -76.32837506186956
+                        ]
+                    ]
+                }
+            ],
+            "Geometry": {
+                "Coordinates": {
+                    "Cartesians": [
+                        [
+                            "O",
+                            -6.739254722358,
+                            3.356890607036,
+                            0.0
+                        ],
+                        [
+                            "H",
+                            -4.906220372454,
+                            3.356890607036,
+                            0.0
+                        ],
+                        [
+                            "H",
+                            -7.350259873239,
+                            2.570783432586,
+                            -1.539068552511
+                        ]
+                    ],
+                    "Type": "Cartesians",
+                    "Units": "a.u."
+                },
+                "NAtoms": 3,
+                "NCorelessECP": 0,
+                "NGhostAtoms": 0
+            },
+            "Loewdin_Population_Analysis": [
+                {
+                    "ATNO": [
+                        [
+                            8
+                        ],
+                        [
+                            1
+                        ],
+                        [
+                            1
+                        ]
+                    ],
+                    "AtomicCharges": [
+                        [
+                            -0.14820267097187667
+                        ],
+                        [
+                            0.0741007279127367
+                        ],
+                        [
+                            0.0741019430591322
+                        ]
+                    ],
+                    "Irrep": 0,
+                    "Level": "Relaxed density",
+                    "Method": "SCF",
+                    "Mult": 1,
+                    "NAtoms": 3,
+                    "State": -1
+                }
+            ],
+            "Mayer_Population_Analysis": [
+                {
+                    "ATNO": [
+                        [
+                            8
+                        ],
+                        [
+                            1
+                        ],
+                        [
+                            1
+                        ]
+                    ],
+                    "BVA": [
+                        [
+                            2.012332817213368
+                        ],
+                        [
+                            1.0142898695369418
+                        ],
+                        [
+                            1.0142893789348286
+                        ]
+                    ],
+                    "BondOrders": [
+                        [
+                            1.00616665390774
+                        ],
+                        [
+                            1.006166163305627
+                        ]
+                    ],
+                    "FA": [
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ]
+                    ],
+                    "Irrep": 0,
+                    "Level": "Relaxed density",
+                    "Method": "SCF",
+                    "Mult": 1,
+                    "NA": [
+                        [
+                            8.302072079349525
+                        ],
+                        [
+                            0.8489645995693387
+                        ],
+                        [
+                            0.8489633210811399
+                        ]
+                    ],
+                    "NAtoms": 3,
+                    "NBondOrdersPrint": 2,
+                    "QA": [
+                        [
+                            -0.30207207934952507
+                        ],
+                        [
+                            0.15103540043066133
+                        ],
+                        [
+                            0.15103667891886008
+                        ]
+                    ],
+                    "State": -1,
+                    "VA": [
+                        [
+                            2.0123328172133528
+                        ],
+                        [
+                            1.0142898695369484
+                        ],
+                        [
+                            1.0142893789348335
+                        ]
+                    ],
+                    "ZA": [
+                        [
+                            8.0
+                        ],
+                        [
+                            1.0
+                        ],
+                        [
+                            1.0
+                        ]
+                    ],
+                    "bondThresh": 0.1,
+                    "components": [
+                        [
+                            0,
+                            8,
+                            1,
+                            1
+                        ],
+                        [
+                            0,
+                            8,
+                            2,
+                            1
+                        ]
+                    ]
+                }
+            ],
+            "Mulliken_Population_Analysis": [
+                {
+                    "ATNO": [
+                        [
+                            8
+                        ],
+                        [
+                            1
+                        ],
+                        [
+                            1
+                        ]
+                    ],
+                    "AtomicCharges": [
+                        [
+                            -0.30207207934952507
+                        ],
+                        [
+                            0.15103540043066133
+                        ],
+                        [
+                            0.15103667891885997
+                        ]
+                    ],
+                    "Irrep": 0,
+                    "Level": "Relaxed density",
+                    "Method": "SCF",
+                    "Mult": 1,
+                    "NAtoms": 3,
+                    "State": -1
+                }
+            ],
+            "SCF_Timings": {
+                "COSX": 0.012509999999999993,
+                "DENS": 0.0024160000000000154,
+                "DIIS": 0.009168000000000003,
+                "ETOT": 0.06345399999999998,
+                "FOCK": 0.053522,
+                "FOCKSTART": 0.0006769999999999901,
+                "INT_BF": 0.007825999999999833,
+                "INT_DENS": 0.0032870000000001856,
+                "INT_DENSIO": 40.729597999999996,
+                "INT_FUNC": 0.0068939999999998725,
+                "INT_POT": 0.002213000000000284,
+                "INT_POTIO": 0.0005129999999998608,
+                "INT_SUM": 5.999999999998368e-05,
+                "NSCFIterations": 8,
+                "POP": 0.0014319999999999888,
+                "PREP": 0.05264099999999999,
+                "SOSCF": 0.003241999999999981,
+                "SPLITRIJ": 0.006438999999999986,
+                "TOTAL": 0.138072,
+                "TRAFO": 0.0021760000000000113,
+                "XC": 0.039763000000000014
+            },
+            "Single_Point_Data": {
+                "Converged": true,
+                "FinalEnergy": -76.32837506186956
+            }
+        }
+    ]
+}

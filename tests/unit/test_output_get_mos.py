@@ -73,3 +73,28 @@ def test_get_lumo_returns_none(empty_output_object):
     """Test if `Output.get_lumo()` raises `OpiOutputNotParsedError` without parsed output."""
     with pytest.raises(OpiOutputNotParsedError):
         empty_output_object.get_lumo()
+
+
+@pytest.mark.unit
+@pytest.mark.output
+def test_get_hl_gap_restricted(output_object_factory):
+    """A restricted calculation has one gap and None for the beta orbitals."""
+    gap, gap_beta = output_object_factory("led").get_hl_gap()
+    assert isinstance(gap, float) and gap > 0
+    assert gap_beta is None
+
+
+@pytest.mark.unit
+@pytest.mark.output
+def test_get_hl_gap_unrestricted(output_object_factory):
+    """The open-shell UHF radical of the EPR example has separate alpha and beta gaps."""
+    gaps = output_object_factory("test_exmp011_epr").get_hl_gap()
+    assert all(isinstance(gap, float) and gap > 0 for gap in gaps)
+
+
+@pytest.mark.unit
+@pytest.mark.output
+def test_get_hl_gap_not_parsed(empty_output_object):
+    """Test if `Output.get_hl_gap()` raises `OpiOutputNotParsedError` without parsed output."""
+    with pytest.raises(OpiOutputNotParsedError):
+        empty_output_object.get_hl_gap()

@@ -115,7 +115,7 @@ def test_get_gradient_no_fallback(output_no_json):
         output_no_json.get_gradient(index=0, fallback=False)
 
 
-# > Final structure as written by ORCA 7 to `job.xyz` at the end of an optimization of water.
+# > Final structure as written by ORCA to `job.xyz` at the end of an optimization of water.
 _XYZ_FILE = """3
 Coordinates from ORCA-job job E -76.358816315636
   O           0.00861269096383      0.00000000000000      0.00871319524553

@@ -1,0 +1,36 @@
+  4 H      0.9868     1.0000     0.0132     0.9743     0.9743     0.0000
+  5 H      0.9868     1.0000     0.0132     0.9743     0.9743     0.0000
+
+  Mayer bond orders larger than 0.100000
+B(  0-C ,  1-O ) :   0.9232 B(  0-C ,  3-H ) :   0.9922 B(  0-C ,  4-H ) :   0.9871 
+B(  0-C ,  5-H ) :   0.9871 B(  1-O ,  2-H ) :   0.9814 
+
+--------------------------------
+POLAR SURFACE AREA CALCULATION
+--------------------------------
+
+  ATOM     PSA(Angstroem^2)    
+  1 O         14.965771
+  2 H          6.778977
+
+Total         21.744748
+
+-----------------------------------
+NON-POLAR SURFACE AREA CALCULATION
+-----------------------------------
+
+  ATOM     Non-PSA(Angstroem^2)    
+  0 C         15.417370
+  3 H          6.068141
+  4 H          6.053119
+  5 H          6.053119
+
+Total         33.591748
+
+-------
+TIMINGS
+-------
+
+Total SCF time: 0 days 0 hours 0 min 0 sec 
+
+Total time                  ....       0.246 sec

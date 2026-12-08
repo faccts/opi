@@ -41,7 +41,7 @@ def run_exmp058(
     calc.run()
 
     output = calc.get_output()
-    if not output.terminated_normally() and output.scf_converged():
+    if not output.terminated_normally() or not output.scf_converged():
         print(f"ORCA calculation failed, see output file: {output.get_outfile()}")
         print(output.error_message())
         sys.exit(1)
@@ -77,7 +77,7 @@ def run_exmp058(
     calc_moread.run()
 
     output_moread = calc_moread.get_output()
-    if not output_moread.terminated_normally() and output.scf_converged():
+    if not output_moread.terminated_normally() or not output_moread.scf_converged():
         print(f"ORCA calculation failed, see output file: {output_moread.get_outfile()}")
         print(output_moread.error_message())
         sys.exit(1)

@@ -10,30 +10,34 @@ class OutputControl(SimpleKeywordBox):
     """Enum to store all simple keywords of type OutputControl."""
 
     MINIPRINT = ORCAKeyword("miniprint")
-    """ORCAKeyword: OutputControl."""
+    """ORCAKeyword: Activates print level mini."""
     SMALLPRINT = ORCAKeyword("smallprint")
-    """ORCAKeyword: OutputControl."""
+    """ORCAKeyword: Activates print level small (default)."""
     NORMALPRINT = ORCAKeyword("normalprint")
-    """ORCAKeyword: OutputControl."""
+    """ORCAKeyword: Activates print level normal."""
     LARGEPRINT = ORCAKeyword("largeprint")
-    """ORCAKeyword: OutputControl."""
+    """ORCAKeyword: Activates print level large."""
     SCFSOLVERTIME = ORCAKeyword("scfsolvertime")
     """ORCAKeyword: OutputControl."""
     PRINTGAP = ORCAKeyword("printgap")
-    """ORCAKeyword: OutputControl."""
+    """ORCAKeyword: Print the HOMO/LUMO gap in each SCF iteration."""
     PRINTMOS = ORCAKeyword("printmos")
-    """ORCAKeyword: OutputControl."""
+    """ORCAKeyword: Print MO coefficients."""
     PRINTBASIS = ORCAKeyword("printbasis")
-    """ORCAKeyword: printbas."""
+    """ORCAKeyword: Print the basis set in input format."""
     GRIDPRINT = ORCAKeyword("gridprint")
     """ORCAKeyword: Print grid information."""
     WRITEONLYINITIALPROPFILE = ORCAKeyword("writeonlyinitialpropfile")
     """ORCAKeyword: Only write property file for first geometry."""
     NOMOPRINT = ORCAKeyword("nomoprint")
-    """ORCAKeyword: OutputControl."""
+    """ORCAKeyword: Suppress printing of the molecular orbitals."""
     NOPROPFILE = ORCAKeyword("nopropfile")
-    """ORCAKeyword: Write no property file."""
+    """ORCAKeyword: Do not write to the property file."""
     NOPRINTMOS = ORCAKeyword("noprintmos")
-    """ORCAKeyword: OutputControl."""
+    """ORCAKeyword: Suppress printing of MO coefficients."""
     POPDISP = ORCAKeyword("popdisp")
     """ORCAKeyword: Pairwise dispersion correction analysis."""
+    PDBFILE = ORCAKeyword("pdbfile")
+    """ORCAKeyword: Produce a PDB file."""
+    XYZFILE = ORCAKeyword("xyzfile")
+    """ORCAKeyword: Produce an XYZ coordinate file."""

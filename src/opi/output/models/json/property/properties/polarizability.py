@@ -3,7 +3,7 @@ from pydantic import StrictBool, StrictInt, StrictStr
 from opi.output.models.base.get_item import GetItem
 from opi.output.models.base.strict_types import (
     StrictFiniteFloat,
-    StrictPositiveInt,
+    StrictMultiplicity,
 )
 
 
@@ -17,8 +17,8 @@ class Polarizability(GetItem):
         Used Method: SCF, DFT, CC or similar
     level: StrictStr | None, default = None
         Type and relaxation of Density like Electron Density
-    mult : StrictPositiveInt | None, default = None
-        Multiplicity of the electronic state
+    mult: StrictMultiplicity | None, default = None
+        Multiplicity of the density, -1 if ORCA did not assign one (e.g. state-averaged densities)
     state : StrictInt | None, default = None
         Electronic state
     irrep : StrictInt | None, default = None
@@ -33,11 +33,13 @@ class Polarizability(GetItem):
         Orientation of the polarization vector
     isotropicpolar: StrictFiniteFloat | None, default = None
         Isotropic polarity
+    atomicpolariso: list[list[StrictFiniteFloat]] | None, default = None
+        Atomic isotropic polarizabilities
     """
 
     method: StrictStr | None = None
     level: StrictStr | None = None
-    mult: StrictPositiveInt | None = None
+    mult: StrictMultiplicity | None = None
     state: StrictInt | None = None
     irrep: StrictInt | None = None
     doatomicpolar: StrictBool | None = None
@@ -45,3 +47,4 @@ class Polarizability(GetItem):
     diagonalizedtensor: list[list[StrictFiniteFloat]] | None = None
     orientation: list[tuple[StrictFiniteFloat, StrictFiniteFloat, StrictFiniteFloat]] | None = None
     isotropicpolar: StrictFiniteFloat | None = None
+    atomicpolariso: list[list[StrictFiniteFloat]] | None = None

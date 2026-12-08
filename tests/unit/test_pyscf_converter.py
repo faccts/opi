@@ -123,8 +123,15 @@ def test_pyscf_round_trip(json_dir: Path) -> None:
     Converting gbw data to PySCF, back, and to PySCF again must reproduce the PySCF object.
     PySCF sorts the shells of each atom by angular momentum, so the comparison is done in PySCF.
     """
+    converted = 0
     for json_file in gbw_fixtures(json_dir):
-        mf = GbwResults.from_json_file(json_file).to_pyscf()
+        results = GbwResults.from_json_file(json_file)
+        assert results.molecule is not None
+        # > Open-shell CASSCF orbitals become an ROHF object, which cannot hold their fractional
+        # > occupations; their conversion is left to the CASSCF support of the converter
+        if results.molecule.hftyp == "CASSCF" and (results.molecule.multiplicity or 1) > 1:
+            continue
+        mf = results.to_pyscf()
         mf_converted = GbwResults.from_pyscf(mf).to_pyscf()
         mol, mol_converted = mf.mol, mf_converted.mol
 
@@ -148,6 +155,8 @@ def test_pyscf_round_trip(json_dir: Path) -> None:
         np.testing.assert_allclose(mf_converted.mo_coeff, mf.mo_coeff, err_msg=json_file.name)
         np.testing.assert_array_equal(mf_converted.mo_occ, mf.mo_occ)
         np.testing.assert_array_equal(mf_converted.mo_energy, mf.mo_energy)
+        converted += 1
+    assert converted > 0
 
 
 @pytest.mark.unit

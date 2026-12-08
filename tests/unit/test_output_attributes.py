@@ -43,21 +43,113 @@ class TestOutputAttributes:
         """
         created = set()
         # set of attributes to ignore for now
+        # > An entry ignores the attribute of that path and all attributes nested below it
         ignore = {
-            "git",
-            "efg_tensor",
-            "GbwResults.orca_header.date",
             "PropertyResults.geometries.energy.root.totalnumofroots",
             "PropertyResults.geometries.vdw_correction.vdw_atomic",
             "PropertyResults.geometries.energy.root.numofmultiplicities",
-            "PropertyResults.geometries.energy.root.corrdt",
             "PropertyResults.geometries.energy.root.casscfenergies",
-            "PropertyResults.geometries.energy.root.corrst",
-            "PropertyResults.geometries.energy.root.corrds",
             "GbwResults.molecule.td_dft.xy",
             "GbwResults.molecule.td_dft.x_minus_y",
-            "PropertyResults.geometries.energy.root.corrss",
             "GbwResults.molecule.twoelintegrals",
+            # > Only written by development builds of ORCA, not by releases
+            "GbwResults.orca_header.date",
+            "GbwResults.orca_header.git",
+            # > Only written by specific calculations that no JSON fixture runs
+            "PropertyResults.geometries.cosmors.sigmaplim",
+            "PropertyResults.geometries.dft_energy.eembed",
+            "PropertyResults.geometries.energy.root.followiroot",
+            "PropertyResults.geometries.mdci_eom_energies",
+            "PropertyResults.geometries.soc_energy_correction",
+            # > STEOM writes only some of the fields it shares with the other energies
+            *(
+                f"PropertyResults.geometries.steom.{name}"
+                for name in (
+                    "avgmult",
+                    "block",
+                    "followiroot",
+                    "irrep",
+                    "mult",
+                    "nblocks",
+                    "ntotalroots",
+                    "relcorr",
+                    "root",
+                    "totalenergy",
+                )
+            ),
+            # > Timings are only written for the ORCA modules and SCF steps that ran
+            *(
+                f"PropertyResults.calculation_timings.{name}"
+                for name in (
+                    "anmr",
+                    "casresp",
+                    "chelpg",
+                    "compound",
+                    "confsc",
+                    "cosmors",
+                    "cpscf",
+                    "dlpnocc",
+                    "eda",
+                    "eprnmr",
+                    "ext",
+                    "ext_hess",
+                    "fci",
+                    "freq",
+                    "freq_num",
+                    "goat",
+                    "lft",
+                    "loc",
+                    "mcrpa",
+                    "md",
+                    "mm",
+                    "mmgrad",
+                    "mom",
+                    "mrcc",
+                    "mrci",
+                    "neb",
+                    "oniom_l",
+                    "oniom_m",
+                    "oniom_s",
+                    "plot",
+                    "rel",
+                    "soc",
+                    "stoint",
+                    "xtb",
+                    "xtbgrad",
+                )
+            ),
+            *(
+                f"PropertyResults.geometries.scf_timings.{name}"
+                for name in (
+                    "adft_eqnsolv",
+                    "adft_guess",
+                    "adft_jdens",
+                    "adft_jmat",
+                    "adft_tmat",
+                    "adft_xdens",
+                    "adft_xmat",
+                    "cosx1c",
+                    "dfet",
+                    "ecrism",
+                    "ecrism_fock",
+                    "ecrism_qesp",
+                    "ecrism_tool",
+                    "fsymmetr",
+                    "guess",
+                    "int_prescreen",
+                    "int_skala",
+                    "nr",
+                    "ortho",
+                    "psymmetr",
+                    "smartscf_ah",
+                    "smartscf_bfgs",
+                    "smartscf_nr",
+                    "smartscf_so_guess",
+                    "solv_final",
+                    "stabana",
+                    "x",
+                )
+            ),
         }
         # collect all attributes from GbwResults and PropertyResults
         gbw_attr = self.get_all_attributes(GbwResults, prefix="GbwResults")
@@ -65,7 +157,7 @@ class TestOutputAttributes:
         output_attr = {
             attr
             for attr in gbw_attr.union(prop_attr)
-            if not any(ign.lower() in attr.lower() for ign in ignore)
+            if not any(attr == ign or attr.startswith(f"{ign}.") for ign in ignore)
         }
         for file in json_file_list:
             basename = file.stem
@@ -293,7 +385,12 @@ class TestOutputAttributes:
 
         # Separate GBW json and property json
         gbw_json = next(
-            f for f in json_files if f.suffix == ".json" and not f.name.endswith(".property.json")
+            (
+                f
+                for f in json_files
+                if f.suffix == ".json" and not f.name.endswith(".property.json")
+            ),
+            None,
         )
         property_json = next(f for f in json_files if f.name.endswith(".property.json"))
 
@@ -301,8 +398,12 @@ class TestOutputAttributes:
             basename=basename,
             version_check=False,
         )
-        output_object.gbw_json_files = [gbw_json]
         output_object.property_json_file = property_json
-        output_object.parse()
+        # > Some fixtures come without a gbw JSON file
+        if gbw_json is None:
+            output_object.parse(read_gbw_json=False)
+        else:
+            output_object.gbw_json_files = [gbw_json]
+            output_object.parse()
 
         return output_object

@@ -3,7 +3,7 @@ from typing import Literal
 from pydantic import field_validator
 
 from opi.input.blocks import BlockABC
-from opi.input.blocks.fragment import Fragment, Frags
+from opi.input.blocks.fragment import FragList, Fragment, Frags
 from opi.input.blocks.util import CaseInsensitiveLiteralModel, InputFilePath, InputString
 
 __all__ = ("FragDefinition", "BlockFrag")
@@ -86,28 +86,51 @@ class FragProc(CaseInsensitiveLiteralModel):
 
 
 class BlockFrag(BlockABC):
-    """Class to model %frag block in ORCA"""
+    """
+    Class to model %frag block in ORCA.
+
+    Defines the fragments of the system, e.g. as lists of atoms per fragment.
+    """
 
     _name: str = "frag"
 
     printlevel: int | None = None
+    """Verbose output control for automated fragmentation (default ``1``)."""
     storefrags: bool | None = None
+    """Stores assigned fragments in a ``.fragments.xyz`` file (default ``false``)."""
     dointerfragbonds: bool | None = None
+    """Automatically detects bonds between fragments for CoVaLED analysis (default ``false``)."""
     fragproc: FragProc | str | None = None
+    """Fragmentation procedures to be applied automatically (default ``extlib,connectivity``)."""
     usetopology: bool | None = None
+    """Generate main geometry graph based on ``.prms`` file (default ``false``)."""
     printinputflags: bool | None = None
+    printinputfrags: bool | None = None
+    """Writes a ``%frag`` block equivalent to current calculation fragments (default ``true``)."""
     topolfile: InputFilePath | None = None
+    """Topology file name to be used when ``UseTopology true``."""
     definition: FragDefinition | None = None
-    xzyfraglib: InputString | str | None = None
+    """
+    Explicit fragment definitions – per fragment the fragment number followed by the list of atoms
+    (starting from 0) in curly brackets, e.g. ``1 {0} end`` and ``2 {1:4} end``.
+    """
+    ghostfrags: FragList | None = None
+    """
+    Fragments whose atoms are turned into ghost atoms (counterpoise corrections), e.g. ``{1} end``.
+    """
+    xyzfraglib: InputString | str | None = None
+    """Filenames used in ``FragProc Extlib``."""
 
     @field_validator("definition", mode="before")
     @classmethod
-    def frags_str(cls, strings: list[str] | str) -> Frags:
+    def frags_str(cls, strings: list[str] | str | None) -> Frags | None:
         """
         Parameters
         ----------
-        strings : list[str] | str
+        strings : list[str] | str | None
         """
+        if strings is None:
+            return None
         try:
             if isinstance(strings, list):
                 frags = [Fragment.from_string(s) for s in strings]
@@ -117,6 +140,23 @@ class BlockFrag(BlockABC):
             raise ValueError(f"Failed to parse constraints: {e}")
 
         return FragDefinition(frags=frags)
+
+    @field_validator("ghostfrags", mode="before")
+    @classmethod
+    def frags_from_list(cls, frags: list[int] | FragList | None) -> FragList | None:
+        """
+        Initializes FragList object given a list of integers
+
+        Parameters
+        ----------
+        frags : list[int] | FragList | None
+        """
+        if frags is None:
+            return None
+        if isinstance(frags, FragList):
+            return frags
+        else:
+            return FragList.init(frags)
 
     @field_validator("topolfile", mode="before")
     @classmethod
@@ -131,7 +171,7 @@ class BlockFrag(BlockABC):
         else:
             return path
 
-    @field_validator("xzyfraglib", mode="before")
+    @field_validator("xyzfraglib", mode="before")
     @classmethod
     def init_inputstring(cls, string: str | InputString) -> InputString:
         """

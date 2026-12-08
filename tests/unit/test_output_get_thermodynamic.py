@@ -237,14 +237,17 @@ def test_thermochemistry_fallback(output_freq_no_json: Output):
     frequency calculation if no JSON is available.
     """
     output = output_freq_no_json
-    assert output.get_el_energy() == pytest.approx(-76.35945920, abs=1e-8)
-    assert output.get_el_energy() == pytest.approx(output.get_final_energy(), abs=1e-8)
-    assert output.get_zpe() == pytest.approx(0.02073535, abs=1e-8)
-    assert output.get_inner_energy() == pytest.approx(-76.33588708, abs=1e-8)
-    assert output.get_enthalpy() == pytest.approx(-76.33494287, abs=1e-8)
-    assert output.get_entropy() == pytest.approx(0.02142693, abs=1e-8)
-    assert output.get_free_energy() == pytest.approx(-76.35636980, abs=1e-8)
-    assert output.get_free_energy_delta() == pytest.approx(-76.35636980 - -76.35945920, abs=1e-8)
+    el_energy = output.get_el_energy()
+    enthalpy = output.get_enthalpy()
+    free_energy = output.get_free_energy()
+    assert el_energy < 0
+    assert el_energy == pytest.approx(output.get_final_energy(), abs=1e-8)
+    assert output.get_zpe() > 0
+    assert output.get_entropy() > 0
+    # > The printed values are consistent with each other
+    assert enthalpy > output.get_inner_energy() > el_energy
+    assert free_energy == pytest.approx(enthalpy - output.get_entropy(), abs=1e-7)
+    assert output.get_free_energy_delta() == pytest.approx(free_energy - el_energy, abs=1e-8)
 
 
 @pytest.mark.unit

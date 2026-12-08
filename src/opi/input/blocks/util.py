@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, conlist, model_validator
 
 __all__ = (
     "CaseInsensitiveLiteralModel",
+    "IndexedNumList",
     "InputString",
     "InputFilePath",
     "NumList",
@@ -18,6 +19,7 @@ __all__ = (
     "NESTED_INDENT",
     "format_option",
     "format_sub_block",
+    "SubBlock",
 )
 
 # > Indentation of the options of a block in the ORCA input file
@@ -77,8 +79,8 @@ def _collect_literal_strings(annotation: Any) -> list[str]:
     """
     Collect the string values of all `Literal`s in a type annotation.
 
-    Descends into unions, `Annotated`, and the item type of lists, tuples, and sets, so that
-    the items of a list of `Literal`s are matched as well.
+    Descends into unions, `Annotated`, the item type of lists, tuples, and sets, and the key type
+    of dicts, so that the items of a list of `Literal`s are matched as well.
 
     Parameters
     ----------
@@ -97,12 +99,15 @@ def _collect_literal_strings(annotation: Any) -> list[str]:
         return _collect_literal_strings(get_args(annotation)[0])
     if origin in (Union, UnionType, list, tuple, set, frozenset):
         return [value for arg in get_args(annotation) for value in _collect_literal_strings(arg)]
+    if origin is dict:
+        return _collect_literal_strings(get_args(annotation)[0])
     return []
 
 
 def _normalize_literal_case(lookup: dict[str, str], value: Any) -> Any:
     """
-    Map a string, or the strings in a list, tuple, or set, onto the matching `Literal` values.
+    Map a string, the strings in a list, tuple, or set, or the string keys of a dict onto the
+    matching `Literal` values.
 
     Parameters
     ----------
@@ -122,6 +127,8 @@ def _normalize_literal_case(lookup: dict[str, str], value: Any) -> Any:
         return lookup.get(value.lower(), value)
     if isinstance(value, list | tuple | set | frozenset):
         return type(value)(_normalize_literal_case(lookup, item) for item in value)
+    if isinstance(value, dict):
+        return {_normalize_literal_case(lookup, key): item for key, item in value.items()}
     return value
 
 
@@ -312,6 +319,55 @@ class NumList(BaseModel):
             return NumList(parsed_values)
 
 
+class IndexedNumList(BaseModel):
+    """
+    Class to model indexed array options of ORCA blocks, written as one ``name[index]=values`` line
+    per index, e.g. ``CoreOrb[0]=0,3`` and ``CoreOrb[1]=0,1`` (``%mdci``) for the two spin
+    channels. `BlockABC.format_orca()` writes the lines.
+
+    Attributes
+    ----------
+    values : dict[int, NumList]
+        Comma separated values per index.
+    """
+
+    values: dict[int, NumList]
+
+    @classmethod
+    def from_mapping(
+        cls, mapping: "dict[int, int | float | list[int] | list[float] | NumList]", /
+    ) -> "IndexedNumList":
+        """
+        Create the indexed array from a mapping of index to a single value or a list of values.
+
+        Parameters
+        ----------
+        mapping : dict[int, int | float | list[int] | list[float] | NumList]
+        """
+        values: dict[int, NumList] = {}
+        for index, value in mapping.items():
+            if isinstance(value, NumList):
+                values[index] = value
+            elif isinstance(value, list):
+                values[index] = NumList(value)
+            else:
+                values[index] = NumList([value])
+        return cls(values=values)
+
+    def format_lines(self, name: str, /) -> str:
+        """
+        Format the indexed array as block lines ``name[index]=values``.
+
+        Parameters
+        ----------
+        name : str
+            Name of the option.
+        """
+        return "".join(
+            f"{BLOCK_INDENT}{name}[{index}]={value}\n" for index, value in self.values.items()
+        )
+
+
 class NoCaseDict(UserDict[str, str]):
     """
     A dictionary whose keys are case-insensitive.
@@ -438,3 +494,29 @@ class NoCaseDict(UserDict[str, str]):
 
         """
         return key.lower().strip()
+
+
+class SubBlock(CaseInsensitiveLiteralModel):
+    """
+    Sub-block within an input block, written as ``<name> <key> <value> ... end``.
+
+    Fields with value None are omitted.
+    """
+
+    model_config = ConfigDict(use_attribute_docstrings=True)
+
+    def __str__(self) -> str:
+        s = " ".join(
+            f"{key} {str(value)}" for key, value in self.__dict__.items() if value is not None
+        )
+        return s + " end"
+
+    @classmethod
+    def from_dict(cls, entries: dict[str, Any]) -> Self:
+        """
+        Parameters
+        ----------
+        entries : dict[str | Any]
+        """
+        filtered_data = {k: v for k, v in entries.items() if k in cls.model_fields.keys()}
+        return cls.model_validate(filtered_data)

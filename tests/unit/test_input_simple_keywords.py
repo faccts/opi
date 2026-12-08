@@ -4,10 +4,14 @@ from opi.core import Calculator
 from opi.input.simple_keywords import (
     BasisSet,
     Dft,
+    Dhs,
+    Irc,
     LibXC,
     Method,
+    Neb,
     Opt,
     ORCAKeyword,
+    ReactionPath,
     Scf,
     SimpleKeyword,
 )
@@ -63,7 +67,7 @@ def test_add_simple_keyword(calc_with_keywords: Calculator, keywords: tuple):
     """
     Test to add simple keywords to an empty `Calculator` object.
     """
-    assert calc_with_keywords.input.has_simple_keywords(*keywords)
+    assert all(calc_with_keywords.input.has_simple_keywords(*keywords))
 
 
 @pytest.mark.unit
@@ -218,6 +222,30 @@ def test_simple_keyword_excludes_libxc():
     assert SimpleKeyword.find_keyword("b3lyp") is SimpleKeyword.B3LYP
     with pytest.raises(ValueError):
         SimpleKeyword.find_keyword(LibXC.B3LYP)
+
+
+@pytest.mark.unit
+@pytest.mark.input
+def test_simple_keyword_box_contains():
+    """Test membership tests on keyword groups, including inherited groups."""
+    assert Scf.TIGHTSCF in Scf
+    assert "TightSCF" in Scf
+    assert ORCAKeyword("tightscf") in Scf
+    assert Scf.TIGHTSCF in SimpleKeyword
+    assert Scf.TIGHTSCF not in Opt
+    assert "not-a-keyword" not in SimpleKeyword
+    assert 3 not in Scf
+
+
+@pytest.mark.unit
+@pytest.mark.input
+def test_simple_keyword_box_iter():
+    """Test that iterating a keyword group yields each of its and its parents' keywords once."""
+    assert list(Irc) == [Irc.IRC, Irc.LOOSEIRC, Irc.NORMALIRC, Irc.TIGHTIRC, Irc.VERYTIGHTIRC]
+    keywords = list(ReactionPath)
+    assert len(keywords) == len(set(keywords))
+    assert set(Neb) | set(Irc) | set(Dhs) <= set(keywords)
+    assert set(Scf) <= set(SimpleKeyword)
 
 
 @pytest.mark.unit

@@ -37,6 +37,7 @@ Unit tests for MethodSettings and its subclasses:
         ("pbe", DftSettings),
         ("gfn2-xtb", SqmSettings),
         ("gfn-ff", ForceFieldSettings),
+        ("xtbff", ForceFieldSettings),
     ],
 )
 def test_method_settings_dispatch(method: str, expected_cls: type) -> None:
@@ -53,11 +54,21 @@ def test_method_settings_dispatch(method: str, expected_cls: type) -> None:
         ("pbe", DftSettings),
         ("gfn2-xtb", SqmSettings),
         ("gfn-ff", ForceFieldSettings),
+        ("xtbff", ForceFieldSettings),
     ],
 )
 def test_resolve_method_settings_type(method: str, expected_cls: type) -> None:
     """resolve_method_settings_type returns the correct class for each method family."""
     assert MethodSettings.resolve_method_settings_type(method) is expected_cls
+
+
+@pytest.mark.unit
+@pytest.mark.simpletasks
+def test_xtbff_is_a_force_field_synonym() -> None:
+    """XTBFF resolves to GFN-FF and is not accepted as a semiempirical method."""
+    assert ForceFieldSettings(method="xtbff").method.format_orca() == "gfn-ff"
+    with pytest.raises(ValidationError):
+        SqmSettings(method="xtbff")
 
 
 @pytest.mark.unit

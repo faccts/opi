@@ -14,14 +14,22 @@ class Property(SimpleKeywordBox):
     G_TENSOR = ORCAKeyword("g-tensor")
     """ORCAKeyword: Calculate EPR parameters."""
     UCO = ORCAKeyword("uco")
-    """ORCAKeyword: Property."""
+    """
+    ORCAKeyword: Generate unrestricted corresponding orbitals and related open-shell analysis files.
+    """
     NOUCO = ORCAKeyword("nouco")
-    """ORCAKeyword: Property."""
+    """ORCAKeyword: Do not produce the UHF corresponding orbitals (counterpart of ``UCO``)."""
     UNO = ORCAKeyword("uno")
-    """ORCAKeyword: Property."""
+    """ORCAKeyword: Produce a UHF natural orbitals."""
     NOUNO = ORCAKeyword("nouno")
-    """ORCAKeyword: Property."""
-    NBO = ORCAKeyword("nbo")
-    """ORCAKeyword: Property."""
-    NONBO = ORCAKeyword("nonbo")
-    """ORCAKeyword: Property."""
+    """ORCAKeyword: Do not produce the UHF natural orbitals (counterpart of ``UNO``)."""
+    RAMAN = ORCAKeyword("raman")
+    """ORCAKeyword: Calculate Raman spectrum (Determines default algorithm from context)."""
+    RAMAN_1 = ORCAKeyword("raman(1)")
+    """ORCAKeyword: Calculate Raman spectrum (Enforces 2n+1 rule)."""
+    RAMAN_2 = ORCAKeyword("raman(2)")
+    """ORCAKeyword: Calculate Raman spectrum (Enforces asymmetric second-order expression)."""
+    DBOC = ORCAKeyword("dboc")
+    """ORCAKeyword: Activates calculation of the diagonal Born-Oppenheimer correction."""
+    NODBOC = ORCAKeyword("nodboc")
+    """ORCAKeyword: Deactivates the diagonal Born-Oppenheimer correction."""

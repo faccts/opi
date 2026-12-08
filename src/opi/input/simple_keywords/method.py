@@ -10,6 +10,11 @@ class Method(SimpleKeywordBox):
     """Enum to store all simple keywords of type Method."""
 
     HF = ORCAKeyword("hf")
-    """ORCAKeyword: Hartee-Fock."""
+    """ORCAKeyword: Hartree-Fock; ``RHF``, ``UHF``, and ``ROHF`` also set the wavefunction type."""
     HF_3C = ORCAKeyword("hf-3c")
-    """ORCAKeyword: 3c methods, do not require dispersion correction or basis set."""
+    """ORCAKeyword: Invokes the HF-3c method."""
+    DFT = ORCAKeyword("dft")
+    """
+    ORCAKeyword: Density functional theory; ``RKS``, ``UKS``, and ``ROKS`` also set the wavefunction
+    type.
+    """

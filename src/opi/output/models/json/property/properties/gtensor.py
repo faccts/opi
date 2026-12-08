@@ -3,7 +3,7 @@ from pydantic import StrictInt, StrictStr
 from opi.output.models.base.get_item import GetItem
 from opi.output.models.base.strict_types import (
     StrictFiniteFloat,
-    StrictPositiveInt,
+    StrictMultiplicity,
 )
 
 
@@ -17,8 +17,8 @@ class Gtensor(GetItem):
        Used method for this calculation
     level: StrictStr | None, default = None
         Type and relaxation of density
-    mult : StrictPositiveInt | None, default = None
-        Multiplicity of the electronic state
+    mult: StrictMultiplicity | None, default = None
+        Multiplicity of the density, -1 if ORCA did not assign one (e.g. state-averaged densities)
     state : StrictInt | None, default = None
         Electronic state
     irrep : StrictInt | None, default = None
@@ -47,7 +47,7 @@ class Gtensor(GetItem):
 
     method: StrictStr | None = None
     level: StrictStr | None = None
-    mult: StrictPositiveInt | None = None
+    mult: StrictMultiplicity | None = None
     state: StrictInt | None = None
     irrep: StrictInt | None = None
     g_matrix: list[tuple[StrictFiniteFloat, StrictFiniteFloat, StrictFiniteFloat]] | None = None

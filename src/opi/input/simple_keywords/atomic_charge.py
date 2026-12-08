@@ -10,13 +10,13 @@ class AtomicCharge(SimpleKeywordBox):
     """Enum to store all simple keywords of type AtomicCharge."""
 
     AIM = ORCAKeyword("aim")
-    """ORCAKeyword: Produce a WFN file for usage in AIM analysis."""
+    """ORCAKeyword: Produce a WFN file."""
     ALLPOP = ORCAKeyword("allpop")
-    """ORCAKeyword: Turns on all population analyses."""
+    """ORCAKeyword: Activates all population analyses."""
     CHELPG = ORCAKeyword("chelpg")
-    """ORCAKeyword: Calculate CHELPG charges."""
+    """ORCAKeyword: Requests calculation of CHELPG charges."""
     CHELPG_LARGE = ORCAKeyword("chelpg(large)")
-    """ORCAKeyword: Calculate CHELPG charges with larger grids."""
+    """ORCAKeyword: Requests calculation of CHELPG charges with large grid."""
     DENSITYANALYSIS = ORCAKeyword("densityanalysis")
     """ORCAKeyword: Perform density analysis for fragments."""
     FMOPOP = ORCAKeyword("fmopop")
@@ -24,13 +24,15 @@ class AtomicCharge(SimpleKeywordBox):
     HIRSHFELD = ORCAKeyword("hirshfeld")
     """ORCAKeyword: Calculate Hirshfeld charges."""
     LOEWDIN = ORCAKeyword("loewdin")
-    """ORCAKeyword: Calculate Loewdin charges."""
+    """ORCAKeyword: Activates Löwdin population analysis."""
     MAYER = ORCAKeyword("mayer")
-    """ORCAKeyword: Calculate Mayer charges."""
+    """ORCAKeyword: Activates Mayer population analysis."""
     MBIS = ORCAKeyword("mbis")
-    """ORCAKeyword: Calculate Minimal Basis Iterative Stockholder (MBIS) charges."""
+    """ORCAKeyword: Activates MBIS population analysis."""
     MULLIKEN = ORCAKeyword("mulliken")
-    """ORCAKeyword: Calculate Mulliken charges."""
+    """ORCAKeyword: Activates Mulliken population analysis."""
+    NBO = ORCAKeyword("nbo")
+    """ORCAKeyword: Activates NPA and NBO analyses. NBO program required."""
     NOAIM = ORCAKeyword("noaim")
     """ORCAKeyword: Do not create a WFN file for usage in AIM analysis."""
     NOFMOPOP = ORCAKeyword("nofmopop")
@@ -38,22 +40,24 @@ class AtomicCharge(SimpleKeywordBox):
     NOHIRSHFELD = ORCAKeyword("nohirshfeld")
     """ORCAKeyword: Do not calculate Hirshfeld charges."""
     NOLOEWDIN = ORCAKeyword("noloewdin")
-    """ORCAKeyword: Do not calculate Loewdin charges."""
+    """ORCAKeyword: Deactivates Löwdin population analysis."""
     NOMAYER = ORCAKeyword("nomayer")
-    """ORCAKeyword: Do not calculate Mayer charges."""
+    """ORCAKeyword: Deactivates Mayer population analysis."""
     NOMBIS = ORCAKeyword("nombis")
     """ORCAKeyword: Do not calculate Minimal Basis Iterative Stockholder (MBIS) charges."""
     NOMULLIKEN = ORCAKeyword("nomulliken")
-    """ORCAKeyword: Do not calculate Mulliken charges."""
+    """ORCAKeyword: Deactivates Mulliken population analysis."""
+    NONBO = ORCAKeyword("nonbo")
+    """ORCAKeyword: Deactivates NBO."""
     NONPA = ORCAKeyword("nonpa")
-    """ORCAKeyword: Do not calculate NPA charges."""
+    """ORCAKeyword: Deactivates NPA and NBO."""
     NOPOP = ORCAKeyword("nopop")
-    """ORCAKeyword: Turns off all population analyses."""
+    """ORCAKeyword: Deactivates all population analyses."""
     NOREDUCEDPOP = ORCAKeyword("noreducedpop")
-    """ORCAKeyword: Do not print Loewdin reduced orb.pop per MO."""
+    """ORCAKeyword: Deactivate printing of Loewdin reduced orbital population per MO."""
     NPA = ORCAKeyword("npa")
-    """ORCAKeyword: Calculate NPA charges (requires the nbo package)."""
+    """ORCAKeyword: Activates NPA. NBO program required."""
     REDUCEDPOP = ORCAKeyword("reducedpop")
-    """ORCAKeyword: Print Loewdin reduced orb.pop per MO."""
+    """ORCAKeyword: Print Loewdin reduced orbital population per MO."""
     RESP = ORCAKeyword("resp")
     """ORCAKeyword: Calculate RESP charges (special CHELPG variant)"""

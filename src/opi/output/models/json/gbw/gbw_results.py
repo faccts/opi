@@ -330,7 +330,7 @@ class GbwResults(JSONLoadable):
             tmp_gbw_file = json_file.with_name(f"{json_file.stem}_copy.gbw")
             if not result.returncode_ok() or not tmp_gbw_file.is_file():
                 message = f"orca_2json failed to create a gbw file from {gbw_file.stem}.json"
-                # > `orca_2json` of ORCA 6.1.1 fails silently for shells above l = 8
+                # > `orca_2json` can fail silently for shells above l = 8
                 if self._max_shell_letter() in ("m", "n"):
                     message += (
                         ". The basis set contains shells above l = 8, which orca_2json may not "

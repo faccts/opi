@@ -1,0 +1,792 @@
+{
+    "Calculation_Info": {
+        "Charge": 0,
+        "Mult": 1,
+        "NumOfAtoms": 2,
+        "NumOfAuxCBasisFuncts": 0,
+        "NumOfAuxJBasisFuncts": 0,
+        "NumOfAuxJKBasisFuncts": 0,
+        "NumOfBasisFuncts": 28,
+        "NumOfCABSBasisFuncts": 0,
+        "NumOfElectrons": 18
+    },
+    "Calculation_Status": {
+        "Status": "NORMAL TERMINATION",
+        "progName": "ProgCAS",
+        "version": "7.0.0+f"
+    },
+    "Calculation_Timings": {
+        "AUTOAS": 0.028693000000000024,
+        "CASSCF": 0.507208,
+        "GTOINT": 0.11522299999999999,
+        "PROP": 0.029654000000000735,
+        "PROPINT": 0.02951500000000007,
+        "SCF": 0.04899899999999999,
+        "SUM": 0.7592920000000007
+    },
+    "Geometries": [
+        {
+            "Absorption_Spectrum": [
+                {
+                    "DensLevel": 0,
+                    "DensType": 3,
+                    "Density_name": "Tdens-RASCI",
+                    "DeriType": 0,
+                    "DoHigherMoments": false,
+                    "ExcitationEnergies": [
+                        [
+                            6.038610956573802,
+                            48704.68708388129,
+                            205.3190483038639,
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0
+                        ],
+                        [
+                            6.779485228713492,
+                            54680.241702742744,
+                            182.88141545465047,
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0
+                        ],
+                        [
+                            6.77948522872432,
+                            54680.24170283007,
+                            182.88141545435838,
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0
+                        ],
+                        [
+                            7.868943617652441,
+                            63467.317125513015,
+                            157.5614103905478,
+                            1.30347102694233e-05,
+                            6.761247428184221e-05,
+                            -0.008030265048560883,
+                            0.0,
+                            0.0017684223284339308,
+                            0.0,
+                            0.0,
+                            0.0
+                        ],
+                        [
+                            7.868943617664815,
+                            63467.31712561282,
+                            157.56141039030004,
+                            1.3034710269410641e-05,
+                            6.761247428167023e-05,
+                            -0.0017684223284217977,
+                            0.0,
+                            -0.008030265048552847,
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    ],
+                    "Method": 32,
+                    "Multiplicities": [
+                        [
+                            1.0,
+                            3.0
+                        ],
+                        [
+                            1.0,
+                            3.0
+                        ],
+                        [
+                            1.0,
+                            3.0
+                        ],
+                        [
+                            1.0,
+                            1.0
+                        ],
+                        [
+                            1.0,
+                            1.0
+                        ]
+                    ],
+                    "NTrans": 5,
+                    "PointGroup": "C1",
+                    "RelCorrection": 1,
+                    "Representation": "Length",
+                    "States": [
+                        [
+                            0,
+                            0,
+                            0,
+                            0
+                        ],
+                        [
+                            0,
+                            0,
+                            1,
+                            0
+                        ],
+                        [
+                            0,
+                            0,
+                            2,
+                            0
+                        ],
+                        [
+                            0,
+                            0,
+                            1,
+                            0
+                        ],
+                        [
+                            0,
+                            0,
+                            2,
+                            0
+                        ]
+                    ],
+                    "Temperature": 300.0
+                }
+            ],
+            "Dipole_Moment": [
+                {
+                    "Irrep": 0,
+                    "Level": "Relaxed density",
+                    "Method": "CASSCF",
+                    "Mult": 1,
+                    "State": 0,
+                    "dipoleElecContrib": [
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ]
+                    ],
+                    "dipoleMagnitude": 2.085926872240329e-13,
+                    "dipoleNucContrib": [
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ]
+                    ],
+                    "dipoleTotal": [
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ]
+                    ],
+                    "doAtomicDipole": false
+                },
+                {
+                    "Irrep": 0,
+                    "Level": "Unrelaxed density",
+                    "Method": "RASCI",
+                    "Mult": 3,
+                    "State": 0,
+                    "dipoleElecContrib": [
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ]
+                    ],
+                    "dipoleMagnitude": 5.992173181132577e-15,
+                    "dipoleNucContrib": [
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ]
+                    ],
+                    "dipoleTotal": [
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ]
+                    ],
+                    "doAtomicDipole": false
+                },
+                {
+                    "Irrep": 0,
+                    "Level": "Unrelaxed density",
+                    "Method": "RASCI",
+                    "Mult": 3,
+                    "State": 1,
+                    "dipoleElecContrib": [
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ]
+                    ],
+                    "dipoleMagnitude": 1.4748034327322778e-13,
+                    "dipoleNucContrib": [
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ]
+                    ],
+                    "dipoleTotal": [
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ]
+                    ],
+                    "doAtomicDipole": false
+                },
+                {
+                    "Irrep": 0,
+                    "Level": "Unrelaxed density",
+                    "Method": "RASCI",
+                    "Mult": 3,
+                    "State": 2,
+                    "dipoleElecContrib": [
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ]
+                    ],
+                    "dipoleMagnitude": 1.8619885660199203e-13,
+                    "dipoleNucContrib": [
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ]
+                    ],
+                    "dipoleTotal": [
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ]
+                    ],
+                    "doAtomicDipole": false
+                },
+                {
+                    "Irrep": 0,
+                    "Level": "Unrelaxed density",
+                    "Method": "RASCI",
+                    "Mult": 1,
+                    "State": 0,
+                    "dipoleElecContrib": [
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ]
+                    ],
+                    "dipoleMagnitude": 9.096271950059879e-15,
+                    "dipoleNucContrib": [
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ]
+                    ],
+                    "dipoleTotal": [
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ]
+                    ],
+                    "doAtomicDipole": false
+                },
+                {
+                    "Irrep": 0,
+                    "Level": "Unrelaxed density",
+                    "Method": "RASCI",
+                    "Mult": 1,
+                    "State": 1,
+                    "dipoleElecContrib": [
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ]
+                    ],
+                    "dipoleMagnitude": 1.7175401801154304e-13,
+                    "dipoleNucContrib": [
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ]
+                    ],
+                    "dipoleTotal": [
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ]
+                    ],
+                    "doAtomicDipole": false
+                },
+                {
+                    "Irrep": 0,
+                    "Level": "Unrelaxed density",
+                    "Method": "RASCI",
+                    "Mult": 1,
+                    "State": 2,
+                    "dipoleElecContrib": [
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ]
+                    ],
+                    "dipoleMagnitude": 7.494223356613598e-14,
+                    "dipoleNucContrib": [
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ]
+                    ],
+                    "dipoleTotal": [
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ]
+                    ],
+                    "doAtomicDipole": false
+                }
+            ],
+            "ECD_Spectrum": [
+                {
+                    "DensLevel": 0,
+                    "DensType": 3,
+                    "Density_name": "Tdens-RASCI",
+                    "DeriType": 0,
+                    "DoHigherMoments": false,
+                    "ExcitationEnergies": [
+                        [
+                            6.038610956573802,
+                            48704.68708388129,
+                            205.3190483038639,
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0
+                        ],
+                        [
+                            6.779485228713492,
+                            54680.241702742744,
+                            182.88141545465047,
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0
+                        ],
+                        [
+                            6.77948522872432,
+                            54680.24170283007,
+                            182.88141545435838,
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0
+                        ],
+                        [
+                            7.868943617652441,
+                            63467.317125513015,
+                            157.5614103905478,
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0
+                        ],
+                        [
+                            7.868943617664815,
+                            63467.31712561282,
+                            157.56141039030004,
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    ],
+                    "Method": 32,
+                    "Multiplicities": [
+                        [
+                            1.0,
+                            3.0
+                        ],
+                        [
+                            1.0,
+                            3.0
+                        ],
+                        [
+                            1.0,
+                            3.0
+                        ],
+                        [
+                            1.0,
+                            1.0
+                        ],
+                        [
+                            1.0,
+                            1.0
+                        ]
+                    ],
+                    "NTrans": 5,
+                    "PointGroup": "C1",
+                    "RelCorrection": 1,
+                    "Representation": "Length",
+                    "States": [
+                        [
+                            0,
+                            0,
+                            0,
+                            0
+                        ],
+                        [
+                            0,
+                            0,
+                            1,
+                            0
+                        ],
+                        [
+                            0,
+                            0,
+                            2,
+                            0
+                        ],
+                        [
+                            0,
+                            0,
+                            1,
+                            0
+                        ],
+                        [
+                            0,
+                            0,
+                            2,
+                            0
+                        ]
+                    ],
+                    "Temperature": 300.0
+                }
+            ],
+            "Energy": [
+                {
+                    "Block": [
+                        [
+                            0
+                        ]
+                    ],
+                    "Method": "CASSCF",
+                    "Mult": [
+                        [
+                            1
+                        ]
+                    ],
+                    "NBlocks": 1,
+                    "NRoots": [
+                        [
+                            1
+                        ]
+                    ],
+                    "NTotalRoots": 1,
+                    "RelCorr": "None",
+                    "Root": [
+                        [
+                            0
+                        ]
+                    ],
+                    "finalEnergy": -198.7642397351112,
+                    "numOfActiveEl": 2,
+                    "numOfActiveOrbs": 2,
+                    "numOfElectrons": 18,
+                    "numOfFCElectrons": 0,
+                    "totalEnergy": [
+                        [
+                            -198.7642397351112
+                        ]
+                    ]
+                }
+            ],
+            "Geometry": {
+                "Coordinates": {
+                    "Cartesians": [
+                        [
+                            "F",
+                            0.0,
+                            0.0,
+                            0.0
+                        ],
+                        [
+                            "F",
+                            0.0,
+                            0.0,
+                            2.754300482219
+                        ]
+                    ],
+                    "Type": "Cartesians",
+                    "Units": "a.u."
+                },
+                "NAtoms": 2,
+                "NCorelessECP": 0,
+                "NGhostAtoms": 0
+            },
+            "Loewdin_Population_Analysis": [
+                {
+                    "ATNO": [
+                        [
+                            9
+                        ],
+                        [
+                            9
+                        ]
+                    ],
+                    "AtomicCharges": [
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ]
+                    ],
+                    "Irrep": 0,
+                    "Level": "Relaxed density",
+                    "Method": "CASSCF",
+                    "Mult": 1,
+                    "NAtoms": 2,
+                    "State": 0
+                }
+            ],
+            "Mayer_Population_Analysis": [
+                {
+                    "ATNO": [
+                        [
+                            9
+                        ],
+                        [
+                            9
+                        ]
+                    ],
+                    "BVA": [
+                        [
+                            0.6674715481309048
+                        ],
+                        [
+                            0.6674715481309048
+                        ]
+                    ],
+                    "BondOrders": [
+                        [
+                            0.6674715481309048
+                        ]
+                    ],
+                    "FA": [
+                        [
+                            0.3036292994404567
+                        ],
+                        [
+                            0.3036292994404637
+                        ]
+                    ],
+                    "Irrep": 0,
+                    "Level": "Relaxed density",
+                    "Method": "CASSCF",
+                    "Mult": 1,
+                    "NA": [
+                        [
+                            8.999999999999922
+                        ],
+                        [
+                            9.000000000000073
+                        ]
+                    ],
+                    "NAtoms": 2,
+                    "NBondOrdersPrint": 1,
+                    "QA": [
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ]
+                    ],
+                    "State": 0,
+                    "VA": [
+                        [
+                            0.9711008475713615
+                        ],
+                        [
+                            0.9711008475713685
+                        ]
+                    ],
+                    "ZA": [
+                        [
+                            9.0
+                        ],
+                        [
+                            9.0
+                        ]
+                    ],
+                    "bondThresh": 0.1,
+                    "components": [
+                        [
+                            0,
+                            9,
+                            1,
+                            9
+                        ]
+                    ]
+                }
+            ],
+            "Mulliken_Population_Analysis": [
+                {
+                    "ATNO": [
+                        [
+                            9
+                        ],
+                        [
+                            9
+                        ]
+                    ],
+                    "AtomicCharges": [
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ]
+                    ],
+                    "Irrep": 0,
+                    "Level": "Relaxed density",
+                    "Method": "CASSCF",
+                    "Mult": 1,
+                    "NAtoms": 2,
+                    "State": 0
+                }
+            ],
+            "Single_Point_Data": {
+                "Converged": true,
+                "FinalEnergy": -199.08108012417821
+            }
+        }
+    ]
+}

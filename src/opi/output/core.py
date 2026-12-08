@@ -16,7 +16,8 @@ from pydantic import StrictInt, StrictStr
 
 from opi.exceptions import OpiOutputIndexError, OpiOutputNotParsedError
 from opi.execution.core import Runner
-from opi.input.structures import Atom, Coordinates, Structure
+from opi.input.structures import Atom, Bond, Coordinates, MolFile, Structure
+from opi.output.cas_state import CasState
 from opi.output.cube import CubeOutput
 from opi.output.fcidump import Fcidump
 from opi.output.gbw_suffix import GbwSuffix
@@ -40,6 +41,7 @@ from opi.output.grepper.recipes import (
     get_float_from_line,
     get_lines_from_block,
     get_lines_with_strings,
+    get_surff_charges,
     has_autoci_converged,
     has_casscf_converged,
     has_cc_converged,
@@ -53,8 +55,8 @@ from opi.output.ir_mode import IrMode
 from opi.output.mo_data import MOData
 from opi.output.models.base.strict_types import (
     StrictFiniteFloat,
+    StrictNonNegativeFloat,
     StrictNonNegativeInt,
-    StrictPositiveFloat,
     StrictPositiveInt,
 )
 from opi.output.models.json.gbw.gbw_results import GbwResults
@@ -204,9 +206,10 @@ class Output:
         working_dir: Path
             Optional path to the working directory.
         version_check: bool, default: True
-            If True, check if the ORCA version stored in JSON-property file is compliant with the minimal supported ORCA version of this interface.
-            A warning is printed if the version check is not passed.
-            If the version check runs into an error a ValueError is raised.
+            If True, check if the ORCA version of the calculation is compliant with the minimal
+            supported ORCA version of this interface. The version is read from the JSON-property
+            file or, if it has none, from the ".out" file. A RuntimeError is raised for an
+            unsupported version, and a warning is printed if the version cannot be determined.
         parse: bool, default: False
             True: Create (if turned on by `create_gbw_json/create_property_json`) and parse JSONs files at the end of the initialization.
             False: Only return an Output object. In order to use the object to access the JSON data,
@@ -297,9 +300,8 @@ class Output:
             self._property_parse_attempted = True
             self.property_json_data = None
             self.results_properties = None
-            # // version check is performed with property JSON
             if self.do_version_check:
-                warn("No version check possible.")
+                self.check_version()
 
         if read_gbw_json:
             self.parse_gbw(do_create_gbw_json=do_create_gbw_json, strict=strict)
@@ -626,19 +628,30 @@ class Output:
             basename = self.basename
         return self.working_dir / (basename + suffix)
 
-    def _delete_files(self, basename: str | None = None, *, suffixes: Sequence[str] = ()) -> None:
+    def _delete_files(
+        self,
+        basename: str | None = None,
+        *,
+        suffixes: Sequence[str] = (),
+        keep: Iterable[Path] = (),
+    ) -> None:
         """
-        Delete files in `working_dir` belonging to the job with the given basename.
+        Delete files in `working_dir` belonging to the job with the given basename, i.e. files
+        named `<basename>.*` or `<basename>_*`. Files of another job whose basename starts with
+        `<basename>_` and that has its own input file (e.g. `job_restart.inp` for the basename
+        `job`) are kept.
 
         Parameters
         ----------
         basename : str | None, default: None
             Basename of the job whose files should be deleted.
             If not given, `self.basename` is used.
-        suffixes : Sequence[str] | None, default: None
-            If given, treated as glob patterns matched against `{basename}*{suffix}`;
+        suffixes : Sequence[str], default: ()
+            If given, treated as glob patterns that the file names must end with;
             only matching files are deleted.
-            If None, all files matching the basename are deleted.
+            If empty, all files of the job are deleted.
+        keep : Iterable[Path], default: ()
+            Files that are not deleted, even if they belong to the job.
 
         Raises
         ------
@@ -654,42 +667,66 @@ class Output:
         if len(Path(basename).parts) > 1:
             raise ValueError(f"Basename must not contain path separators: {basename!r}")
 
-        files: Iterable[Path]
-        # > If no suffixes are given , collect all files with either given or existing basename
-        if not suffixes:
-            files = self.working_dir.glob(f"{basename}*")
-        else:
-            # > If suffixes are given, collect all files that contain both the basename and the suffix
-            files = (
-                file
+        # > Files of the job are named "<basename>.*" or "<basename>_*", so that other files
+        # > starting with the basename (e.g. "job2.xyz" for basename "job") are not touched
+        patterns = (
+            [f"{basename}.*", f"{basename}_*"]
+            if not suffixes
+            else [
+                pattern
                 for suffix in suffixes
-                for file in self.working_dir.glob(f"{basename}*{suffix}")
-            )
+                for pattern in (
+                    f"{basename}{suffix}",
+                    f"{basename}.*{suffix}",
+                    f"{basename}_*{suffix}",
+                )
+            ]
+        )
+        files = {file for pattern in patterns for file in self.working_dir.glob(pattern)}
+        kept = {Path(file).expanduser().resolve() for file in keep}
+
+        # > Other jobs whose basename starts with "<basename>_" (e.g. "job_restart" for basename
+        # > "job") are recognized by their own input file, and their files are not touched
+        other_jobs = [
+            file.stem for file in self.working_dir.glob(f"{basename}_*.inp") if file.is_file()
+        ]
+
+        def belongs_to_other_job(name: str) -> bool:
+            return any(name.startswith((f"{other}.", f"{other}_")) for other in other_jobs)
 
         # > Delete all collected files
         for file in files:
-            if file.is_file():
+            if (
+                file.is_file()
+                and file.resolve() not in kept
+                and not belongs_to_other_job(file.name)
+            ):
                 file.unlink(missing_ok=True)
 
-    def cleanup_files(self, basename: str | None = None) -> None:
+    def cleanup_files(self, basename: str | None = None, *, keep: Iterable[Path] = ()) -> None:
         """
-        Delete all files in `working_dir` belonging to the job with the given basename. This will also include files which have the
-        same basename with additional labels, for example, if the basename is `job` and there exists files with basename 'job_1',
-        the files will be deleted.
+        Delete all files in `working_dir` belonging to the job with the given basename, i.e.
+        files named `<basename>.*` or `<basename>_*`. This includes files of the same basename
+        with additional labels, for example `job_1.gbw` for the basename `job`, but not files
+        such as `job2.xyz`. Files of another job whose basename starts with `<basename>_` and
+        that has its own input file are kept, for example `job_restart.gbw` if
+        `job_restart.inp` exists.
 
         Parameters
         ----------
         basename : str | None, default: None
             Basename of the job whose files should be deleted.
             If not given, `self.basename` is used.
+        keep : Iterable[Path], default: ()
+            Files that are not deleted, even if they belong to the job, e.g. input files.
         """
-        self._delete_files(basename)
+        self._delete_files(basename, keep=keep)
 
     def cleanup_temp_files(self, basename: str | None = None) -> None:
         """
-        Delete temporary files in `working_dir` belonging to the job with the given basename.This will also include files which have the
-        same basename with additional labels, for example, if the basename is `job` and there exists files with basename 'job_1',
-        the files will be deleted.
+        Delete temporary files in `working_dir` belonging to the job with the given basename.
+        This includes files of the same basename with additional labels, for example
+        `job_1.tmp` for the basename `job`.
 
         Parameters
         ----------
@@ -701,32 +738,36 @@ class Output:
         self._delete_files(basename, suffixes=temp_file_suffixes)
 
     def _get_version(self) -> "OrcaVersion":
-        """Gets the ORCA version from the property-JSON file."""
+        """
+        Gets the ORCA version from the property-JSON file or, if it has no version entry (e.g. for
+        SURFF calculations), from the header of the ".out" file. A version entry in the
+        property-JSON file is authoritative, so a null or invalid entry is not replaced by the
+        version of the ".out" file.
 
-        # > Path to property JSON needs to be set
-        try:
-            assert self.property_json_data
-            return OrcaVersion.from_json(self.property_json_data)
-        except AssertionError:
-            raise ValueError(
-                "Could not determine ORCA version, as JSON-property file has not been parsed."
-            )
-        except ValueError:
-            raise
+        Raises
+        ------
+        ValueError
+            If the version cannot be determined.
+        """
+        if self.property_json_data:
+            status = self.property_json_data.get("calculation_status")
+            if isinstance(status, dict) and "version" in status:
+                return OrcaVersion.from_json(self.property_json_data)
+        return OrcaVersion.from_output_file(self.get_outfile())
 
     def check_version(self) -> None:
         """
-        Check if the version from the property-JSON file fits to minimally support ORCA version of the current OPI version.
+        Check if the ORCA version of the calculation fits to the minimally supported ORCA version
+        of the current OPI version. The version is read from the property-JSON file or, if it has
+        none, from the ".out" file.
         """
         try:
             version = self._get_version()
         except ValueError:
-            warn("Could not determine ORCA version from JSON file. Subsequent error might occur.")
+            warn("Could not determine ORCA version. Subsequent error might occur.")
         else:
             if not check_minimal_version(version):
-                raise RuntimeError(
-                    f"JSON property file was created with unsupported ORCA version: {version}"
-                )
+                raise RuntimeError(f"Calculation was run with unsupported ORCA version: {version}")
 
     def _create_runner(self) -> "Runner":
         """Create a `Runner` object passing on `self.working_dir`."""
@@ -1193,10 +1234,10 @@ class Output:
             str(operator),  # Enter alpha/beta (0/1)
             "4",  # Select the resolution (grid size) settings
             str(resolution),  # Enter resolution
-            "5",  # Select the output format
+            "6",  # Select the output format
             "7",  # Request cube file format
-            "11",  # Perform the plotting
-            "12",  # Exit the program
+            "12",  # Perform the plotting
+            "13",  # Exit the program
         ]
 
         self.run_orca_plot(stdin_list, timeout=timeout, gbw_file=orbital_file)
@@ -1255,10 +1296,10 @@ class Output:
             f"{self.basename}{suffix}",  # Select density name
             "4",  # Select the resolution (grid size) settings
             str(resolution),  # Enter resolution
-            "5",  # Select the output format
+            "6",  # Select the output format
             "7",  # Request cube file format
-            "11",  # Perform the plotting
-            "12",  # Exit the program
+            "12",  # Perform the plotting
+            "13",  # Exit the program
         ]
         self.run_orca_plot(stdin_list, timeout=timeout, gbw_file=gbw_file)
 
@@ -1313,10 +1354,10 @@ class Output:
             f"{self.basename}{suffix}",  # Select density name
             "4",  # Select the resolution (grid size) settings
             str(resolution),  # Enter resolution
-            "5",  # Select the output format
+            "6",  # Select the output format
             "7",  # Request cube file format
-            "11",  # Perform the plotting
-            "12",  # Exit the program
+            "12",  # Perform the plotting
+            "13",  # Exit the program
         ]
         self.run_orca_plot(stdin_list, timeout=timeout, gbw_file=gbw_file)
 
@@ -1888,8 +1929,8 @@ class Output:
         if mult is None:
             return None, None
 
-        # > Calculate amount of alpha and beta electrons
-        nalpha = nel // 2 + (mult - 1)
+        # > Calculate amount of alpha and beta electrons, which differ by mult - 1
+        nalpha = (nel + mult - 1) // 2
         nbeta = nel - nalpha
 
         # > Return spin resolved number of electrons
@@ -2748,9 +2789,9 @@ class Output:
         else:
             return None
 
-    def get_hl_gap(self, gbw_index: int = 0) -> float | None:
+    def get_hl_gap(self, gbw_index: int = 0) -> tuple[float, float | None] | None:
         """
-        Returns the HOMO-LUMO gap in eV
+        Returns the HOMO-LUMO gap in eV within each set of orbitals.
 
         Parameters
         -------
@@ -2759,8 +2800,10 @@ class Output:
 
         Returns
         -------
-        float | None
-            Returns the HOMO-LUMO gap in eV or None if the gap could not be obtained.
+        tuple[float, float | None] | None
+            For RHF/ROHF the gap of the orbitals and None, for UHF the gaps of the alpha and the
+            beta orbitals. The beta gap is None if there are no occupied beta orbitals. None if
+            the gap could not be obtained.
 
         Raises
         ------
@@ -2771,21 +2814,26 @@ class Output:
         OpiOutputIndexError
             If `gbw_index` is out of range.
         """
-        homo_data = self.get_homo(gbw_index)
-        if homo_data is not None:
-            homo_energy = homo_data.mo.orbitalenergy
-        else:
-            homo_energy = None
-        lumo_data = self.get_lumo(gbw_index)
-        if lumo_data is not None:
-            lumo_energy = lumo_data.mo.orbitalenergy
-        else:
-            lumo_energy = None
+        mos = self.get_mos(gbw_index)
+        if mos is None:
+            return None
 
-        if homo_energy is not None and lumo_energy is not None:
-            return (lumo_energy - homo_energy) * AU_TO_EV
+        gaps = [self._find_hl_gap(mo_list) for mo_list in mos.values()]
+        if gaps[0] is None:
+            return None
+        return gaps[0], gaps[1] if len(gaps) > 1 else None
 
-        return None
+    def _find_hl_gap(self, mo_list: list[MO]) -> float | None:
+        """Gap in eV between the HOMO and the LUMO of one set of orbitals, if both exist."""
+        homo_id = self._find_homo(mo_list)
+        lumo_id = self._find_lumo(mo_list)
+        if homo_id is None or lumo_id is None:
+            return None
+        homo_energy = mo_list[homo_id].orbitalenergy
+        lumo_energy = mo_list[lumo_id].orbitalenergy
+        if homo_energy is None or lumo_energy is None:
+            return None
+        return (lumo_energy - homo_energy) * AU_TO_EV
 
     def get_mulliken(self, *, index: int = -1) -> list[MullikenPopulationAnalysis] | None:
         """
@@ -3120,6 +3168,8 @@ class Output:
           `("MP2", "Relaxed density")`. The SCF entry contains only the SCF part, e.g. without
           the perturbative correction of a double hybrid, so the relaxed MP2 entry is usually
           the one of interest.
+        - AUTOCI (e.g. `AUTOCI-CCSD(T)` with `%autoci density relaxed end`): additionally
+          `("AUTOCI", "Relaxed density")`, next to the SCF entry of the reference.
 
         Note that these are shielding constants, not shifts relative to a reference compound.
         A chemical shift is obtained as the difference to the shielding of a reference calculated
@@ -3192,18 +3242,20 @@ class Output:
         self, *, index: int = -1
     ) -> tuple[StrictFiniteFloat, StrictFiniteFloat] | tuple[None, None]:
         """
-        Get the S² expectation value and the ideal S² value by grepping them from the output file for UHF and returning
-        the ideal values for RHF and ROHF. The ideal value for ROHF requires the multiplicity which is obtained via
-        `self.get_mult()`.
-
-        For UHF, this getter reads the `.out` file following the rules of the `.out` file fallback.
+        Get the S² expectation value and the ideal S² value. For UHF, the expectation value is taken
+        from the SCF energy entry of the property JSON and the ideal value is computed from the
+        multiplicity of that entry; if the property JSON contains no S², both are grepped from the
+        output file following the rules of the `.out` file fallback. For RHF and ROHF the ideal
+        values are returned. The ideal value for ROHF requires the multiplicity which is obtained
+        via `self.get_mult()`.
 
         Parameters
         ----------
         index : int, default: -1
             Index of the geometry for which S² should be returned. The default -1 refers to the final geometry.
             For RHF/ROHF the index is not relevant since the ideal values are returned. For UHF the value
-            is grepped from the section of the output file that belongs to the requested geometry.
+            is taken from the property JSON entry of the requested geometry, or grepped from the section
+            of the output file that belongs to it if the property JSON contains no S².
 
         Returns
         ----------
@@ -3240,8 +3292,15 @@ class Output:
                 if mult:
                     ideal_s2 = (mult**2 - 1) / 4
                     expec_s2 = ideal_s2
-            # > For UHF or None we just try to get S2 from the output
+            # > For UHF or None, the S2 of the SCF energy entry in the property JSON is used
             case Hftyp.UHF | _:
+                # > Without parsed property results, only the `.out` file is left
+                try:
+                    expec_s2, ideal_s2 = self._get_s2_from_energies(index)
+                except OpiOutputNotParsedError:
+                    expec_s2, ideal_s2 = None, None
+                if expec_s2 is not None and ideal_s2 is not None:
+                    return expec_s2, ideal_s2
                 # > Grep from output file, which checks the index and raises if neither the
                 # > property JSON nor the `.out` file is available
                 expec_occurrence, ideal_occurrence = self._find_in_outfile(
@@ -3261,7 +3320,25 @@ class Output:
         else:
             return None, None
 
-    def get_zpe(self, *, index: int = -1, fallback: bool = True) -> StrictPositiveFloat | None:
+    def _get_s2_from_energies(
+        self, index: int, /
+    ) -> tuple[StrictFiniteFloat, StrictFiniteFloat] | tuple[None, None]:
+        """
+        S² expectation value of the SCF energy entry of the property JSON and the ideal value computed from its
+        multiplicity, or `(None, None)` if the property JSON contains no S².
+        """
+        energies = self.get_energies(index=index)
+        if not energies:
+            return None, None
+        scf = next(
+            (energy for energy in energies.values() if energy.method == "SCF" and energy.s2), None
+        )
+        if scf is None or scf.s2 is None or not scf.mult:
+            return None, None
+        mult = scf.mult[0][0]
+        return scf.s2[0][0], (mult**2 - 1) / 4
+
+    def get_zpe(self, *, index: int = -1, fallback: bool = True) -> StrictNonNegativeFloat | None:
         """
         Returns the zero-point energy (in a.u.) from the thermochemistry key in properties results.
 
@@ -4242,18 +4319,174 @@ class Output:
 
         return vcd_spectrum or None
 
+    def _casscf_orbital_analysis_lines(self, title: str, /) -> list[str] | None:
+        """Lines after the last `title` block of the CASSCF orbital correlation analysis."""
+        lines = self.get_outfile().read_text(errors="replace").splitlines()
+        starts = [i for i, line in enumerate(lines) if line.strip() == title]
+        if not starts:
+            return None
+        # > Skip the title and the line of "=" below it
+        return lines[starts[-1] + 2 :]
+
+    def get_casscf_orbital_entropies(self) -> dict[int, float] | None:
+        """
+        Returns the single-orbital entropies of the active orbitals of the final CASSCF
+        wavefunction, which ORCA prints to the output file after every CASSCF calculation.
+        Orbitals with a large entropy are strongly entangled with the rest of the active space and
+        are relevant for static correlation, orbitals with an entropy close to zero can be removed
+        from the active space.
+
+        Returns
+        -------
+        dict[int, float] | None
+            Single-orbital entropy per active orbital, keyed by the index of the orbital within the
+            active space (starting at 0). None if the output contains no orbital entropies.
+        """
+        lines = self._casscf_orbital_analysis_lines("CAS-SCF Single Orbital Entropy")
+        if lines is None:
+            return None
+
+        entropies: dict[int, float] = {}
+        for line in lines:
+            parts = line.split()
+            if len(parts) != 2:
+                break
+            try:
+                entropies[int(parts[0])] = float(parts[1])
+            except ValueError:
+                break
+        return entropies or None
+
+    def get_casscf_mutual_correlation(self) -> npt.NDArray[np.float64] | None:
+        """
+        Returns the mutual correlation of all pairs of active orbitals of the final CASSCF
+        wavefunction, which ORCA prints to the output file after every CASSCF calculation.
+        Pairs of orbitals with a large mutual correlation are strongly correlated with each other
+        and should both be included in the active space.
+
+        Returns
+        -------
+        npt.NDArray[np.float64] | None
+            Symmetric matrix of the mutual correlations, indexed by the active orbitals (starting at
+            0). None if the output contains no mutual correlation.
+        """
+        lines = self._casscf_orbital_analysis_lines("CAS-SCF Mutual Correlation analysis")
+        if lines is None:
+            return None
+
+        # > The matrix is printed in blocks of columns, each with a header of column indices
+        rows: dict[int, dict[int, float]] = {}
+        columns: list[int] = []
+        for line in lines:
+            parts = line.split()
+            if not parts:
+                if rows:
+                    continue
+                return None
+            if parts[0] == "contribution":
+                break
+            try:
+                if all("." not in part for part in parts):
+                    columns = [int(part) for part in parts]
+                    continue
+                row = rows.setdefault(int(parts[0]), {})
+                for column, value in zip(columns, parts[1:]):
+                    row[column] = float(value)
+            except ValueError:
+                break
+
+        if not rows:
+            return None
+        size = len(rows)
+        matrix = np.zeros((size, size), dtype=np.float64)
+        for i, row in rows.items():
+            for j, element in row.items():
+                matrix[i, j] = element
+        return matrix
+
+    def get_mcpdft_states(self) -> list[CasState] | None:
+        """
+        Returns the MC-PDFT energies of all states of a CAS-DFT calculation (e.g. ``! TRAH ctPBE``
+        with ``%casscf``), which ORCA prints only to the output file as ``MCPDFT STATES``.
+        The final energy of such a calculation (`Output.get_final_energy()`) is the CASSCF energy.
+
+        Returns
+        -------
+        list[CasState] | None
+            One entry per state with its CASSCF block, multiplicity, root and MC-PDFT energy in Eh,
+            in the order of the output. None if the output contains no MC-PDFT energies.
+        """
+        lines = self.get_outfile().read_text(errors="replace").splitlines()
+        states: list[CasState] = []
+        block: int | None = None
+        mult: int | None = None
+        for line in lines:
+            parts = line.split()
+            if line.startswith("MCPDFT STATES FOR BLOCK") and "MULT=" in parts:
+                block = int(parts[4])
+                mult = int(parts[parts.index("MULT=") + 1])
+            elif block is not None and mult is not None and parts[:1] == ["ROOT"] and "E=" in parts:
+                root = int(parts[1].rstrip(":"))
+                energy = float(parts[parts.index("E=") + 1])
+                states.append(CasState(block=block, mult=mult, root=root, energy=energy))
+        return states or None
+
+    def get_polar_surface_area(self, *, nonpolar: bool = False) -> dict[int, float] | None:
+        """
+        Returns the polar surface area (PSA) per atom from the ORCA output file. The PSA is computed
+        on the C-PCM cavity when requested via `BlockMethod(psa=MethodPsa(dopsa=True))`.
+        ORCA prints it only to the output file.
+
+        Parameters
+        ----------
+        nonpolar : bool, default: False
+            Return the non-polar surface area instead, which ORCA prints if
+            `MethodPsa(printnonpsa=True)` is set.
+
+        Returns
+        -------
+        dict[int, float] | None
+            Surface area in Angstrom^2 per atom, keyed by the atom index (starting at 0). The total
+            area is the sum of the values. None if the output contains no surface area.
+        """
+        title = (
+            "NON-POLAR SURFACE AREA CALCULATION" if nonpolar else "POLAR SURFACE AREA CALCULATION"
+        )
+        lines = self.get_outfile().read_text(errors="replace").splitlines()
+        starts = [i for i, line in enumerate(lines) if line.strip() == title]
+        if not starts:
+            return None
+
+        surface_area: dict[int, float] = {}
+        # > The block starts with a dashed line, an empty line and a header after the title
+        for line in lines[starts[-1] + 4 :]:
+            parts = line.split()
+            if len(parts) != 3:
+                break
+            try:
+                surface_area[int(parts[0])] = float(parts[2])
+            except ValueError:
+                break
+        return surface_area or None
+
     def get_free_solvation_energy_opencosmors(self) -> float | None:
         """
-        Returns the free solvation energy
+        Returns the free solvation energy of an openCOSMO-RS calculation (`! COSMORS(solvent)`), read
+        from the file `<basename>_opencosmors_out.json`.
 
         Returns
         -------
         free_solvation_energy: float | None
-            Free solvation energy, or None if it is not found.
+            Free solvation energy in kcal/mol, or None if the file contains no free solvation energy.
+
+        Raises
+        ------
+        FileNotFoundError
+            If the file `<basename>_opencosmors_out.json` does not exist.
         """
-        out_jsonfile = self.get_file("_out.json")
-        if not out_jsonfile:
-            raise FileNotFoundError("No out json file found")
+        out_jsonfile = self.get_file("_opencosmors_out.json")
+        if not out_jsonfile.is_file():
+            raise FileNotFoundError("No openCOSMO-RS out json file found")
 
         with open(out_jsonfile, "r") as f:
             out_dict = json.load(f)
@@ -4293,3 +4526,56 @@ class Output:
             return Fcidump.from_file(fci_path)
         except ValueError:
             return None
+
+    def get_surff_charges(self) -> list[float] | None:
+        """
+        Get the atomic charges of the SURFF force field.
+        SURFF prints its charges only at the highest print level, which is set with
+        `BlockSurff(printlevel="high")`. The charges are printed for every energy
+        evaluation, so in a geometry optimization the output file grows quickly. For large
+        systems, a single point calculation on the final geometry is recommended instead.
+
+        Returns
+        -------
+        list[float] | None
+            Atomic charges in the order of the atoms, taken from the last printout, or None if no
+            SURFF charges are printed in the output file.
+        """
+        return get_surff_charges(self.get_outfile())
+
+    def get_surff_topology_file(self) -> Path | None:
+        """
+        Get the path to the topology file written by SURFF.
+        The file is in the MDL mol format and contains the connectivity that SURFF determined.
+        It can be given as topology to later SURFF calculations (see `BlockSurff`).
+
+        Returns
+        -------
+        Path | None
+            Path to the topology file, or None if the file does not exist.
+        """
+        topology_file = self.get_file(".topo.mol")
+        return topology_file if topology_file.is_file() else None
+
+    def get_surff_bonds(self) -> list[Bond] | None:
+        """
+        Get the bonds of the topology that SURFF determined, read from its topology file.
+        Every bond is listed once with the 0-based indices of its two atoms and its type, so an
+        atom with several bonds appears in several entries. The indices follow the order of the
+        atoms in the structure. The bond types are the ones SURFF assigns for its force field and
+        do not have to match the chemical bond orders (e.g. bonds to metals).
+
+        Returns
+        -------
+        list[Bond] | None
+            List of bonds, or None if there is no topology file.
+
+        Raises
+        ------
+        ValueError
+            If the topology file cannot be read as a V3000 mol file.
+        """
+        topology_file = self.get_surff_topology_file()
+        if topology_file is None:
+            return None
+        return MolFile(topology_file).read_bonds()

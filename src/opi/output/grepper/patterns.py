@@ -4,6 +4,7 @@ At the end of the file the list of ErrorPatterns is found that is used to genera
 """
 
 from opi.output.grepper.error_pattern import (
+    BlockSyntaxError,
     ErrorPattern,
     ErrorTerminationError,
     InvalidLineError,
@@ -53,6 +54,7 @@ THERMO_INNER_ENERGY = "Total thermal energy              ..."
 THERMO_ENTHALPY = "Total Enthalpy                    ..."
 THERMO_ENTROPY = "Final entropy term                ..."
 THERMO_FREE_ENERGY = "Final Gibbs free energy         ..."
+SURFF_ATOM_TABLE = "Atom          Z        Q         Zeff"
 
 # > Named error pattern instances
 NO_COORDS_ERROR = ErrorPattern(
@@ -137,6 +139,7 @@ ERROR_PATTERNS: list[ErrorPattern] = [
     UnknownBlockValueError(),  # critical
     UnknownBlockKeyError(),  # critical
     UnknownBlockError(),  # critical
+    BlockSyntaxError(),  # critical
     NO_COORDS_ERROR,  # critical
     XyzSyntaxError(),  # critical
     MultiplicityError(),  # critical

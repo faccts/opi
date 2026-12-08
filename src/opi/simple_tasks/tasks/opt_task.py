@@ -128,7 +128,10 @@ class OptTask(SimpleTask[OptResults]):
 
     @property
     def lopt(self) -> bool:
-        """When ``True``, uses loose optimisation criteria (``L_OPT`` / ``L_OPT_H``)."""
+        """
+        When ``True``, uses the L-BFGS optimizer in Cartesian coordinates for large systems
+        (``L_OPT`` / ``L_OPT_H``).
+        """
         return self._task_settings.lopt
 
     @lopt.setter

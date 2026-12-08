@@ -12,7 +12,7 @@ from opi.execution.text_stream import StreamTargetSpec
 from opi.input.blocks.block_output import BlockOutput
 from opi.input.core import Input
 from opi.input.structures.structure import Structure
-from opi.input.structures.structure_file import BaseStructureFile
+from opi.input.structures.structure_file import BaseStructureFile, StructureFileType
 from opi.output.core import Output
 
 
@@ -197,6 +197,16 @@ class Calculator:
           * When '.inp' file already exists and force is `False`.
         ValueError
           * When the `moinp` path is given, and it is not a subpath of the working directory.
+          * When the path of a structure file written to the input contains whitespace or "#".
+          * When a structure file in the working directory is named `<basename>.<type>` (e.g.
+            `job.xyz` for the basename `job`), which ORCA overwrites with its own output.
+        FileNotFoundError
+          * When the structure file does not exist.
+        FileExistsError
+          * When a structure file is copied into the working directory, and a different file with
+            its name already exists there.
+        OSError
+          * When a structure file cannot be copied into the working directory.
 
         Returns
         -------
@@ -218,6 +228,19 @@ class Calculator:
         if self.json_via_input:
             self._set_json_output_block()
 
+        # > Format the coordinates and copy the structure file before the input file is opened,
+        # > so that a rejected structure file leaves no partial input file behind
+        coords = ""
+        if isinstance(self.structure, BaseStructureFile):
+            self._check_structure_file(self.structure)
+            coords = f"{self.structure.format_orca(self.working_dir)}\n"
+            if self.structure.copy_to_working_dir and not (
+                self.structure.file.is_relative_to(self.working_dir)
+            ):
+                self.structure.copy_to(self.working_dir)
+        elif self.structure:
+            coords = f"\n{self.structure.format_orca()}\n"
+
         try:
             input_param = self.input
 
@@ -232,11 +255,7 @@ class Calculator:
                 # ---------------------------------
                 # > Coords block
                 # ---------------------------------
-                if self.structure:
-                    if isinstance(self.structure, BaseStructureFile):
-                        inp.write(f"{self.structure.format_orca(self.working_dir)}\n")
-                    else:
-                        inp.write(f"\n{self.structure.format_orca()}\n")
+                inp.write(coords)
 
                 # ---------------------------------
                 # > After coords block
@@ -251,6 +270,37 @@ class Calculator:
                 # Raises an error if the input file cannot be written
                 f"Error writing input file {self.inpfile}: {err}"
             ) from err
+
+    def _check_structure_file(self, structure: BaseStructureFile, /) -> None:
+        """
+        Check that the structure file exists and is not overwritten by the output of ORCA, which
+        writes files such as `<basename>.xyz` or `<basename>.mol` into the working directory.
+
+        Raises
+        ------
+        FileNotFoundError
+            If the structure file does not exist.
+        ValueError
+            If the file is used as `<basename>.<type>` in the working directory.
+        """
+        assert self.working_dir
+        if not structure.file.is_file():
+            raise FileNotFoundError(f"Structure file {structure.file} does not exist.")
+
+        # > Path under which ORCA reads the file, if it lies in the working directory
+        if structure.file.is_relative_to(self.working_dir):
+            used = structure.file
+        elif structure.copy_to_working_dir:
+            used = self.working_dir / structure.file.name
+        else:
+            return
+        reserved = {self.working_dir / f"{self.basename}.{type_}" for type_ in StructureFileType}
+        if used in reserved:
+            raise ValueError(
+                f"The structure file {used.name} would be overwritten by the output of ORCA, which"
+                f" writes {self.basename}.<type> files. Rename the structure file or use another"
+                " basename."
+            )
 
     def _set_json_output_block(self) -> None:
         """

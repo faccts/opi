@@ -1,4 +1,4 @@
-from pydantic import StrictBool, StrictStr
+from pydantic import StrictBool, StrictInt, StrictStr
 
 from opi.output.models.base.get_item import GetItem
 from opi.output.models.base.strict_types import (
@@ -38,7 +38,7 @@ class Spectrum(GetItem):
         Number of transition states modeled in the calculation
     dohighermoments: StrictBool | None, default = None
         Are higher moments supposed to be used
-    states: list[tuple[StrictNonNegativeInt, StrictNonNegativeInt, StrictPositiveInt, StrictNonNegativeInt]]| None, default = None
+    states: list[tuple[StrictNonNegativeInt, StrictNonNegativeInt, StrictNonNegativeInt, StrictInt]]| None, default = None
         Contains the initial and final states
     multiplicities: list[tuple[StrictPositiveFloat, StrictPositiveFloat]] | None, default = None
         Contains the multiplicity of the initial and final state
@@ -62,8 +62,10 @@ class Spectrum(GetItem):
             tuple[
                 StrictNonNegativeInt,
                 StrictNonNegativeInt,
-                StrictPositiveInt,
+                # > 0 for the first root of another multiplicity block (e.g. RASCI)
                 StrictNonNegativeInt,
+                # > -1 for spin-orbit coupled states
+                StrictInt,
             ]
         ]
         | None
