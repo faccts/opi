@@ -107,3 +107,58 @@ def test_delete_files_empty_suffixes_deletes_all(tmp_path: Path):
 
     remaining = {p.name for p in tmp_path.iterdir()}
     assert remaining == {"unrelated.txt"}
+
+
+@pytest.mark.unit
+@pytest.mark.output
+def test_cleanup_files_spares_other_files_with_the_basename_as_prefix(tmp_path: Path):
+    """Only `<basename>.*` and `<basename>_*` belong to the job, not e.g. `job2.xyz`."""
+    _create_file(tmp_path, "job.out", "job_trj.xyz", "job2.xyz", "jobs.csv")
+    output = _make_output("job", tmp_path)
+
+    output.cleanup_files()
+
+    remaining = {p.name for p in tmp_path.iterdir()}
+    assert remaining == {"job2.xyz", "jobs.csv"}
+
+
+@pytest.mark.unit
+@pytest.mark.output
+def test_cleanup_files_keeps_given_files(tmp_path: Path):
+    """Files passed as `keep` survive, even if they belong to the job."""
+    _create_file(tmp_path, "job.out", "job_start.xyz")
+    output = _make_output("job", tmp_path)
+
+    output.cleanup_files(keep=[tmp_path / "job_start.xyz"])
+
+    remaining = {p.name for p in tmp_path.iterdir()}
+    assert remaining == {"job_start.xyz"}
+
+
+@pytest.mark.unit
+@pytest.mark.output
+def test_cleanup_files_spares_jobs_with_the_basename_and_underscore_as_prefix(tmp_path: Path):
+    """Files of another job named `<basename>_*` survive if that job has its own input file,
+    while stale files of the job itself are still deleted."""
+    _create_file(
+        tmp_path,
+        "job.inp",
+        "job.out",
+        "job_trj.xyz",
+        "job_restart.inp",
+        "job_restart.out",
+        "job_restart.gbw",
+        "job_restart_trj.xyz",
+        "job_other.gbw",
+    )
+    output = _make_output("job", tmp_path)
+
+    output.cleanup_files()
+
+    remaining = {p.name for p in tmp_path.iterdir()}
+    assert remaining == {
+        "job_restart.inp",
+        "job_restart.out",
+        "job_restart.gbw",
+        "job_restart_trj.xyz",
+    }

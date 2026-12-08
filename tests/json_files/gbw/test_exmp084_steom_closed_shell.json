@@ -1,0 +1,3776 @@
+{
+  "ORCA Header": {
+    "Version": "7.0.0+f"
+  },
+  "Citations": [
+    {
+      "RN237": {
+        "author": [
+          "Neese,F."
+        ],
+        "title": "Software update: The ORCA program system—Version 5.0",
+        "journal": "WIRES Comput. Molec. Sci.",
+        "year": "2022",
+        "volume": "12",
+        "number": "1",
+        "pages": "e1606",
+        "doi": "10.1002/wcms.1606",
+        "type": "journal article"
+      }
+    },
+    {
+      "RN238": {
+        "author": [
+          "Neese,F."
+        ],
+        "title": "The SHARK Integral Generation and Digestion System",
+        "journal": "J. Comp. Chem.",
+        "year": "2022",
+        "volume": "44",
+        "number": "3",
+        "pages": "381",
+        "doi": "10.1002/jcc.26942",
+        "type": "journal article"
+      }
+    }
+  ],
+  "Molecule": {
+    "Atoms": [
+      {
+        "Basis": [
+          {
+            "Coefficients": [
+              0.005517365040233808,
+              0.04108882854791467,
+              0.18225382129882886,
+              0.4682845943589602,
+              0.4457581733531021
+            ],
+            "Exponents": [
+              1238.4016938,
+              186.29004992,
+              42.251176346,
+              11.676557932,
+              3.5930506482
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              0.4024514736
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              0.1309018267
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              0.056888331974548685,
+              0.3129405933626064,
+              0.7606501650990075
+            ],
+            "Exponents": [
+              9.4680970621,
+              2.0103545142,
+              0.5477100471
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              0.1526861379
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              0.8
+            ],
+            "Shell": "d"
+          }
+        ],
+        "BasisAuxC": [
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              545.1528276452555
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              302.8626820251419
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              168.25704556952329
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              93.47613642751293
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              51.93118690417385
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              28.850659391207692
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              16.028144106226495
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              8.904524503459164
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              4.946958057477313
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              2.7483100319318403
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              1.5268389066288002
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              0.848243837016
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              0.47124657612000004
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              0.2618036534
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              0.9999999999999998
+            ],
+            "Exponents": [
+              101.25415334693074
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              56.25230741496152
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              31.251281897200844
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              0.9999999999999997
+            ],
+            "Exponents": [
+              17.36182327622269
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              0.9999999999999997
+            ],
+            "Exponents": [
+              9.645457375679271
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              5.358587430932928
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              2.9769930171849603
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              0.9999999999999999
+            ],
+            "Exponents": [
+              1.6538850095472002
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              0.9999999999999998
+            ],
+            "Exponents": [
+              0.9188250053040001
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              0.51045833628
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              0.2835879646
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              60.57342792574919
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              33.651904403193996
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              18.695502446218885
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              10.38639024789938
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              5.770216804388544
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              3.20567600243808
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              1.7809311124656
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              0.989406173592
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              0.54967009644
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              0.3053722758
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              2.09590950338
+            ],
+            "Shell": "f"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              0.9526861379
+            ],
+            "Shell": "f"
+          }
+        ],
+        "BasisAuxJ": [
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              545.1528276452555
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              302.8626820251419
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              168.25704556952329
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              93.47613642751293
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              51.93118690417385
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              28.850659391207692
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              16.028144106226495
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              8.904524503459164
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              4.946958057477313
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              2.7483100319318403
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              1.5268389066288002
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              0.848243837016
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              0.47124657612000004
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              0.2618036534
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              0.9999999999999998
+            ],
+            "Exponents": [
+              101.25415334693074
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              56.25230741496152
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              31.251281897200844
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              0.9999999999999997
+            ],
+            "Exponents": [
+              17.36182327622269
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              0.9999999999999997
+            ],
+            "Exponents": [
+              9.645457375679271
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              5.358587430932928
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              2.9769930171849603
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              0.9999999999999999
+            ],
+            "Exponents": [
+              1.6538850095472002
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              0.9999999999999998
+            ],
+            "Exponents": [
+              0.9188250053040001
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              0.51045833628
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              0.2835879646
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              60.57342792574919
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              33.651904403193996
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              18.695502446218885
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              10.38639024789938
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              5.770216804388544
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              3.20567600243808
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              1.7809311124656
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              0.989406173592
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              0.54967009644
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              0.3053722758
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              2.09590950338
+            ],
+            "Shell": "f"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              0.9526861379
+            ],
+            "Shell": "f"
+          }
+        ],
+        "BasisAuxJK": [
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              545.1528276452555
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              302.8626820251419
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              168.25704556952329
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              93.47613642751293
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              51.93118690417385
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              28.850659391207692
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              16.028144106226495
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              8.904524503459164
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              4.946958057477313
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              2.7483100319318403
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              1.5268389066288002
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              0.848243837016
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              0.47124657612000004
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              0.2618036534
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              0.9999999999999998
+            ],
+            "Exponents": [
+              101.25415334693074
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              56.25230741496152
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              31.251281897200844
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              0.9999999999999997
+            ],
+            "Exponents": [
+              17.36182327622269
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              0.9999999999999997
+            ],
+            "Exponents": [
+              9.645457375679271
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              5.358587430932928
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              2.9769930171849603
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              0.9999999999999999
+            ],
+            "Exponents": [
+              1.6538850095472002
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              0.9999999999999998
+            ],
+            "Exponents": [
+              0.9188250053040001
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              0.51045833628
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              0.2835879646
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              60.57342792574919
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              33.651904403193996
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              18.695502446218885
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              10.38639024789938
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              5.770216804388544
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              3.20567600243808
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              1.7809311124656
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              0.989406173592
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              0.54967009644
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              0.3053722758
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              2.09590950338
+            ],
+            "Shell": "f"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              0.9526861379
+            ],
+            "Shell": "f"
+          }
+        ],
+        "Coords": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "ElementLabel": "C",
+        "ElementNumber": 6,
+        "Idx": 0,
+        "LoewdinCharge": 0.03365184128311505,
+        "MullikenCharge": 0.16842568212905817,
+        "NuclearCharge": 6.0
+      },
+      {
+        "Basis": [
+          {
+            "Coefficients": [
+              -0.005389350399539763,
+              -0.04023472135796575,
+              -0.1800818421023998,
+              -0.46828857657803885,
+              -0.4469261715735337
+            ],
+            "Exponents": [
+              2266.1767785,
+              340.87010191,
+              77.363135167,
+              21.47964494,
+              6.6589433124
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              0.8097597567
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              0.2553077223
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              0.0626302487728056,
+              0.3333113848932421,
+              0.7414863830180661
+            ],
+            "Exponents": [
+              17.721504317,
+              3.863550544,
+              1.0480920883
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              0.2764154441
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              1.2
+            ],
+            "Shell": "d"
+          }
+        ],
+        "BasisAuxC": [
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              1063.2527462774867
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              590.6959701541592
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              328.1644278634218
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              182.31357103523433
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              101.28531724179685
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              56.269620689887134
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              31.26090038327063
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              17.367166879594794
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              9.64842604421933
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              5.36023669123296
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              2.9779092729072
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              1.6543940405039999
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              0.9191078002799999
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              0.5106154446
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000004
+            ],
+            "Exponents": [
+              189.850013926794
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              105.47222995933
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              58.595683310738885
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              32.553157394854935
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              18.085087441586076
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              10.047270800881153
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              5.58181711160064
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              3.1010095064448
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              1.7227830591359998
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              0.9571016995199999
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              0.5317231664
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              109.65914267686318
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              60.92174593159066
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              33.845414406439254
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              0.9999999999999998
+            ],
+            "Exponents": [
+              18.80300800357736
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              10.446115557542978
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              5.803397531968321
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              0.9999999999999999
+            ],
+            "Exponents": [
+              3.2241097399824006
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              1.7911720777680002
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              0.9950955987600001
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              0.5528308882
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              3.24811397702
+            ],
+            "Shell": "f"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              1.4764154441
+            ],
+            "Shell": "f"
+          }
+        ],
+        "BasisAuxJ": [
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              1063.2527462774867
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              590.6959701541592
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              328.1644278634218
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              182.31357103523433
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              101.28531724179685
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              56.269620689887134
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              31.26090038327063
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              17.367166879594794
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              9.64842604421933
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              5.36023669123296
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              2.9779092729072
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              1.6543940405039999
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              0.9191078002799999
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              0.5106154446
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000004
+            ],
+            "Exponents": [
+              189.850013926794
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              105.47222995933
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              58.595683310738885
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              32.553157394854935
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              18.085087441586076
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              10.047270800881153
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              5.58181711160064
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              3.1010095064448
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              1.7227830591359998
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              0.9571016995199999
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              0.5317231664
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              109.65914267686318
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              60.92174593159066
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              33.845414406439254
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              0.9999999999999998
+            ],
+            "Exponents": [
+              18.80300800357736
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              10.446115557542978
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              5.803397531968321
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              0.9999999999999999
+            ],
+            "Exponents": [
+              3.2241097399824006
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              1.7911720777680002
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              0.9950955987600001
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              0.5528308882
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              3.24811397702
+            ],
+            "Shell": "f"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              1.4764154441
+            ],
+            "Shell": "f"
+          }
+        ],
+        "BasisAuxJK": [
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              1063.2527462774867
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              590.6959701541592
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              328.1644278634218
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              182.31357103523433
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              101.28531724179685
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              56.269620689887134
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              31.26090038327063
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              17.367166879594794
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              9.64842604421933
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              5.36023669123296
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              2.9779092729072
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              1.6543940405039999
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              0.9191078002799999
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              0.5106154446
+            ],
+            "Shell": "s"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000004
+            ],
+            "Exponents": [
+              189.850013926794
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              105.47222995933
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              58.595683310738885
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              32.553157394854935
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              18.085087441586076
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              10.047270800881153
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              5.58181711160064
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              3.1010095064448
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              1.7227830591359998
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              0.9571016995199999
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              0.5317231664
+            ],
+            "Shell": "p"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              109.65914267686318
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              60.92174593159066
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              33.845414406439254
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              0.9999999999999998
+            ],
+            "Exponents": [
+              18.80300800357736
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              10.446115557542978
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              5.803397531968321
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              0.9999999999999999
+            ],
+            "Exponents": [
+              3.2241097399824006
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              1.7911720777680002
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              0.9950955987600001
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0000000000000002
+            ],
+            "Exponents": [
+              0.5528308882
+            ],
+            "Shell": "d"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              3.24811397702
+            ],
+            "Shell": "f"
+          },
+          {
+            "Coefficients": [
+              1.0
+            ],
+            "Exponents": [
+              1.4764154441
+            ],
+            "Shell": "f"
+          }
+        ],
+        "Coords": [
+          0.0,
+          0.0,
+          1.1279999999999994
+        ],
+        "ElementLabel": "O",
+        "ElementNumber": 8,
+        "Idx": 1,
+        "LoewdinCharge": -0.033651841283120376,
+        "MullikenCharge": -0.1684256821290706,
+        "NuclearCharge": 8.0
+      }
+    ],
+    "BaseName": "closed_shell",
+    "MolecularOrbitals": {
+      "EnergyUnit": "Eh",
+      "MOs": [
+        {
+          "MOCoefficients": [
+            0.00029833165442561487,
+            0.0002119624036249129,
+            0.007330796155579204,
+            -0.0015317545273113892,
+            4.613687594891813e-16,
+            1.5294042903649692e-16,
+            0.005204057742485424,
+            -2.0566578199379797e-17,
+            4.869035786111019e-16,
+            -0.001672270409742996,
+            -8.30091247646675e-16,
+            -5.465943974520697e-17,
+            -3.866511255928565e-17,
+            9.76622859611725e-17,
+            -0.9902754901176398,
+            0.03476494792962967,
+            -0.019796536869593193,
+            -0.002961648093869112,
+            -3.804284765457123e-17,
+            6.380545007460776e-16,
+            0.003748955874991094,
+            -5.463595372600395e-16,
+            -6.23178096156816e-16,
+            0.0008756908203195075,
+            -6.929623511770368e-17,
+            -2.644011882469491e-16,
+            7.556327801979681e-17,
+            -1.5913932940375744e-16
+          ],
+          "Occupancy": 2.0,
+          "OrbitalEnergy": -20.666972585893937,
+          "OrbitalSymLabel": "A",
+          "OrbitalSymmetry": 0
+        },
+        {
+          "MOCoefficients": [
+            0.991702208054891,
+            0.031465944846273707,
+            -0.005794460639638197,
+            0.004489935022029535,
+            1.081823290798015e-15,
+            7.922569066017989e-16,
+            0.0022836388626496194,
+            -6.776681807113304e-16,
+            8.10700297859158e-17,
+            0.0022268229490397555,
+            6.977466691768302e-16,
+            2.2239609990313876e-16,
+            6.175356346388786e-17,
+            -1.5425256200208044e-16,
+            0.000780009503496143,
+            3.190634148228456e-05,
+            -0.006294609725018162,
+            -0.00012010080958279957,
+            -1.7621557910131313e-16,
+            -4.300590144319832e-16,
+            0.004919003679624877,
+            -1.518757141256123e-16,
+            2.336578535994886e-16,
+            0.0005294627809954239,
+            5.512206320107639e-16,
+            1.1972471061664618e-16,
+            -1.1489310416250882e-16,
+            -1.2544387492180152e-16
+          ],
+          "Occupancy": 2.0,
+          "OrbitalEnergy": -11.368871063966806,
+          "OrbitalSymLabel": "A",
+          "OrbitalSymmetry": 0
+        },
+        {
+          "MOCoefficients": [
+            -0.14513239673098693,
+            0.27312542778976295,
+            0.014691232217533674,
+            0.21794258054558716,
+            1.4154328794444728e-14,
+            7.257752977850923e-15,
+            0.0035362940871090484,
+            3.515161053072495e-15,
+            1.780455921037537e-15,
+            0.03835217528273805,
+            4.442802520654068e-15,
+            2.6815538857590345e-15,
+            -4.847690500432346e-16,
+            -1.1856264932091666e-15,
+            0.26548737008928536,
+            0.5225186300408602,
+            0.2616437183352733,
+            -0.16823029734899578,
+            -9.877509352368553e-15,
+            -4.5966441072300085e-15,
+            -0.025614547063339786,
+            -2.4140266296266374e-15,
+            -3.9517262271209856e-16,
+            0.019460810725065038,
+            -3.073602396955052e-16,
+            -5.5157044290904245e-16,
+            3.2241268366310284e-16,
+            6.804680353317434e-16
+          ],
+          "Occupancy": 2.0,
+          "OrbitalEnergy": -1.5093360907445026,
+          "OrbitalSymLabel": "A",
+          "OrbitalSymmetry": 0
+        },
+        {
+          "MOCoefficients": [
+            -0.1621845180836455,
+            0.36408181029479963,
+            0.07228766162078605,
+            0.13817414535232067,
+            6.34453246797703e-15,
+            -6.265279778523227e-15,
+            -0.03075088861288078,
+            3.1780720584881824e-15,
+            -3.4382407262909795e-15,
+            0.018940179143495165,
+            2.50751052167023e-15,
+            9.880776130653126e-16,
+            -3.4836200831628066e-16,
+            -7.074774864312052e-16,
+            -0.14562003092200462,
+            -0.31333150029820195,
+            -0.3478162187204241,
+            -0.5043394729631339,
+            -2.0303514477242872e-14,
+            -3.4461831026815817e-15,
+            -0.24908595281625692,
+            -7.79107100662821e-15,
+            3.7656964356143344e-16,
+            0.023640597416750602,
+            -1.1188305068553377e-15,
+            -3.1899581463350895e-16,
+            -5.263556487841798e-16,
+            -9.013168383550379e-16
+          ],
+          "Occupancy": 2.0,
+          "OrbitalEnergy": -0.797884449288567,
+          "OrbitalSymLabel": "A",
+          "OrbitalSymmetry": 0
+        },
+        {
+          "MOCoefficients": [
+            2.2685995001141532e-15,
+            -1.8221297276464196e-15,
+            -2.4158742819399914e-14,
+            -1.3340517456297527e-14,
+            -0.2585008565537158,
+            0.14375114289564575,
+            -1.4390600271844404e-14,
+            -0.10663243276331875,
+            0.05929780768941294,
+            2.475252221194073e-15,
+            -0.04613719649843252,
+            0.02565668375366579,
+            -7.50371871595541e-15,
+            -2.8732276399324126e-16,
+            4.565141529579375e-15,
+            1.2299171886373251e-14,
+            2.1858875074400594e-14,
+            -3.1064091807355722e-15,
+            -0.48085701774478695,
+            0.2674023861728933,
+            -3.337542528799358e-16,
+            -0.3231953359620112,
+            0.17972744671901875,
+            -6.033494164643299e-16,
+            0.02821672057923464,
+            -0.01569118913611456,
+            -2.3683275396522745e-15,
+            -2.4610919082513616e-15
+          ],
+          "Occupancy": 2.0,
+          "OrbitalEnergy": -0.64309056835311,
+          "OrbitalSymLabel": "A",
+          "OrbitalSymmetry": 0
+        },
+        {
+          "MOCoefficients": [
+            -2.6153056386202688e-15,
+            1.8540516351322846e-14,
+            -7.50799852472622e-15,
+            -2.1833019972573353e-14,
+            -0.14375114289563157,
+            -0.2585008565537151,
+            -4.077765658039586e-15,
+            -0.059297807689403625,
+            -0.10663243276331986,
+            3.3179525993817836e-15,
+            -0.025656683753665206,
+            -0.04613719649843225,
+            6.893018729037118e-16,
+            -7.532520883019723e-15,
+            5.561007301400396e-15,
+            1.986099282802342e-14,
+            -1.9400342141910753e-15,
+            1.7210167627934246e-15,
+            -0.2674023861729025,
+            -0.48085701774478423,
+            1.506805413081858e-14,
+            -0.17972744671902322,
+            -0.3231953359620116,
+            3.950430895652939e-16,
+            0.015691189136113948,
+            0.02821672057923478,
+            1.1153687285118368e-15,
+            -1.437417850968859e-15
+          ],
+          "Occupancy": 2.0,
+          "OrbitalEnergy": -0.6430905683531023,
+          "OrbitalSymLabel": "A",
+          "OrbitalSymmetry": 0
+        },
+        {
+          "MOCoefficients": [
+            0.1854769464554158,
+            -0.41071789484208604,
+            -0.4753396953355587,
+            0.4549346985898779,
+            7.69211880423102e-14,
+            3.7965654301747754e-14,
+            0.16363589020692165,
+            5.400250588498595e-14,
+            2.2856740157908143e-14,
+            0.031300588553512886,
+            5.133589125942386e-15,
+            3.0945955242327557e-15,
+            2.68594620204194e-16,
+            6.645744764369831e-16,
+            0.022266608205337022,
+            0.05102404611557022,
+            0.0037409411127311263,
+            -0.233977730218977,
+            -5.170463135776199e-14,
+            -3.262658726627739e-14,
+            -0.12396987933495016,
+            -5.2110767044895506e-14,
+            -3.141543332670133e-14,
+            0.007858926380580562,
+            -4.440368045971396e-16,
+            -9.373697124670432e-17,
+            1.5583851590650218e-16,
+            6.879693270927539e-16
+          ],
+          "Occupancy": 2.0,
+          "OrbitalEnergy": -0.5509441890471585,
+          "OrbitalSymLabel": "A",
+          "OrbitalSymmetry": 0
+        },
+        {
+          "MOCoefficients": [
+            -6.4805292778833116e-15,
+            5.1872882105041194e-15,
+            7.322793819604059e-14,
+            -2.708984565308871e-14,
+            0.3983629223917338,
+            -0.20137288959447494,
+            -4.700883011218332e-15,
+            0.6850443704704948,
+            -0.3462906727208333,
+            -3.791790620440068e-15,
+            -0.011284183691614264,
+            0.005704167102330904,
+            5.791452799342198e-15,
+            3.500425158001101e-16,
+            -2.86537364079108e-15,
+            -3.2493495804214745e-15,
+            -2.1428280850822168e-14,
+            2.4954831430672592e-14,
+            -0.3108661579840176,
+            0.15714318023005638,
+            2.5764110707137238e-14,
+            -0.44511472181501344,
+            0.2250059749405836,
+            -9.975422019354736e-16,
+            -0.008714690079160193,
+            0.004405285292678471,
+            -1.8779801393587858e-16,
+            7.036682874075898e-17
+          ],
+          "Occupancy": 0.0,
+          "OrbitalEnergy": 0.14753196684459383,
+          "OrbitalSymLabel": "A",
+          "OrbitalSymmetry": 0
+        },
+        {
+          "MOCoefficients": [
+            1.1582116096646695e-14,
+            -1.090890419637704e-14,
+            -1.0069287425232262e-13,
+            3.372660709498244e-14,
+            -0.20137288959447713,
+            -0.3983629223917365,
+            9.051489936570228e-15,
+            -0.3462906727208389,
+            -0.6850443704704945,
+            5.175836874189802e-15,
+            0.00570416710233022,
+            0.011284183691613891,
+            3.9797760167928795e-16,
+            -5.552334758885664e-15,
+            6.317466867664994e-15,
+            8.893203081611852e-15,
+            3.4625682424699166e-14,
+            -2.438177431448082e-14,
+            0.15714318023004764,
+            0.3108661579840186,
+            -2.748546840294777e-14,
+            0.22500597494057548,
+            0.44511472181501527,
+            8.461853655810162e-16,
+            0.004405285292678874,
+            0.008714690079160163,
+            -2.1841045366648192e-16,
+            -5.951806687546074e-16
+          ],
+          "Occupancy": 0.0,
+          "OrbitalEnergy": 0.14753196684459496,
+          "OrbitalSymLabel": "A",
+          "OrbitalSymmetry": 0
+        },
+        {
+          "MOCoefficients": [
+            -0.04389908013736529,
+            0.27597709739421544,
+            -2.0339327371531755,
+            -0.1365450586403529,
+            1.9751428809853194e-14,
+            1.0154575790214238e-14,
+            -1.7348635899132687,
+            6.841127230235817e-15,
+            1.7386375169179117e-18,
+            -0.004848096652317624,
+            -1.018802830743935e-15,
+            -6.135959625794064e-16,
+            -3.3257765093577506e-16,
+            2.1345693301265768e-17,
+            0.09502277131678268,
+            0.09856577489354387,
+            2.0383386534911816,
+            -0.03765940978093727,
+            4.416531533847214e-15,
+            6.152157949797595e-16,
+            -0.5626332851879163,
+            4.591516688824105e-16,
+            -1.4761770575588697e-15,
+            0.03152386947341745,
+            -1.0722753104245707e-15,
+            -7.187035910049465e-16,
+            -5.1124494902962e-17,
+            -2.7414233517559645e-18
+          ],
+          "Occupancy": 0.0,
+          "OrbitalEnergy": 0.3541568122877557,
+          "OrbitalSymLabel": "A",
+          "OrbitalSymmetry": 0
+        },
+        {
+          "MOCoefficients": [
+            0.2686447338752612,
+            -1.4936640033532584,
+            1.103846220754082,
+            0.38195822015187836,
+            -5.862931316769227e-14,
+            -3.892674620175813e-14,
+            -0.8124375487753482,
+            3.062699160045664e-14,
+            2.300598601367952e-14,
+            0.02574960487642259,
+            2.114477759618192e-15,
+            4.090043550328025e-16,
+            2.829544037829619e-16,
+            4.133947073495153e-17,
+            0.02552156076436263,
+            0.052898160968699315,
+            0.3255894600339163,
+            -0.10388108261930708,
+            5.129856700723004e-15,
+            2.8737723203050546e-15,
+            -0.17323248093727564,
+            5.54675884162837e-15,
+            9.464381049687282e-16,
+            -0.004570574857070022,
+            2.8206389723766646e-15,
+            2.030657486619665e-15,
+            -1.345771512831033e-16,
+            3.849020042270659e-17
+          ],
+          "Occupancy": 0.0,
+          "OrbitalEnergy": 0.5621109392455595,
+          "OrbitalSymLabel": "A",
+          "OrbitalSymmetry": 0
+        },
+        {
+          "MOCoefficients": [
+            4.594711442619702e-15,
+            -3.926706547954098e-14,
+            7.773199525064468e-14,
+            2.7661815200151847e-14,
+            1.0270410431299088,
+            0.1332255140779623,
+            -4.078603466350324e-14,
+            -1.0158863982320572,
+            -0.1317785579793582,
+            -5.048925869897262e-15,
+            0.03182112232416754,
+            0.0041277662743208704,
+            5.302955670532413e-15,
+            3.9092277642369856e-15,
+            -4.110464184483979e-15,
+            -1.0110667329775909e-14,
+            -4.109817079132524e-15,
+            1.140461776369994e-14,
+            -0.004061925149188453,
+            -0.0005269040315041834,
+            2.1922455170063416e-14,
+            0.019439512399072444,
+            0.002521650960412784,
+            1.7575103462811596e-15,
+            -0.0495787607457958,
+            -0.006431248227020579,
+            8.878871225263416e-17,
+            1.5818248389591993e-16
+          ],
+          "Occupancy": 0.0,
+          "OrbitalEnergy": 0.6701033008729956,
+          "OrbitalSymLabel": "A",
+          "OrbitalSymmetry": 0
+        },
+        {
+          "MOCoefficients": [
+            2.845318151509208e-15,
+            -2.6204612145100144e-14,
+            4.1574291999660433e-14,
+            1.1986334582409074e-14,
+            -0.13322551407796165,
+            1.0270410431299077,
+            -1.8799037631344434e-14,
+            0.13177855797936053,
+            -1.0158863982320623,
+            -1.8975007959990557e-15,
+            -0.004127766274320691,
+            0.03182112232416823,
+            -4.211027806461626e-15,
+            4.7813537243743524e-15,
+            -2.226384152840352e-15,
+            -6.023708186728503e-15,
+            -9.568427238941145e-16,
+            2.2341525620068698e-15,
+            0.000526904031507395,
+            -0.0040619251491846795,
+            4.80046699085686e-15,
+            -0.002521650960413715,
+            0.019439512399071473,
+            3.868965642225504e-16,
+            0.00643124822702086,
+            -0.049578760745795765,
+            -2.460561986208308e-16,
+            5.41026195952728e-17
+          ],
+          "Occupancy": 0.0,
+          "OrbitalEnergy": 0.6701033008729994,
+          "OrbitalSymLabel": "A",
+          "OrbitalSymmetry": 0
+        },
+        {
+          "MOCoefficients": [
+            0.14569465154915334,
+            -1.2208264016369026,
+            -0.09901212492924807,
+            -0.9611066169130948,
+            2.5213113821386784e-14,
+            1.1148582515061969e-14,
+            0.18535046332508112,
+            -1.9514569429438993e-14,
+            -9.107466093347398e-15,
+            0.03157837889978472,
+            -3.994949056209538e-15,
+            -1.9479508580736418e-15,
+            1.9675123488902067e-16,
+            -1.3297114593685053e-16,
+            0.14353779813506015,
+            0.4514527409862067,
+            0.4482681989736479,
+            0.11383826460566726,
+            -8.461798149576365e-15,
+            -2.432775411364419e-15,
+            -1.4302542289430538,
+            1.2402786889126999e-14,
+            2.458412885718334e-15,
+            -0.09225913172255178,
+            -1.8736160314096773e-15,
+            -4.718899805048665e-16,
+            5.694020920865097e-16,
+            -5.824658703062407e-17
+          ],
+          "Occupancy": 0.0,
+          "OrbitalEnergy": 0.9905104594916583,
+          "OrbitalSymLabel": "A",
+          "OrbitalSymmetry": 0
+        },
+        {
+          "MOCoefficients": [
+            0.08058283424336922,
+            -0.036284033157114086,
+            0.25913618113000664,
+            -0.5141007519484482,
+            1.662071790360149e-14,
+            7.796913518049484e-15,
+            0.337157723180737,
+            -2.808723640743036e-14,
+            -8.33644491598594e-15,
+            0.3101814340625956,
+            -7.81759705601385e-15,
+            -3.831020816836986e-15,
+            6.395775193748294e-16,
+            1.844657537375482e-16,
+            -0.024745632800432953,
+            -0.19815749712499692,
+            0.02275077226318471,
+            -0.8345456459109476,
+            -2.611067917018202e-14,
+            -3.9609071878669055e-15,
+            0.7400321749637717,
+            5.424295864390455e-14,
+            1.1762659116949676e-14,
+            -0.09756110926325062,
+            -4.514377006730754e-16,
+            -6.432237281781538e-16,
+            -2.761594797241168e-16,
+            -2.8488984427599864e-17
+          ],
+          "Occupancy": 0.0,
+          "OrbitalEnergy": 1.1334799113106482,
+          "OrbitalSymLabel": "A",
+          "OrbitalSymmetry": 0
+        },
+        {
+          "MOCoefficients": [
+            3.695886173782659e-15,
+            -2.796057408774278e-15,
+            2.274492007538114e-14,
+            -1.9638350838803575e-14,
+            -0.06573064381358373,
+            0.007611010874033379,
+            2.86118023514371e-14,
+            0.5205620158151824,
+            -0.060276348033582554,
+            1.5119074293623946e-14,
+            0.10396072686760935,
+            -0.012037706870878167,
+            -1.3934279615787416e-15,
+            -1.397795173730201e-15,
+            4.166374861799916e-15,
+            1.8056318296619546e-14,
+            -3.9161683315146076e-14,
+            -3.3365671825380196e-14,
+            0.9482831137315422,
+            -0.10980256196400623,
+            2.3946964332831393e-14,
+            -1.2859851899284103,
+            0.1489053917097183,
+            -5.294015902452878e-15,
+            -0.031278781445456406,
+            0.0036217984777864474,
+            -5.203875096145339e-16,
+            1.4975151178017408e-16
+          ],
+          "Occupancy": 0.0,
+          "OrbitalEnergy": 1.2382942262890004,
+          "OrbitalSymLabel": "A",
+          "OrbitalSymmetry": 0
+        },
+        {
+          "MOCoefficients": [
+            8.590685928048747e-16,
+            -8.655363844705365e-16,
+            7.646813073531867e-16,
+            -6.728635613917904e-15,
+            -0.00761101087403634,
+            -0.06573064381358788,
+            8.762302906742202e-15,
+            0.06027634803358592,
+            0.5205620158151878,
+            3.893069981626171e-15,
+            0.012037706870878006,
+            0.10396072686760872,
+            -3.691289358583428e-16,
+            -1.2875070245294329e-15,
+            9.189326534332915e-16,
+            1.332044349146703e-15,
+            -2.6589306960987096e-15,
+            -1.0676963660688926e-14,
+            0.10980256196400554,
+            0.9482831137315432,
+            4.0201309618148454e-15,
+            -0.1489053917097217,
+            -1.2859851899284103,
+            -1.4969173183504159e-15,
+            -0.0036217984777861755,
+            -0.03127878144545781,
+            1.2753994185301342e-16,
+            -2.7363013412277464e-16
+          ],
+          "Occupancy": 0.0,
+          "OrbitalEnergy": 1.2382942262890047,
+          "OrbitalSymLabel": "A",
+          "OrbitalSymmetry": 0
+        },
+        {
+          "MOCoefficients": [
+            0.030148224343374764,
+            -0.8742392181212327,
+            -2.0404267937148366,
+            -0.3191717053075407,
+            -8.757327193833672e-17,
+            -3.0592314924508582e-15,
+            -1.5866403253213965,
+            7.608928281801344e-15,
+            2.1258210896472736e-15,
+            -0.25129317813993846,
+            5.897905266518521e-15,
+            5.4792643922020624e-15,
+            -6.412419063514794e-15,
+            3.333260544692791e-16,
+            -0.288042074667159,
+            -1.9691845519224955,
+            4.596208194332802,
+            0.06891845915644991,
+            5.008875721945262e-15,
+            -5.0885219458904675e-15,
+            -1.47215050406808,
+            -2.069867007634488e-14,
+            -2.20327864502346e-15,
+            -0.03997853121108133,
+            2.4248926410826135e-15,
+            -9.514435077316803e-16,
+            -4.625905315274505e-15,
+            3.687357586214078e-16
+          ],
+          "Occupancy": 0.0,
+          "OrbitalEnergy": 1.4984010377735342,
+          "OrbitalSymLabel": "A",
+          "OrbitalSymmetry": 0
+        },
+        {
+          "MOCoefficients": [
+            2.2937886468452264e-16,
+            -3.1272351673715908e-15,
+            -6.798338755340155e-15,
+            -5.607523205500868e-16,
+            2.6325194546631045e-15,
+            5.253701779414129e-15,
+            -5.2188187417158925e-15,
+            -1.0731780448026575e-15,
+            7.646974990802195e-15,
+            -4.660432497300551e-16,
+            -1.0259747796492144e-15,
+            3.969462867826799e-14,
+            0.29884884361722375,
+            -0.9173687281120525,
+            -1.2065367288612326e-15,
+            -7.162317904933642e-15,
+            1.492246377873352e-14,
+            6.088809899229037e-16,
+            2.2076749586470361e-16,
+            -8.280996983190609e-15,
+            -4.310321654658043e-15,
+            2.3049864089966224e-15,
+            -7.412664825123426e-15,
+            -1.6270866981989238e-16,
+            1.003431526037546e-16,
+            -1.2294489259717037e-14,
+            0.05586678624111338,
+            -0.171492859123666
+          ],
+          "Occupancy": 0.0,
+          "OrbitalEnergy": 1.8829577557468555,
+          "OrbitalSymLabel": "A",
+          "OrbitalSymmetry": 0
+        },
+        {
+          "MOCoefficients": [
+            2.5176136661529644e-17,
+            5.778118967690562e-15,
+            1.8991308889419186e-14,
+            1.885453348309662e-15,
+            7.073558121157219e-15,
+            -1.7563746762279503e-15,
+            1.4528772011541675e-14,
+            5.453125495503723e-15,
+            -1.5355004872157023e-15,
+            2.676779248475031e-15,
+            3.7996341433553547e-14,
+            -1.0630563741912064e-14,
+            -0.9173687281120549,
+            -0.2988488436172233,
+            2.108536318156152e-15,
+            1.53810143281148e-14,
+            -3.8811768716172445e-14,
+            -5.181518875504722e-16,
+            -9.068200314822196e-15,
+            1.0958198664811226e-15,
+            1.2850476596705977e-14,
+            -5.1812230119809564e-15,
+            2.9431884795033958e-15,
+            2.470834119517012e-16,
+            -1.1996232461634642e-14,
+            3.2721475019121087e-15,
+            -0.17149285912366566,
+            -0.05586678624111473
+          ],
+          "Occupancy": 0.0,
+          "OrbitalEnergy": 1.8829577557468595,
+          "OrbitalSymLabel": "A",
+          "OrbitalSymmetry": 0
+        },
+        {
+          "MOCoefficients": [
+            -5.1346426480206876e-17,
+            -6.075212118448225e-15,
+            -1.0732686301569224e-14,
+            7.817240995756809e-15,
+            0.07951757532840122,
+            0.0891868214687342,
+            -1.1434345329211887e-14,
+            -0.12327073574963703,
+            -0.13826031611524228,
+            -5.6282167213799966e-15,
+            -0.6020993649538803,
+            -0.6753139585406784,
+            -9.030444748888695e-15,
+            -3.5007906879716974e-14,
+            -1.30562296492095e-15,
+            -1.062678221346004e-14,
+            2.6644370419789667e-14,
+            -1.799683965087812e-15,
+            0.1526612572316236,
+            0.17122469136764681,
+            -1.0373823901500616e-14,
+            0.12365715054308124,
+            0.13869371850526002,
+            9.007192421031682e-16,
+            0.18142875181175117,
+            0.2034902803600752,
+            1.5250665281221973e-16,
+            -8.58011318039551e-15
+          ],
+          "Occupancy": 0.0,
+          "OrbitalEnergy": 1.9661387962657766,
+          "OrbitalSymLabel": "A",
+          "OrbitalSymmetry": 0
+        },
+        {
+          "MOCoefficients": [
+            -1.3288939644621585e-16,
+            -4.1276594755390853e-16,
+            -1.1267237839977723e-14,
+            -4.518905125737078e-15,
+            -0.08918682146873556,
+            0.07951757532840326,
+            -5.321131189650448e-15,
+            0.13826031611524395,
+            -0.12327073574963907,
+            -3.183294109850449e-16,
+            0.6753139585406798,
+            -0.6020993649538808,
+            4.4785969817912997e-14,
+            -1.6154397012101782e-14,
+            -6.440181484610815e-16,
+            -5.836269624656878e-15,
+            1.7533574852942136e-14,
+            1.2547389616569723e-15,
+            -0.17122469136764848,
+            0.1526612572316242,
+            -4.1907929423587815e-15,
+            -0.13869371850526033,
+            0.12365715054308248,
+            -3.2323181332981383e-16,
+            -0.20349028036007658,
+            0.18142875181175236,
+            1.1370854101742252e-14,
+            -3.4078917557027677e-15
+          ],
+          "Occupancy": 0.0,
+          "OrbitalEnergy": 1.9661387962657866,
+          "OrbitalSymLabel": "A",
+          "OrbitalSymmetry": 0
+        },
+        {
+          "MOCoefficients": [
+            -0.07286737068900169,
+            0.033358038485337665,
+            0.09428876478079182,
+            0.2929185381276049,
+            2.0836519973744298e-15,
+            1.2961294547310577e-15,
+            0.20525028579135973,
+            1.4824267540024237e-16,
+            7.00992237570257e-16,
+            1.1443335261535437,
+            4.2897658817511204e-16,
+            -7.913391740242853e-16,
+            4.749479577385935e-15,
+            -6.868803498071428e-16,
+            -0.14357510333674453,
+            -0.9164207696638458,
+            0.2231996337860812,
+            0.7906588458157522,
+            9.447819057228633e-17,
+            8.619305860893093e-16,
+            -0.38034463583937766,
+            -2.2570362845979124e-15,
+            -7.831072810858656e-16,
+            0.12998230084727808,
+            3.2340211967573906e-15,
+            1.376330830491901e-15,
+            -1.610041335310153e-14,
+            3.776428550063934e-15
+          ],
+          "Occupancy": 0.0,
+          "OrbitalEnergy": 2.772690829529627,
+          "OrbitalSymLabel": "A",
+          "OrbitalSymmetry": 0
+        },
+        {
+          "MOCoefficients": [
+            9.070766835378672e-17,
+            1.7865762187716085e-16,
+            4.995938593220443e-16,
+            -1.3354993063769433e-15,
+            -5.412440162369871e-16,
+            1.0653492727318803e-15,
+            -4.283800554891609e-17,
+            -1.1843522093792172e-15,
+            -7.801709957283135e-16,
+            -1.7623680179794817e-15,
+            -2.8996228626520816e-15,
+            -1.4647285902214503e-15,
+            -0.038546512130054035,
+            -0.2807427800151318,
+            8.081078567275664e-17,
+            1.2844169881794518e-15,
+            -1.7594337379670056e-15,
+            -1.2184435611468457e-15,
+            -1.6552702639390692e-15,
+            9.18024148022455e-16,
+            6.268562289762569e-16,
+            7.293969015829804e-16,
+            6.861214007587903e-16,
+            -3.21015082336226e-16,
+            -2.1936640022363997e-15,
+            -4.643179671630817e-16,
+            0.13456562017212093,
+            0.9800711974696871
+          ],
+          "Occupancy": 0.0,
+          "OrbitalEnergy": 2.962501339043853,
+          "OrbitalSymLabel": "A",
+          "OrbitalSymmetry": 0
+        },
+        {
+          "MOCoefficients": [
+            1.1254829612382171e-15,
+            2.8914381713224995e-15,
+            6.360187288745275e-15,
+            -4.277353484189589e-15,
+            -5.890728200868e-16,
+            1.8612475893549626e-16,
+            3.508661052861166e-15,
+            8.970027725990226e-16,
+            -8.889972536344362e-16,
+            -1.881453562827201e-14,
+            1.658300836749327e-15,
+            -5.58862580575532e-15,
+            0.2807427800151307,
+            -0.03854651213005277,
+            3.375932651523381e-15,
+            2.3506464331330436e-14,
+            -2.224039689900456e-14,
+            -1.3483052238711106e-14,
+            -8.959647505100134e-16,
+            9.461121665095442e-16,
+            1.1374914463142626e-14,
+            2.604131481100671e-16,
+            8.674002826517557e-17,
+            -2.244966261604169e-15,
+            1.663521820218468e-15,
+            -3.1929723465085464e-16,
+            -0.9800711974696913,
+            0.13456562017212184
+          ],
+          "Occupancy": 0.0,
+          "OrbitalEnergy": 2.962501339043871,
+          "OrbitalSymLabel": "A",
+          "OrbitalSymmetry": 0
+        },
+        {
+          "MOCoefficients": [
+            9.133599534426656e-16,
+            -7.748577218296342e-15,
+            6.42052875411147e-15,
+            -8.559354597442363e-15,
+            0.19363015608941914,
+            -0.19364322059911787,
+            5.278163947390512e-15,
+            0.11807838505777565,
+            -0.11808635197903804,
+            -5.1345832761022194e-15,
+            0.5129035493547657,
+            -0.5129381557070551,
+            -8.78609550784978e-16,
+            -3.912923002470929e-16,
+            1.6781170357751918e-15,
+            9.775588364356022e-15,
+            -8.675628495490971e-15,
+            -4.3402404969157586e-15,
+            -0.025370748503331084,
+            0.025372460304819294,
+            -1.9378601752616524e-15,
+            -0.2567155198696766,
+            0.25673284084110026,
+            8.629981158789632e-15,
+            0.7666224540882536,
+            -0.7666741792259569,
+            2.6894243321036197e-15,
+            1.0815356169078065e-15
+          ],
+          "Occupancy": 0.0,
+          "OrbitalEnergy": 3.556691717302262,
+          "OrbitalSymLabel": "A",
+          "OrbitalSymmetry": 0
+        },
+        {
+          "MOCoefficients": [
+            3.922213901856553e-16,
+            -3.0136983600677382e-15,
+            9.190138908169901e-15,
+            -9.351025742272182e-15,
+            0.1936432205991171,
+            0.19363015608941858,
+            6.94213928251139e-15,
+            0.11808635197903579,
+            0.11807838505777883,
+            -5.546089435014484e-15,
+            0.5129381557070546,
+            0.5129035493547652,
+            -3.7545344811411563e-16,
+            -9.951640256478955e-16,
+            2.0178222099654523e-15,
+            1.220583268107744e-14,
+            -1.49229724262157e-14,
+            -6.328334525489416e-15,
+            -0.02537246030482173,
+            -0.025370748503328655,
+            3.665686366443045e-15,
+            -0.25673284084109543,
+            -0.25671551986968144,
+            6.050993296643183e-15,
+            0.7666741792259579,
+            0.7666224540882557,
+            2.9633009702020647e-16,
+            2.5080134998856894e-15
+          ],
+          "Occupancy": 0.0,
+          "OrbitalEnergy": 3.556691717302277,
+          "OrbitalSymLabel": "A",
+          "OrbitalSymmetry": 0
+        },
+        {
+          "MOCoefficients": [
+            -0.1554204951659573,
+            1.5655497020185551,
+            0.6659733045332585,
+            1.1515508911094048,
+            2.675164140031167e-15,
+            -7.568814494188437e-16,
+            0.5540261363541188,
+            -6.437604588381706e-16,
+            2.9968305669810673e-16,
+            0.6444588920429604,
+            6.264376033167666e-15,
+            -1.3091973700682283e-15,
+            3.5364552468723665e-17,
+            7.194540030597149e-17,
+            -0.02997405866572039,
+            0.10117494482425599,
+            -2.1000622193514924,
+            0.41235035100100237,
+            -2.656679187192964e-15,
+            3.244778380428653e-16,
+            1.219688464885721,
+            -1.63896336655604e-16,
+            -5.342152355562203e-16,
+            -1.2793238175606594,
+            1.0992691555699713e-14,
+            -1.168330729885053e-15,
+            1.6296544528091726e-16,
+            -1.162017488327674e-16
+          ],
+          "Occupancy": 0.0,
+          "OrbitalEnergy": 4.006740606226439,
+          "OrbitalSymLabel": "A",
+          "OrbitalSymmetry": 0
+        }
+      ],
+      "OrbitalLabels": [
+        "0C   1s",
+        "0C   2s",
+        "0C   3s",
+        "0C   1pz",
+        "0C   1px",
+        "0C   1py",
+        "0C   2pz",
+        "0C   2px",
+        "0C   2py",
+        "0C   1dz2",
+        "0C   1dxz",
+        "0C   1dyz",
+        "0C   1dx2y2",
+        "0C   1dxy",
+        "1O   1s",
+        "1O   2s",
+        "1O   3s",
+        "1O   1pz",
+        "1O   1px",
+        "1O   1py",
+        "1O   2pz",
+        "1O   2px",
+        "1O   2py",
+        "1O   1dz2",
+        "1O   1dxz",
+        "1O   1dyz",
+        "1O   1dx2y2",
+        "1O   1dxy"
+      ]
+    },
+    "CoordinateUnits": "Angs",
+    "Multiplicity": 1,
+    "Charge": 0,
+    "HFTyp": "RHF",
+    "PointGroup": "C1",
+    "Origin": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "TD-DFT": [
+      {
+        "Energy": 0.3363247147498914,
+        "IRoot": 1,
+        "OrbWin": [
+          2,
+          6,
+          7,
+          27
+        ],
+        "X": [
+          -0.03895763504488825,
+          -0.046470165223973424,
+          0.0,
+          0.0,
+          -0.0028537725301819835,
+          0.02825834809987665,
+          0.0,
+          0.0,
+          0.005135027794842824,
+          -0.01429235292925535,
+          0.0,
+          0.0,
+          0.0,
+          -0.007170969835873497,
+          -0.010194700735476807,
+          0.0,
+          0.0,
+          0.0,
+          -0.0033789352154548215,
+          0.0020983270836884755,
+          0.0,
+          -0.11283784484466727,
+          -0.13459732058701226,
+          0.0,
+          0.0,
+          -0.00357829743764262,
+          0.03543266799591275,
+          0.0,
+          0.0,
+          0.010982583799467607,
+          -0.030567889796965068,
+          0.0,
+          0.0,
+          0.0,
+          -0.012044115308875829,
+          -0.017122670155899394,
+          0.0,
+          0.0,
+          0.0,
+          -0.0006694173690521476,
+          0.0004157098334850389,
+          0.0,
+          0.0,
+          0.0,
+          -0.023912473761554434,
+          -0.011418519402498712,
+          0.0,
+          0.0,
+          -0.002415585186019294,
+          -0.007192378010493093,
+          0.0,
+          0.0,
+          0.007299971380075128,
+          0.013877800431537362,
+          0.009348179703671194,
+          0.0,
+          0.0,
+          -0.001987835358673998,
+          0.000468728508558021,
+          -6.673177640621984e-05,
+          0.0,
+          0.0,
+          -0.0002852531435776207,
+          0.0,
+          0.0,
+          0.026338582690701745,
+          0.012577018190883174,
+          0.0,
+          0.0,
+          0.002660665341562866,
+          0.007922101446347384,
+          0.0,
+          0.0,
+          -0.0080406110112703,
+          0.009348179703670769,
+          -0.013877800431537395,
+          0.0,
+          0.0,
+          0.002189516922925428,
+          6.673177640617092e-05,
+          0.000468728508557945,
+          0.0,
+          0.0,
+          0.0003141943232147093,
+          -0.620139003795319,
+          -0.7397256515954778,
+          0.0,
+          0.0,
+          -0.01613318268965521,
+          0.15975242861213915,
+          0.0,
+          0.0,
+          0.012790299154415362,
+          -0.035599314529368764,
+          0.0,
+          0.0,
+          0.0,
+          -0.004691511850347194,
+          -0.006669747663972132,
+          0.0,
+          0.0,
+          0.0,
+          -0.008043233356696069,
+          0.004994867707314249,
+          0.0
+        ]
+      }
+    ],
+    "STEOM": {
+      "OrbWin": [
+        [
+          2,
+          6,
+          7,
+          27
+        ],
+        [
+          -1,
+          -1,
+          -1,
+          -1
+        ]
+      ],
+      "SingletRoots": [
+        {
+          "Energy": 0.3363247147498914,
+          "IRoot": 1,
+          "Irrep": 0,
+          "Xia": [
+            [
+              [
+                -0.03895763504488825,
+                -0.046470165223973424,
+                0.0,
+                0.0,
+                -0.0028537725301819835,
+                0.02825834809987665,
+                0.0,
+                0.0,
+                0.005135027794842824,
+                -0.01429235292925535,
+                0.0,
+                0.0,
+                0.0,
+                -0.007170969835873497,
+                -0.010194700735476807,
+                0.0,
+                0.0,
+                0.0,
+                -0.0033789352154548215,
+                0.0020983270836884755,
+                0.0
+              ],
+              [
+                -0.11283784484466727,
+                -0.13459732058701226,
+                0.0,
+                0.0,
+                -0.00357829743764262,
+                0.03543266799591275,
+                0.0,
+                0.0,
+                0.010982583799467607,
+                -0.030567889796965068,
+                0.0,
+                0.0,
+                0.0,
+                -0.012044115308875829,
+                -0.017122670155899394,
+                0.0,
+                0.0,
+                0.0,
+                -0.0006694173690521476,
+                0.0004157098334850389,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                -0.023912473761554434,
+                -0.011418519402498712,
+                0.0,
+                0.0,
+                -0.002415585186019294,
+                -0.007192378010493093,
+                0.0,
+                0.0,
+                0.007299971380075128,
+                0.013877800431537362,
+                0.009348179703671194,
+                0.0,
+                0.0,
+                -0.001987835358673998,
+                0.000468728508558021,
+                -6.673177640621984e-05,
+                0.0,
+                0.0,
+                -0.0002852531435776207
+              ],
+              [
+                0.0,
+                0.0,
+                0.026338582690701745,
+                0.012577018190883174,
+                0.0,
+                0.0,
+                0.002660665341562866,
+                0.007922101446347384,
+                0.0,
+                0.0,
+                -0.0080406110112703,
+                0.009348179703670769,
+                -0.013877800431537395,
+                0.0,
+                0.0,
+                0.002189516922925428,
+                6.673177640617092e-05,
+                0.000468728508557945,
+                0.0,
+                0.0,
+                0.0003141943232147093
+              ],
+              [
+                -0.620139003795319,
+                -0.7397256515954778,
+                0.0,
+                0.0,
+                -0.01613318268965521,
+                0.15975242861213915,
+                0.0,
+                0.0,
+                0.012790299154415362,
+                -0.035599314529368764,
+                0.0,
+                0.0,
+                0.0,
+                -0.004691511850347194,
+                -0.006669747663972132,
+                0.0,
+                0.0,
+                0.0,
+                -0.008043233356696069,
+                0.004994867707314249,
+                0.0
+              ]
+            ]
+          ]
+        },
+        {
+          "Energy": 0.3363247147498925,
+          "IRoot": 2,
+          "Irrep": 0,
+          "Xia": [
+            [
+              [
+                0.046470165223973126,
+                -0.03895763504488806,
+                0.0,
+                0.0,
+                0.02825834809987698,
+                0.0028537725301819505,
+                0.0,
+                0.0,
+                -0.014292352929255221,
+                -0.005135027794842767,
+                0.0,
+                0.0,
+                0.0,
+                -0.010194700735477097,
+                0.00717096983587352,
+                0.0,
+                0.0,
+                0.0,
+                0.002098327083688502,
+                0.0033789352154547287,
+                0.0
+              ],
+              [
+                0.1345973205870098,
+                -0.11283784484466043,
+                0.0,
+                0.0,
+                0.03543266799591284,
+                0.0035782974376420383,
+                0.0,
+                0.0,
+                -0.030567889796964304,
+                -0.010982583799466572,
+                0.0,
+                0.0,
+                0.0,
+                -0.017122670155899293,
+                0.012044115308875879,
+                0.0,
+                0.0,
+                0.0,
+                0.0004157098334850569,
+                0.0006694173690520094,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.026338582690701287,
+                0.012577018190883027,
+                0.0,
+                0.0,
+                0.0026606653415628093,
+                0.007922101446347272,
+                0.0,
+                0.0,
+                -0.008040611011270052,
+                -0.009348179703671284,
+                0.013877800431537681,
+                0.0,
+                0.0,
+                0.002189516922925394,
+                -6.673177640628705e-05,
+                -0.0004687285085579075,
+                0.0,
+                0.0,
+                0.0003141943232146942
+              ],
+              [
+                0.0,
+                0.0,
+                0.023912473761555,
+                0.011418519402498339,
+                0.0,
+                0.0,
+                0.0024155851860190123,
+                0.0071923780104930024,
+                0.0,
+                0.0,
+                -0.007299971380075323,
+                0.013877800431537675,
+                0.00934817970367085,
+                0.0,
+                0.0,
+                0.001987835358673862,
+                0.0004687285085578862,
+                -6.673177640625993e-05,
+                0.0,
+                0.0,
+                0.00028525314357756516
+              ],
+              [
+                0.7397256515954779,
+                -0.6201390037953197,
+                0.0,
+                0.0,
+                0.15975242861214317,
+                0.01613318268965571,
+                0.0,
+                0.0,
+                -0.035599314529368584,
+                -0.012790299154415286,
+                0.0,
+                0.0,
+                0.0,
+                -0.0066697476639725785,
+                0.004691511850347241,
+                0.0,
+                0.0,
+                0.0,
+                0.0049948677073142055,
+                0.008043233356695892,
+                0.0
+              ]
+            ]
+          ]
+        },
+        {
+          "Energy": 0.3592495457960265,
+          "IRoot": 3,
+          "Irrep": 0,
+          "Xia": [
+            [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.02752281602554987,
+                -0.6969093807993108,
+                0.0,
+                0.0,
+                0.05659701687677051,
+                0.07657239831832012,
+                0.0,
+                0.0,
+                -0.02448366505601958,
+                -0.059186737355001996,
+                0.0,
+                0.0,
+                0.0,
+                -0.019201954880501266,
+                -0.0043067373507196804,
+                0.0,
+                0.0,
+                0.0,
+                -0.0005112365896608627,
+                0.0017918968084409174,
+                0.0
+              ],
+              [
+                -0.6969093807995953,
+                -0.027522816025661433,
+                0.0,
+                0.0,
+                -0.07657239831834461,
+                0.05659701687680078,
+                0.0,
+                0.0,
+                0.05918673735502069,
+                -0.02448366505603812,
+                0.0,
+                0.0,
+                0.0,
+                0.004306737350718193,
+                -0.019201954880509443,
+                0.0,
+                0.0,
+                0.0,
+                -0.0017918968084414785,
+                -0.000511236589660867,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ]
+          ]
+        }
+      ]
+    }
+  }
+}

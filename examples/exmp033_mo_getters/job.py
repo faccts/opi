@@ -59,7 +59,9 @@ def run_exmp033(
     lumo_data = output.get_lumo()
     print(f"HOMO {homo_data.index}({homo_data.channel}) energy: {homo_data.orbitalenergy:.8f} Eh")
     print(f"LUMO {lumo_data.index}({lumo_data.channel}) energy: {lumo_data.orbitalenergy:.8f} Eh")
-    print(f"HOMO-LUMO gap: {output.get_hl_gap():.2f} eV")
+    # > Gaps within the alpha and the beta orbitals, the second is None for restricted runs
+    gap_alpha, gap_beta = output.get_hl_gap()
+    print(f"HOMO-LUMO gap: alpha {gap_alpha:.2f} eV, beta {gap_beta:.2f} eV")
 
     return output
 

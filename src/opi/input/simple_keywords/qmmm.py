@@ -10,7 +10,10 @@ class Qmmm(SimpleKeywordBox):
     """Enum to store all simple keywords of type Qmmm."""
 
     FMM_QMMM = ORCAKeyword("fmm-qmmm")
-    """ORCAKeyword: Use FFM approximation in QMMM."""
+    """
+    ORCAKeyword: Activates the recommended FMM settings for electrostatic embedding calculations.
+    This keyword does not replace ``QMMM``.
+    """
     IONIC_CRYSTAL_QMMM = ORCAKeyword("ionic-crystal-qmmm")
     """ORCAKeyword: Use QM/MM to simulate a condensed phase calculation."""
     MOL_CRYSTAL_QMMM = ORCAKeyword("mol-crystal-qmmm")

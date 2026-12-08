@@ -64,7 +64,7 @@ class NebResults(TaskResults):
         """
         Structures of all images along the minimal energy pathway, from reactant to product.
 
-        Charge and multiplicity are taken from the reactant structure, if it is a ``Structure``.
+        Charge and multiplicity are taken from the reactant structure or structure file.
 
         Raises
         ------
@@ -73,7 +73,7 @@ class NebResults(TaskResults):
         """
         reactant = self.calculator.structure
         charge, multiplicity = 0, 1
-        if isinstance(reactant, Structure):
+        if isinstance(reactant, Structure | BaseStructureFile):
             charge = reactant.charge if reactant.charge is not None else charge
             if reactant.multiplicity is not None:
                 multiplicity = reactant.multiplicity
@@ -286,7 +286,8 @@ class NebTask(SimpleTask[NebResults]):
             Path to a molecular orbital input file. Overrides the value held by the task's input.
         strict : bool, optional
             If True, ``working_dir`` must already exist and be empty. If False (the default),
-            ``working_dir`` is deleted and recreated, so any existing content is lost.
+            ``working_dir`` is created if needed and the files of an earlier job with the same
+            basename are deleted. Other files, e.g. of jobs with other basenames, are kept.
 
         Returns
         -------
@@ -298,7 +299,12 @@ class NebTask(SimpleTask[NebResults]):
         ValueError
             If the atoms of the product do not match those of the reactant.
         """
-        working_dir = self.prepare_working_dir(working_dir, strict=strict)
+        working_dir = self.prepare_working_dir(
+            working_dir,
+            strict=strict,
+            basename=basename,
+            keep=self._input_files(structure, moinp),
+        )
         calculator = self.make_calculator(basename, structure, working_dir, ncores, memory, moinp)
         self.add_product(calculator, product)
         self.execute(calculator)

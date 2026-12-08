@@ -12,6 +12,7 @@ import pytest
 from opi.execution.base import BaseRunner
 from opi.execution.run import run_subprocess_with_fanout
 from opi.lib.orca_binary import OrcaBinary
+from opi.utils.misc import add_to_env
 
 
 @pytest.fixture
@@ -47,6 +48,47 @@ def _make_fake_orca(root: Path, /) -> Path:
     orca.chmod(0o755)
 
     return root
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "current, prepend, expected",
+    [
+        (None, True, ["new"]),
+        ("", True, ["new"]),
+        ("a", True, ["new", "a"]),
+        ("a::b:", True, ["new", "a", "b"]),
+        ("new:a", True, ["new", "a"]),
+        (None, False, ["new"]),
+        ("", False, ["new"]),
+        ("a", False, ["a", "new"]),
+        (":a::b", False, ["a", "b", "new"]),
+        ("a:new", False, ["a", "new"]),
+    ],
+)
+def test_add_to_env_leaves_no_empty_entry(current: str | None, prepend: bool, expected: list[str]):
+    """Test that the variable gets no empty entry, which would stand for the working directory,
+    whether it is unset, empty or set."""
+    env = {} if current is None else {"VAR": current.replace(":", os.pathsep)}
+
+    add_to_env("VAR", "new", prepend=prepend, env=env)
+
+    assert env["VAR"] == os.pathsep.join(expected)
+
+
+@pytest.mark.unit
+def test_runner_build_env_without_ld_library_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, no_config: None
+):
+    """Test that an unset `LD_LIBRARY_PATH` gives ORCA's lib folder alone, so that no shared
+    library is looked up in the working directory."""
+    orca_root = _make_fake_orca(tmp_path / "orca")
+    monkeypatch.setenv("OPI_ORCA", str(orca_root))
+    monkeypatch.delenv("LD_LIBRARY_PATH", raising=False)
+
+    env = BaseRunner(working_dir=tmp_path)._build_env()
+
+    assert env["LD_LIBRARY_PATH"] == str(orca_root / "lib")
 
 
 @pytest.mark.unit

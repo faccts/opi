@@ -1,0 +1,60 @@
+{
+    "Calculation_Status": {
+        "Status": "NORMAL TERMINATION",
+        "progName": "openCOSMORS",
+        "version": "7.0.0+f"
+    },
+    "Geometries": [
+        {
+            "COSMORS": {
+                "DoOrbs": false,
+                "Energy_CPCMsolute": -76.47851851208937,
+                "Energy_CPCMsolvent": -132.81795119520274,
+                "Energy_vac": -76.46800466576218,
+                "Sigma_Profile_Printing": false,
+                "aeff": 5.925,
+                "astd": 41.624,
+                "chbt": 1.5,
+                "dgeta": -4.448,
+                "dgring": 0.263,
+                "fcorr": 2.4,
+                "lnCHB": 0.166,
+                "lnalpha": 0.202,
+                "rav": 0.5,
+                "ravcorr": 1.0,
+                "sigmaHB": 0.009611,
+                "temp": 298.15,
+                "zcoord": 10.0
+            },
+            "Geometry": {
+                "Coordinates": {
+                    "Cartesians": [
+                        [
+                            "O",
+                            -6.739254722358,
+                            3.356890607036,
+                            0.0
+                        ],
+                        [
+                            "H",
+                            -4.906220372454,
+                            3.356890607036,
+                            0.0
+                        ],
+                        [
+                            "H",
+                            -7.350259873239,
+                            2.570783432586,
+                            -1.539068552511
+                        ]
+                    ],
+                    "Type": "Cartesians",
+                    "Units": "a.u."
+                },
+                "NAtoms": 3,
+                "NCorelessECP": 0,
+                "NGhostAtoms": 0
+            }
+        }
+    ]
+}

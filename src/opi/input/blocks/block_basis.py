@@ -271,99 +271,159 @@ class FragEcp(FragBasis):
 
 
 class BlockBasis(BlockABC):
-    """Class to model %basis block in ORCA"""
+    """
+    Class to model %basis block in ORCA.
+
+    Selects the orbital and auxiliary basis sets used in the calculation.
+    """
 
     model_config = ConfigDict(arbitrary_types_allowed=True)
     _name: str = "basis"
-    decontract: bool | None = None  # do decontract all basis sets
+    decontract: bool | None = None
+    """If ``true``, decontract all basis sets."""
     uncontract: bool | None = None  # do not decontract all basis sets
-    decontractbas: bool | None = None  # do decontract the orbital basis set
+    decontractbas: bool | None = None
+    """If ``true``, decontract the orbital basis set."""
     uncontractbas: bool | None = None  # do not decontract the orbital basis set
     decontractaux: bool | None = None  # do decontract the aux basis set
     uncontractaux: bool | None = None  # do not decontract the aux basis set
-    decontractauxj: bool | None = None  # do decontract the aux basis set
+    decontractauxj: bool | None = None
+    """If ``true``, decontract the AuxJ basis set."""
     uncontractauxj: bool | None = None  # do not decontract the aux basis set
-    decontractauxc: bool | None = None  # do decontract the aux basis set
+    decontractauxc: bool | None = None
+    """If ``true``, decontract the AuxC basis set."""
     uncontractauxc: bool | None = None  # do not decontract the aux basis set
     decontractauxx: bool | None = None  # do decontract the aux basis set
     uncontractauxx: bool | None = None  # do not decontract the aux basis set
-    decontractauxjk: bool | None = None  # do decontract the aux basis set
+    decontractauxjk: bool | None = None
+    """If ``true``, decontract the AuxJK basis set."""
     uncontractauxjk: bool | None = None  # do not decontract the aux basis set
-    decontractcabs: bool | None = None  # do decontract the aux basis set
+    decontractcabs: bool | None = None
+    """If ``false``, do not decontract the CABS."""
     uncontractcabs: bool | None = None  # do not decontract the aux basis set
     anobasis: bool | None = None  # Is an ano basis?
     prune: bool | None = None  # remove linear dependencies
     trimautoaux: bool | None = None  # trim auto aux
-    pcdtrimbas: int | None = (
-        None  # Trim thWe basis set with pivoted cholesky decomposition. Example: PCDTrimBas Overlap or  PCDTrimBas Coulomb
-    )
-    pcdtrimauxj: int | None = (
-        None  # Trim the basis set with pivoted cholesky decomposition. Example: PCDTrimBas Overlap or  PCDTrimBas Coulomb
-    )
-    pcdtrimauxjk: int | None = (
-        None  # Trim the basis set with pivoted cholesky decomposition. Example: PCDTrimBas Overlap or  PCDTrimBas Coulomb
-    )
-    pcdtrimauxc: int | None = (
-        None  # Trim the basis set with pivoted cholesky decomposition. Example: PCDTrimBas Overlap or  PCDTrimBas Coulomb
-    )
-    pcdtrimauxx: int | None = (
-        None  # Trim the basis set with pivoted cholesky decomposition. Example: PCDTrimBas Overlap or  PCDTrimBas Coulomb
-    )
-    pcdtrimcabs: int | None = (
-        None  # Trim the basis set with pivoted cholesky decomposition. Example: PCDTrimBas Overlap or  PCDTrimBas Coulomb
-    )
-    pcdthresh: float | None = None  # threshold for pcdtrim, chosen automatically if <0
+    pcdtrimbas: int | Literal["overlap", "coulomb"] | None = None
+    """Trim the orbital basis in the overlap metric."""
+    pcdtrimauxj: int | Literal["overlap", "coulomb"] | None = None
+    """Trim the AuxJ basis in the Coulomb metric."""
+    pcdtrimauxjk: int | Literal["overlap", "coulomb"] | None = None
+    """Trim the AuxJK basis in the Coulomb metric."""
+    pcdtrimauxc: int | Literal["overlap", "coulomb"] | None = None
+    """Trim the AuxC basis in the Coulomb metric."""
+    pcdtrimauxx: int | Literal["overlap", "coulomb"] | None = None
+    pcdtrimcabs: int | Literal["overlap", "coulomb"] | None = None
+    """Trim the CABS in the ``overlap`` or ``coulomb`` metric (pivoted Cholesky decomposition)."""
+    pcdthresh: float | None = None
+    """Threshold for the PCD (1e-16 to 1e-10 makes sense) – chosen automatically if ``<0``."""
     pcdtrimkeepunique: bool | None = (
         None  # whether to make sure basis sets stay the same over unique groups of atoms
     )
-    allowghostecp: bool | None = None  # allow ecps for for ghostatoms
+    ghostecp: bool | None = None
+    """Activate ECPs on ghost atoms (default ``false``)."""
+    allowghostecp: bool | None = None
+    """Equivalent to ``GhostECP``."""
+    # > AutoAux
+    autoauxsize: int | None = None
+    """
+    Size of the AutoAux fitting basis. Options are ``0`` – Use minimal effective rather than minimal
+    primitive exponent (suitable for ANO basis sets); ``1`` – (default) Increases the maximal
+    exponent for the shells with low angular momenta; ``2`` – Increases the maximal exponent for all
+    shells; ``3`` – Directly uses the primitives and produces the largest fitting basis.
+    """
+    autoauxlmax: bool | None = None
+    """
+    If ``true``, increase the maximal angular momentum of the fitting basis set to the highest value
+    permitted by ORCA and by the orbital basis set.
+    """
+    autoauxllimit: int | None = None
+    """If >0, do not exceed the given angular momentum (default ``-1``)."""
+    autoauxtightb: bool | None = None
+    """Only use ``AutoAuxB[l]`` for shells with high ``l`` and ``AutoAuxB[0]`` for the rest."""
     basis: ORCAKeyword | None = None
+    """Define the orbital basis set."""
     auxj: ORCAKeyword | None = None
+    """Define the J auxiliary basis set."""
     gtoaux: ORCAKeyword | None = None
     auxbasis: ORCAKeyword | None = None
     aux: ORCAKeyword | None = None
-    auxc: ORCAKeyword | None = None  # **
+    auxc: ORCAKeyword | None = None
+    """Define the correlation auxiliary basis set."""
     auxx: ORCAKeyword | None = None  # **
     ecp: ORCAKeyword | None = None
+    """Assign the respective ECP to all elements for which it is available."""
     auxjk: ORCAKeyword | None = None
+    """Define the JK auxiliary basis set."""
     cabs: ORCAKeyword | None = None
+    """Define the complementary auxiliary basis set for F12 calculations."""
     gtocabs: ORCAKeyword | None = None
     cabsbasis: ORCAKeyword | None = None
     gtoname: InputFilePath | None = None
+    """Read orbital basis from file."""
     gtoauxname: InputFilePath | None = None
+    """Equivalent to ``GTOAuxJName``."""
     gtoauxjname: InputFilePath | None = None
+    """Read ``AuxJ`` from file."""
     gtoauxcname: InputFilePath | None = None
+    """Read ``AuxC`` from file."""
     gtoauxxname: InputFilePath | None = None
     gtoauxjkname: InputFilePath | None = None
+    """Read ``AuxJK`` from file."""
     gtocabsname: InputFilePath | None = None
+    """Read ``CABS`` from file."""
     newgto: NewBasis | None = None
+    """Define new ``Basis`` for element via built-in name and/or custom shells."""
     addgto: NewBasis | None = None
+    """Add GTO shells to basis for element."""
     newauxgto: NewBasis | None = None
     addauxgto: NewBasis | None = None
     newauxjgto: NewBasis | None = None
+    """Define new ``AuxJ`` set for element via built-in name and/or custom shells."""
     addauxjgto: NewBasis | None = None
+    """Add GTO shells to ``AuxJ`` for element."""
     newauxcgto: NewBasis | None = None
+    """Define new ``AuxC`` set for element via built-in name and/or custom shells."""
     addauxcgto: NewBasis | None = None
+    """Add GTO shells to ``AuxC`` for element."""
     newauxxgto: NewBasis | None = None
     addauxxgto: NewBasis | None = None
     newauxjkgto: NewBasis | None = None
+    """Define new ``AuxJK`` set for element via built-in name and/or custom shells."""
     addauxjkgto: NewBasis | None = None
+    """Add GTO shells to ``AuxJK`` for element."""
+    newcabsgto: NewBasis | None = None
+    """Define new ``CABS`` set for element via built-in name and/or custom shells."""
     fragbasis: FragBasis | None = None
+    """Define ``Basis`` for fragment."""
     fragaux: FragAux | None = None
     fragauxj: FragAuxJ | None = None
+    """Define ``AuxJ`` for fragment."""
     fragauxc: FragAuxC | None = None
+    """Define ``AuxC`` for fragment."""
     fragauxjk: FragAuxJK | None = None
+    """Define ``AuxJK`` for fragment."""
     fragcabs: FragCabs | None = None
+    """Define ``CABS`` for fragment."""
     fragecp: FragEcp | None = None
+    """Define ``ECP`` for fragment."""
     readfragbasis: InputFilePath | None = None
+    """Read ``Basis`` for fragment from file."""
     readfragaux: InputFilePath | None = None
     readfragauxj: InputFilePath | None = None
+    """Read ``AuxJ`` for fragment from file."""
     readfragauxc: InputFilePath | None = None
+    """Read ``AuxC`` for fragment from file."""
     readfragauxjk: InputFilePath | None = None
+    """Read ``AuxJK`` for fragment from file."""
     readfragcabs: InputFilePath | None = None
+    """Read ``CABS`` for fragment from file."""
     readfragecp: InputFilePath | None = None
+    """Read ``ECP`` for fragment from file."""
     newecp: NewBasis | None = None
+    """Define new built-in ECP for element (``NewECP <Element> "<ECPName>" end``)."""
     delecp: Element | None = None
+    """Remove the ECP for the element."""
 
     @field_validator("newecp")
     @classmethod

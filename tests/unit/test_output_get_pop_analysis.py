@@ -141,3 +141,28 @@ def test_get_mbis_returns_none(empty_output_object):
     """Test if `Output.get_mbis()` raises `OpiOutputNotParsedError` without parsed output."""
     with pytest.raises(OpiOutputNotParsedError):
         empty_output_object.get_mbis()
+
+
+@pytest.mark.unit
+@pytest.mark.output
+@pytest.mark.parametrize("getter", ["get_mulliken", "get_loewdin", "get_hirshfeld", "get_mbis"])
+def test_population_analysis_atomic_spin(output_object_factory, getter: str):
+    """The atomic spin populations of triplet O2 add up to two unpaired electrons."""
+    population_analysis = getattr(output_object_factory("probe_pop_open"), getter)()[0]
+
+    assert population_analysis.mult == 3
+    assert len(population_analysis.atomicspin) == 2
+    assert sum(spin[0] for spin in population_analysis.atomicspin) == pytest.approx(2.0, abs=1e-5)
+
+
+@pytest.mark.unit
+@pytest.mark.output
+def test_chelpg_without_atomic_spin(output_object_factory):
+    """ChELPG fits only charges, ORCA writes no spin populations for it."""
+    output = output_object_factory("probe_pop_open")
+    chelpg = output.get_chelpg()[0]
+
+    assert chelpg.mult == 3
+    raw = output.property_json_data["geometries"][0]["chelpg_population_analysis"][0]
+    assert "atomicspin" not in raw
+    assert not hasattr(chelpg, "atomicspin")

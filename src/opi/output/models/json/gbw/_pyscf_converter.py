@@ -70,8 +70,8 @@ and a relativistic (X2C) Hamiltonian, which only raises a warning.
 What ORCA reads back
 --------------------
 The two directions are not symmetric: ORCA reads a gbw file with `! MORead` only as initial
-guess, and only takes the MO coefficients from it. This was checked with ORCA 6.1.1 by
-modifying the gbw data of PySCF's orbitals:
+guess, and only takes the MO coefficients from it. This was checked by modifying the gbw
+data of PySCF's orbitals:
 
 - Geometry: ORCA notes a different geometry, but uses the MOs as they are.
 - Charge, multiplicity, occupation numbers, orbital energies: ignored. ORCA takes charge and

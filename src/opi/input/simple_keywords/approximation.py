@@ -22,23 +22,23 @@ class Approximation(SimpleKeywordBox):
     NOFROZENCORE = ORCAKeyword("nofrozencore")
     """ORCAKeyword: Do not use frozen core approximation."""
     RI_BUPO_J = ORCAKeyword("ri-bupo/j")
-    """ORCAKeyword: Use BUPO approximation."""
+    """ORCAKeyword: Invoke the BUPO approximation."""
     NOBUPO = ORCAKeyword("nobupo")
     """ORCAKeyword: Do not use BUPO approximation."""
     NOCOSX = ORCAKeyword("nocosx")
-    """ORCAKeyword: Do not use cosx."""
+    """ORCAKeyword: Deactivates RIJCOSX; RIJONX will be activated instead."""
     RCSINGLESFOCK = ORCAKeyword("rcsinglesfock")
     """ORCAKeyword: Use COSX for Fock like single terms in CC."""
     NORCSINGLESFOCK = ORCAKeyword("norcsinglesfock")
     """ORCAKeyword: Do not use COSX for Fock like single terms in CC."""
     RI = ORCAKeyword("ri")
-    """ORCAKeyword: Use RI."""
+    """ORCAKeyword: Activates RI-J (uses Split-RI-J by default)."""
     NORI = ORCAKeyword("nori")
-    """ORCAKeyword: Do not use RI."""
+    """ORCAKeyword: Deactivates RI treatments."""
     RIJCOSX = ORCAKeyword("rijcosx")
-    """ORCAKeyword: Approximation for two-electron integrals."""
+    """ORCAKeyword: Activates RIJCOSX."""
     NORIJCOSX = ORCAKeyword("norijcosx")
-    """ORCAKeyword: Approximation for two-electron integrals."""
+    """ORCAKeyword: Deactivates RIJCOSX; RIJONX will be activated instead."""
     RIJKSINGLESFOCK = ORCAKeyword("rijksinglesfock")
     """ORCAKeyword: Use RIJK for Fock like single terms in CC."""
     NORIJKSINGLESFOCK = ORCAKeyword("norijksinglesfock")
@@ -46,9 +46,9 @@ class Approximation(SimpleKeywordBox):
     USESFITTING = ORCAKeyword("usesfitting")
     """ORCAKeyword: Use overlap fitting in cosx."""
     NOSFITTING = ORCAKeyword("nosfitting")
-    """ORCAKeyword: Do not use overlap fitting in cosx."""
+    """ORCAKeyword: Deactivates SFitting."""
     SPLITRIJ = ORCAKeyword("splitrij")
-    """ORCAKeyword: Approximation for two-electron integrals."""
+    """ORCAKeyword: Activates Split-RI-J."""
     NOSPLITRIJ = ORCAKeyword("nosplitrij")
     """ORCAKeyword: Approximation for two-electron integrals."""
     RIAO = ORCAKeyword("riao")
@@ -58,8 +58,32 @@ class Approximation(SimpleKeywordBox):
     RICOSJX = ORCAKeyword("ricosjx")
     """ORCAKeyword: Approximation for two-electron integrals."""
     RIJK = ORCAKeyword("rijk")
-    """ORCAKeyword: Approximation for two-electron integrals."""
+    """ORCAKeyword: Activates RI-JK."""
     RIJONX = ORCAKeyword("rijonx")
-    """ORCAKeyword: Approximation for two-electron integrals."""
+    """ORCAKeyword: Activates RIJONX."""
     RIJXC = ORCAKeyword("rijxc")
     """ORCAKeyword: Approximation for two-electron integrals."""
+    ADFT = ORCAKeyword("adft")
+    """ORCAKeyword: Activates the ADFT approximation with default parameters."""
+    ADFT_CC = ORCAKeyword("adft(cc)")
+    """
+    ORCAKeyword: Activates ADFT with parameters optimized for coupled-cluster calculations (default
+    parameterization for elements H–Zn).
+    """
+    ADFT_HF = ORCAKeyword("adft(hf)")
+    """
+    ORCAKeyword: Activates ADFT with parameters optimized for Hartree–Fock (default parameterization
+    for elements H–Kr).
+    """
+    ADFT_XALPHA = ORCAKeyword("adft(xalpha)")
+    """ORCAKeyword: Activates ADFT with the Xα model."""
+    NOSPLITRIJK = ORCAKeyword("nosplitrijk")
+    """ORCAKeyword: Deactivates Split-RI-J."""
+    NOSPLIT_RI_J = ORCAKeyword("nosplit-ri-j")
+    """ORCAKeyword: Deactivates Split-RI-J."""
+    RIJDX = ORCAKeyword("rijdx")
+    """ORCAKeyword: Activates RIJONX."""
+    RI_JK = ORCAKeyword("ri-jk")
+    """ORCAKeyword: Activates RI-JK."""
+    SPLIT_RI_J = ORCAKeyword("split-ri-j")
+    """ORCAKeyword: Activates Split-RI-J."""

@@ -27,6 +27,16 @@ def run_exmp059(
     singlepoint_result = simple_task.run("job", structure, working_dir=working_dir)
 
     # > check if the ORCA calculation terminated normally
+    # > if not, e.g. because the SCF did not converge, restart from the orbitals of the first run
+    # > under a new basename, as ORCA would otherwise overwrite the orbital file it reads
+    if not singlepoint_result.status:
+        singlepoint_result = simple_task.run(
+            "job_restart",
+            structure,
+            working_dir=working_dir,
+            moinp=singlepoint_result.output.get_file(".gbw"),
+        )
+
     if not singlepoint_result.status:
         print("SinglePoint task failed")
         sys.exit(1)

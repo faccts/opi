@@ -1,7 +1,7 @@
 from pydantic import StrictBool, StrictInt, StrictStr
 
 from opi.output.models.base.get_item import GetItem
-from opi.output.models.base.strict_types import StrictFiniteFloat
+from opi.output.models.base.strict_types import StrictFiniteFloat, StrictMultiplicity
 
 
 class QuadrupoleMoment(GetItem):
@@ -14,8 +14,8 @@ class QuadrupoleMoment(GetItem):
         Used method: SCF, DFT, CC or similar
     level: StrictStr | None, default = None
         Type of density like electron density
-    mult: StrictInt | None, default = None
-        Multiplicity of the element
+    mult: StrictMultiplicity | None, default = None
+        Multiplicity of the density, -1 if ORCA did not assign one (e.g. state-averaged densities)
     state: StrictInt | None, default = None
         Electronic state
     irrep: StrictInt | None, default = None
@@ -32,11 +32,13 @@ class QuadrupoleMoment(GetItem):
         Total quadruple moments with 6 components in space - xx, yy, zz, xy, xz, yz
     quaddiagonalized: list[list[StrictFinteFloat]] | None, default = None
         Diagonalized quadruple matrix
+    atomicquad: list[list[StrictFiniteFloat]] | None, default = None
+        Atomic quadrupoles (NAtoms x XX, YY, ZZ, XY, XZ, YZ)
     """
 
     method: StrictStr | None = None
     level: StrictStr | None = None
-    mult: StrictInt | None = None
+    mult: StrictMultiplicity | None = None
     irrep: StrictInt | None = None
     state: StrictInt | None = None
     doatomicquad: StrictBool | None = None
@@ -45,3 +47,4 @@ class QuadrupoleMoment(GetItem):
     quadnuccontrib: list[list[StrictFiniteFloat]] | None = None
     quadtotal: list[list[StrictFiniteFloat]] | None = None
     quaddiagonalized: list[list[StrictFiniteFloat]] | None = None
+    atomicquad: list[list[StrictFiniteFloat]] | None = None

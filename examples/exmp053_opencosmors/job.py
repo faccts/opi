@@ -39,10 +39,7 @@ def run_exmp053(
     # > Parse JSON files
     output.parse()
 
-    # > Parse JSON files
-    output.parse()
-
-    return calc.get_output()
+    return output
 
 
 if __name__ == "__main__":

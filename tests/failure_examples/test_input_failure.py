@@ -145,3 +145,18 @@ def test_xyz_syntax(calc, tmp_path):
     assert output.error_message() == (
         "Expected an element symbol in the xyz coordinates, but found: 999"
     )
+
+
+@pytest.mark.orca
+def test_block_syntax(calc_water):
+    """Test error_message for ORCA with a block option that ORCA cannot parse."""
+    # > Two biases in one sub-block, which ORCA does not read
+    calc_water.input.add_arbitrary_string("%geom\n  bias\n    { B 0 1 }\n    { B 0 2 }\n  end\nend")
+
+    # > write the input and run the calculation
+    calc_water.write_and_run()
+
+    # > get the output and check some results
+    output = calc_water.get_output()
+    assert not output.terminated_normally()
+    assert output.error_message().startswith("Invalid block syntax: Error in [GEOM] block")

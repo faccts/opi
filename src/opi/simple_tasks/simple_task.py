@@ -1,8 +1,8 @@
 import os
-import shutil
 import typing
 import warnings
 from abc import ABC, abstractmethod
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any, get_type_hints
 
@@ -12,6 +12,7 @@ from opi.core import Calculator
 from opi.input import Input
 from opi.input.simple_keywords import (
     ORCAKeyword,
+    Scf,
     SimpleKeywordBox,
     Solvent,
 )
@@ -411,14 +412,21 @@ class SimpleTask(ABC, typing.Generic[_RT]):
         self,
         working_dir: Path | str | os.PathLike[str] = Path("RUN"),
         strict: bool = False,
+        *,
+        basename: str | None = None,
+        keep: Iterable[Path] = (),
     ) -> Path:
         """
         Prepare the directory in which the calculation will be executed.
 
-        Without ``strict``, the directory is deleted and recreated, so that ORCA always starts
-        from an empty directory. This is destructive: any existing content of ``working_dir``
-        is lost. With ``strict``, nothing is written and the directory is only checked, so that
-        the output of an earlier calculation cannot be overwritten by accident.
+        Without ``strict``, the directory is created if it does not exist. If a ``basename`` is
+        given, the files of an earlier job with this basename (``<basename>.*`` and
+        ``<basename>_*``) are deleted with ``Output.cleanup_files()``, so that no stale output is
+        read. All other files are left untouched, so several tasks with different basenames can
+        share one directory, including jobs whose basename starts with ``<basename>_`` (e.g.
+        ``job_restart`` next to ``job``), as these are recognized by their own input file. With
+        ``strict``, nothing is written and the directory is only checked, so that the output of an
+        earlier calculation cannot be overwritten by accident.
 
         Parameters
         ----------
@@ -426,7 +434,12 @@ class SimpleTask(ABC, typing.Generic[_RT]):
             Directory in which the calculation will be executed. Defaults to "RUN".
         strict : bool, optional
             If True, ``working_dir`` must already exist and be empty. If False (the default),
-            ``working_dir`` is deleted and recreated. Defaults to False.
+            ``working_dir`` is created if needed and the files of the job are deleted.
+            Defaults to False.
+        basename : str, optional
+            Basename of the job whose files are deleted. If not given, nothing is deleted.
+        keep : Iterable[Path], optional
+            Files of the job that are not deleted, e.g. the structure file or the orbital input.
 
         Returns
         -------
@@ -454,12 +467,27 @@ class SimpleTask(ABC, typing.Generic[_RT]):
                 )
 
         else:
-            # Non-strict: recreate directory
-            if working_dir.exists():
-                shutil.rmtree(working_dir)
-            working_dir.mkdir()
+            # > Non-strict: create the directory and delete only the files of this job
+            working_dir.mkdir(parents=True, exist_ok=True)
+            if basename:
+                Output(basename, working_dir=working_dir, version_check=False).cleanup_files(
+                    keep=keep
+                )
 
         return working_dir
+
+    def _input_files(
+        self, structure: Structure | BaseStructureFile, moinp: Path | None
+    ) -> list[Path]:
+        """
+        Files that the calculation reads, which must not be deleted with the old job files: the
+        structure file and the orbital input file, given to ``run()`` or set on the task's input.
+        """
+        files = [structure.file] if isinstance(structure, BaseStructureFile) else []
+        for orbital_file in (moinp, self.input.moinp):
+            if orbital_file is not None:
+                files.append(Path(orbital_file))
+        return files
 
     def make_input(
         self,
@@ -483,7 +511,8 @@ class SimpleTask(ABC, typing.Generic[_RT]):
             Amount of memory to allocate. Overrides the value held by the task's input.
         moinp : pathlib.Path, optional
             Path to a molecular orbital input file. Overrides the value held by the task's
-            input.
+            input. If an orbital input file is set, ``MORead`` is added, so that ORCA reads the
+            initial guess from it.
 
         Returns
         -------
@@ -504,6 +533,10 @@ class SimpleTask(ABC, typing.Generic[_RT]):
 
         if moinp is not None:
             input_object.moinp = moinp
+
+        # > ORCA ignores the orbital input file unless the guess is read from it
+        if input_object.moinp is not None:
+            input_object.add_simple_keywords(Scf.MOREAD)
 
         return input_object
 
@@ -643,7 +676,8 @@ class SimpleTask(ABC, typing.Generic[_RT]):
             Path to a molecular orbital input file. Overrides the default if provided.
         strict : bool, optional
             If True, ``working_dir`` must already exist and be empty. If False (the default),
-            ``working_dir`` is deleted and recreated, so any existing content is lost.
+            ``working_dir`` is created if needed and the files of an earlier job with the same
+            basename are deleted. Other files, e.g. of jobs with other basenames, are kept.
 
         Returns
         -------
@@ -651,7 +685,12 @@ class SimpleTask(ABC, typing.Generic[_RT]):
             An instance of the configured results type containing the results
             of the calculation.
         """
-        working_dir = self.prepare_working_dir(working_dir, strict=strict)
+        working_dir = self.prepare_working_dir(
+            working_dir,
+            strict=strict,
+            basename=basename,
+            keep=self._input_files(structure, moinp),
+        )
         calculator = self.make_calculator(basename, structure, working_dir, ncores, memory, moinp)
         self.execute(calculator)
 

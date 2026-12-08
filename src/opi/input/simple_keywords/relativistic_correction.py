@@ -10,62 +10,78 @@ class RelativisticCorrection(SimpleKeywordBox):
     """Enum to store all simple keywords of type RelativisticCorrection."""
 
     AMFI = ORCAKeyword("amfi")
-    """ORCAKeyword: RelativisticCorrection."""
-    DBOC = ORCAKeyword("dboc")
-    """ORCAKeyword: RelativisticCorrection."""
+    """ORCAKeyword: SOC with the atomic mean-field approximation and one-center integrals."""
     DKH = ORCAKeyword("dkh")
-    """ORCAKeyword: RelativisticCorrection."""
+    """ORCAKeyword: Activate the second-order DKH Hamiltonian."""
     DKH1 = ORCAKeyword("dkh1")
-    """ORCAKeyword: RelativisticCorrection."""
+    """ORCAKeyword: Activate the first-order DKH Hamiltonian."""
     DKH2 = ORCAKeyword("dkh2")
-    """ORCAKeyword: RelativisticCorrection."""
+    """ORCAKeyword: Activate the second-order DKH Hamiltonian."""
     DLU_X2C = ORCAKeyword("dlu-x2c")
-    """ORCAKeyword: RelativisticCorrection."""
+    """ORCAKeyword: Activate the X2C Hamiltonian in the DLU approximation."""
     IORA = ORCAKeyword("iora")
-    """ORCAKeyword: RelativisticCorrection."""
+    """ORCAKeyword: Activate the IORA Hamiltonian."""
     IORA_RI = ORCAKeyword("iora/ri")
     """ORCAKeyword: RelativisticCorrection."""
     IORAMM_RI = ORCAKeyword("ioramm/ri")
     """ORCAKeyword: RelativisticCorrection."""
     NESC = ORCAKeyword("nesc")
-    """ORCAKeyword: RelativisticCorrection."""
-    NODBOC = ORCAKeyword("nodboc")
-    """ORCAKeyword: RelativisticCorrection."""
+    """
+    ORCAKeyword: Activate the normalized elimination of the small component (NESC) Hamiltonian.
+    """
     NOSOCENERGY = ORCAKeyword("nosocenergy")
     """ORCAKeyword: RelativisticCorrection."""
     REL1C = ORCAKeyword("rel1c")
-    """ORCAKeyword: RelativisticCorrection."""
+    """ORCAKeyword: Enable the one-center approximation."""
     RELDLU = ORCAKeyword("reldlu")
-    """ORCAKeyword: RelativisticCorrection."""
+    """ORCAKeyword: Enable the DLU approximation (X2C only)."""
     RELFULL = ORCAKeyword("relfull")
-    """ORCAKeyword: RelativisticCorrection."""
+    """ORCAKeyword: Disable the one-center and DLU approximations."""
+    RIJCOSX_SOMF = ORCAKeyword("rijcosx-somf")
+    """ORCAKeyword: SOMF with RI-J Coulomb and COSX exchange contributions."""
+    RIJK_SOMF = ORCAKeyword("rijk-somf")
+    """ORCAKeyword: SOMF with RI-J Coulomb and RI-K exchange contributions."""
+    RIJONX_SOMF = ORCAKeyword("rijonx-somf")
+    """ORCAKeyword: SOMF with RI-J Coulomb and fully analytical exchange contributions."""
     RI_SOMF = ORCAKeyword("ri-somf")
-    """ORCAKeyword: RelativisticCorrection."""
+    """
+    ORCAKeyword: SOMF with RI-J Coulomb and one-center exchange contributions (alias of ``RI-
+    SOMF(1X)``).
+    """
     RI_SOMF_1X = ORCAKeyword("ri-somf(1x)")
-    """ORCAKeyword: RelativisticCorrection."""
+    """ORCAKeyword: SOMF with RI-J Coulomb and one-center exchange contributions."""
     RI_SOMF_4X = ORCAKeyword("ri-somf(4x)")
-    """ORCAKeyword: RelativisticCorrection."""
+    """
+    ORCAKeyword: SOMF with RI-J Coulomb and fully analytical exchange contributions (equivalent
+    to ``RIJONX-SOMF``).
+    """
     RI_SOMF_4XS = ORCAKeyword("ri-somf(4xs)")
     """ORCAKeyword: RelativisticCorrection."""
     SOCENERGY = ORCAKeyword("socenergy")
     """ORCAKeyword: RelativisticCorrection."""
     SOMF = ORCAKeyword("somf")
-    """ORCAKeyword: RelativisticCorrection."""
+    """ORCAKeyword: SOMF with fully analytical Coulomb and exchange contributions."""
     SOMF_1X = ORCAKeyword("somf(1x)")
-    """ORCAKeyword: RelativisticCorrection."""
+    """ORCAKeyword: SOMF with seminumerical Coulomb and one-center exchange contributions."""
     SOMF_4X = ORCAKeyword("somf(4x)")
-    """ORCAKeyword: RelativisticCorrection."""
+    """ORCAKeyword: SOMF with seminumerical Coulomb and fully analytical exchange contributions."""
     SOMF_4XS = ORCAKeyword("somf(4xs)")
     """ORCAKeyword: RelativisticCorrection."""
     VEFF_SOC = ORCAKeyword("veff-soc")
-    """ORCAKeyword: RelativisticCorrection."""
+    """
+    ORCAKeyword: SOC effective potential with RI-J Coulomb, local X-alpha exchange and local DFT
+    correlation contributions.
+    """
     VEFF_2X_SOC = ORCAKeyword("veff(-2x)-soc")
-    """ORCAKeyword: RelativisticCorrection."""
+    """
+    ORCAKeyword: SOC effective potential as with ``VEFF-SOC``, but with the sign of the local
+    exchange contribution reversed.
+    """
     X2C = ORCAKeyword("x2c")
-    """ORCAKeyword: RelativisticCorrection."""
+    """ORCAKeyword: Activate the X2C Hamiltonian."""
     ZEFF_SOC = ORCAKeyword("zeff-soc")
-    """ORCAKeyword: RelativisticCorrection."""
+    """ORCAKeyword: SOC with the effective nuclear charge approximation."""
     ZORA = ORCAKeyword("zora")
-    """ORCAKeyword: RelativisticCorrection."""
+    """ORCAKeyword: Activate the ZORA Hamiltonian."""
     ZORA_RI = ORCAKeyword("zora/ri")
     """ORCAKeyword: RelativisticCorrection."""

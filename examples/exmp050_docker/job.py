@@ -6,7 +6,7 @@ from pathlib import Path
 
 from opi.core import Calculator
 from opi.input.blocks import BlockDocker
-from opi.input.simple_keywords import Sqm
+from opi.input.simple_keywords import ForceField
 from opi.input.structures import Properties, Structure
 
 
@@ -27,7 +27,7 @@ def run_exmp050(
     # > set up the calculator
     calc = Calculator(basename="job", working_dir=working_dir)
     calc.structure = structure
-    calc.input.add_simple_keywords(Sqm.GFN2_XTB)
+    calc.input.add_simple_keywords(ForceField.SURFF)
 
     calc.input.add_blocks(BlockDocker(guest=example_folder / "inp.xyz"))
 

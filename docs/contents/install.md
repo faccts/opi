@@ -28,7 +28,7 @@ For parallel calculations also [Open MPI](https://www.open-mpi.org/) is required
 For most modern operating system Open MPI can usually be installed directly with the systems package manager.
 Otherwise, a suitable version has be obtained and compiled from their website.
 
-**Note that OPI is first introduced with ORCA 6.1 and is not compatible with earlier versions.
+**OPI 3 requires ORCA 7.
 The minimal supported ORCA version is always stored in [ORCA_MINIMAL_VERSION](https://github.com/faccts/opi/blob/main/src/opi/__init__.py)**
 
 

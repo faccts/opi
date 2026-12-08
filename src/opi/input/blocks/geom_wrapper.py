@@ -43,16 +43,14 @@ class GeomWrapper(CaseInsensitiveLiteralModel):
         # Mode A requires atom1, atom2, atom3; atom4 must be None
         elif obj.mode == "a":
             if (
-                not all(x is not None for x in [obj.atom1 and obj.atom2 and obj.atom3])
+                not all(x is not None for x in [obj.atom1, obj.atom2, obj.atom3])
                 or obj.atom4 is not None
             ):
                 raise ValueError("Wrong format for mode A")
 
         # Mode D requires all atoms
         elif obj.mode == "d":
-            if not all(
-                x is not None for x in [obj.atom1 and obj.atom2 and obj.atom3 and obj.atom4]
-            ):
+            if not all(x is not None for x in [obj.atom1, obj.atom2, obj.atom3, obj.atom4]):
                 raise ValueError("Wrong format for mode D")
 
 

@@ -1,12 +1,58 @@
+from collections.abc import Iterator
+
 __all__ = ("ORCAKeyword", "SimpleKeywordBox")
 
 
-class SimpleKeywordBox:
+class _SimpleKeywordBoxMeta(type):
+    """
+    Metaclass of ``SimpleKeywordBox`` that supports membership tests and iteration on the
+    keyword group itself, e.g. ``Scf.TIGHTSCF in ScfThreshold`` or ``list(Irc)``.
+    """
+
+    def __contains__(cls, item: object) -> bool:
+        """
+        Whether a keyword belongs to this group, including inherited groups.
+
+        Parameters
+        ----------
+        item : object
+            ``ORCAKeyword`` or string, resolved like in ``SimpleKeywordBox.find_keyword()``. Other
+            types are never contained.
+        """
+        if not isinstance(item, ORCAKeyword | str):
+            return False
+        try:
+            cls.find_keyword(item)  # type: ignore[attr-defined]
+        except ValueError:
+            return False
+        return True
+
+    def __iter__(cls) -> Iterator["ORCAKeyword"]:
+        """
+        Iterate over the keywords of this group and of the inherited groups, each once. Like
+        attribute access, an attribute name defined in several groups yields only the keyword of
+        the first group in method resolution order.
+        """
+        seen_names: set[str] = set()
+        seen: set[ORCAKeyword] = set()
+        for klass in cls.__mro__:
+            for name, value in vars(klass).items():
+                if name.startswith("_") or not isinstance(value, ORCAKeyword) or name in seen_names:
+                    continue
+                seen_names.add(name)
+                if value not in seen:
+                    seen.add(value)
+                    yield value
+
+
+class SimpleKeywordBox(metaclass=_SimpleKeywordBoxMeta):
     """
     Base class for groups of related ``ORCAKeyword`` constants.
 
     Each concrete subclass (e.g. ``Task``, ``Dft``, ``BasisSet``) declares its
-    members as class-level ``ORCAKeyword`` attributes.
+    members as class-level ``ORCAKeyword`` attributes. Groups support membership tests and
+    iteration, e.g. ``"tightscf" in Scf`` or ``for keyword in Irc: ...``; both include the
+    keywords of inherited groups.
     """
 
     @classmethod

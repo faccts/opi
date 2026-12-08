@@ -35,24 +35,26 @@ class ThermochemistryEnergy(GetItem):
         Scaling factor of the frequencies
     freq: list[list[StrictFiniteFloat]] | None, default = None
         list of all frequencies
-    zpe: StrictPositiveFloat | None, default = None
+    zpe: StrictNonNegativeFloat | None, default = None
         Zero point energy
     innerenergyu: StrictFiniteFloat | None, default = None
         Inner Energy of the system
     enthalpyh: StrictFiniteFloat | None, default = None
         Enthalpy of the system
     qel: StrictFiniteFloat | None, default = None
-        Gibbs electron energy
+        Electronic entropy contribution T*S_el in Eh
     qrot: StrictNonNegativeFloat | None, default = None
-        Gibbs energy for Rotations
+        Rotational entropy contribution T*S_rot in Eh
     qvib: StrictNonNegativeFloat | None, default = None
-        Gibbs energy for vibration
+        Vibrational entropy contribution T*S_vib in Eh
     entropys: StrictFiniteFloat | None, default = None
-        Entropy of the system
+        Total entropy term T*S of the system in Eh
     freeenergyg: StrictFiniteFloat | None, default = None
         Gibbs (free) energy of the system
     islinear: StrictBool | None, default = None
         Is the molecular linear (true), else false
+    qtrans: StrictFiniteFloat | None, default = None
+        Translational entropy contribution T*S_trans in Eh
     """
 
     temperature: StrictNonNegativeFloat | None = None
@@ -66,7 +68,7 @@ class ThermochemistryEnergy(GetItem):
     numoffreqs: StrictNonNegativeInt | None = None
     freqscalingfactor: StrictPositiveFloat | None = None
     freq: list[list[StrictFiniteFloat]] | None = None
-    zpe: StrictPositiveFloat | None = None
+    zpe: StrictNonNegativeFloat | None = None
     innerenergyu: StrictFiniteFloat | None = None
     enthalpyh: StrictFiniteFloat | None = None
     qel: StrictFiniteFloat | None = None
@@ -75,3 +77,4 @@ class ThermochemistryEnergy(GetItem):
     entropys: StrictFiniteFloat | None = None
     freeenergyg: StrictFiniteFloat | None = None
     islinear: StrictBool | None = None
+    qtrans: StrictFiniteFloat | None = None

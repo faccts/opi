@@ -36,7 +36,7 @@ def run_exmp057(working_dir: Path | None = Path("RUN")) -> Output:
     calc.run()
 
     output = calc.get_output()
-    if not output.terminated_normally() and output.geometry_optimization_converged():
+    if not output.terminated_normally() or not output.geometry_optimization_converged():
         print(f"ORCA calculation failed, see output file: {output.get_outfile()}")
         print(output.error_message())
         sys.exit(1)

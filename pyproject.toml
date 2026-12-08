@@ -9,7 +9,7 @@ dependencies = [
     "numpy>=2.2.6,<3",
     "platformdirs>=4.3.8,<5",
     "pydantic>=2.11.5,<3",
-    "rdkit>=2025.3.2,<2026",
+    "rdkit>=2025.3.2,<2027",
     "semantic-version>=2.10.0,<3",
 ]
 requires-python = ">=3.11"
@@ -42,7 +42,7 @@ ase = [
     "ase<4,>=3.23",
 ]
 molbar = [
-    "molbar~=1.1",
+    "molbar>=1.1,<1.2",
 ]
 pyscf = [
     "pyscf>=2.6,<3",
@@ -97,6 +97,7 @@ tests = [
     "ase<4,>=3.23",
     "hypothesis>=6.133.0,<7",
     "jsonschema>=4.24.0,<5",
+    "molbar>=1.1,<1.2",
     "pyscf>=2.6,<3",
     "pytest>=9,<10",
     "pytest-randomly>=4,<5",

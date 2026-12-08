@@ -13,4 +13,9 @@ def test_exmp027_scan(example_input_file, tmp_path) -> None:
     structure = Structure.from_xyz(input_file)
 
     # Run the example in tmp_path
-    run_exmp027(structure=structure, working_dir=tmp_path)
+    output = run_exmp027(structure=structure, working_dir=tmp_path)
+
+    # > The optimization with the constraints terminated normally and the energy is parsed
+    assert output.terminated_normally()
+    output.parse()
+    assert output.get_final_energy() < 0

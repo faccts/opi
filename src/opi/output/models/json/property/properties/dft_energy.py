@@ -27,6 +27,8 @@ class DftEnergy(GetItem):
         Calculated exchange-correlation energy
     finalen: StrictFiniteFloat | None, default = None
         Total calculated energy
+    eembed: StrictFiniteFloat | None, default = None
+        Embedding energy
     """
 
     nalphael: StrictNonNegativeInt | None = None
@@ -37,3 +39,4 @@ class DftEnergy(GetItem):
     ecnl: StrictFiniteFloat | None = None
     exc: StrictFiniteFloat | None = None
     finalen: StrictFiniteFloat | None = None
+    eembed: StrictFiniteFloat | None = None

@@ -60,7 +60,16 @@ and
 
     tests/json_files/gbw
 
-To update these JSON fixtures, run:
+Other JSON files written by ORCA (e.g. the openCOSMO-RS output) are stored under:
+
+    tests/json_files/other
+
+The files `tests/json_files/property/probe_*.property.json` do not come from
+examples but from small standalone ORCA runs that cover properties no example
+writes. Their inputs are listed in `tests/unit/test_output_probe_fixtures.py`;
+`json_gen` does not update them.
+
+To update the example JSON fixtures, run:
 
     uv run nox -s json_gen
 

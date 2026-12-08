@@ -51,7 +51,9 @@ def run_exmp026(
 
     # > Print hl gap for scan
     for index, gbw in enumerate(output_bond.results_gbw[1:], start=1):
-        print(index, output_bond.get_hl_gap(index))
+        gaps = output_bond.get_hl_gap(index)
+        if gaps is not None:
+            print(index, f"{gaps[0]:.2f} eV")
 
     # > Plot mos for scan
     for index, gbw in enumerate(output_bond.results_gbw[1:], start=1):

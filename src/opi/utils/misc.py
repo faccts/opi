@@ -34,12 +34,22 @@ def add_to_env(
     env: dict[str, str] | os._Environ[str] | None = None,
 ) -> None:
     """
+    Add a value to a path-like environment variable such as `PATH` or `LD_LIBRARY_PATH`.
+
+    Empty entries are removed from the variable, as programs read an empty entry as the
+    current working directory and would then, e.g., load shared libraries from it. The value is
+    not added if it is already the first (prepend) or last (append) entry.
+
     Parameters
     ----------
     variable : str
+        Name of the environment variable.
     value : str
+        Value to add.
     prepend : bool, default: False
-    env : dict[str | str] | os._Environ[str] | None, default: None
+        Whether the value is added in front of the other entries instead of after them.
+    env : dict[str, str] | os._Environ[str] | None, default: None
+        Environment to modify. If not given, `os.environ` is modified.
     """
     if not isinstance(variable, str):
         raise TypeError(f"'variable' parameter is not a string, but: {type(variable)}")
@@ -50,8 +60,8 @@ def add_to_env(
     if env is None:
         env = os.environ
 
-    # > Get current values
-    current_values = env.get(variable, "").split(os.pathsep)
+    # > Get current values without empty entries, which would stand for the working directory
+    current_values = [v for v in env.get(variable, "").split(os.pathsep) if v]
     # > Check if values is already at desired end of the list
     desired_pos = 0 if prepend else -1
     try:
@@ -63,7 +73,7 @@ def add_to_env(
     if do_add:
         insert_pos = 0 if prepend else len(current_values)
         current_values.insert(insert_pos, value)
-        env[variable] = os.pathsep.join(current_values)
+    env[variable] = os.pathsep.join(current_values)
 
 
 def get_filesize(file: Path, /) -> int | None:

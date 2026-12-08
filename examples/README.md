@@ -60,7 +60,7 @@ python3 job.py
 - exmp037_s2: Get the S² expectation value from an unrestricted calculation
 - exmp038_integrals: Get integrals from a calculation
 - exmp039_neb: Perform a transition state search with NEB
-- exmp040_xzyfraglib: Assign fragments with external fragment library (frag_lib.xyz)
+- exmp040_xyzfraglib: Assign fragments with external fragment library (frag_lib.xyz)
 - exmp041_graph: How to print overview of the available results in output
 - exmp042_element: Access cardinal numbers of a structure
 - exmp043_dummy_atom: Perform a calculation with a dummy atom
@@ -70,11 +70,11 @@ python3 job.py
 - exmp047_trj: Perform calculations on all structures of a multi-xyz (trj) file
 - exmp048_loc_gbw: Read localized MO coefficients and transform integrals in LMO basis
 - exmp049_arbitrary_block_variable: Use arbitrary block variable in the SCF block
-- exmp050_docker: Use DOCKER to dock water with water
+- exmp050_docker: Use DOCKER to dock water with water on the SURFF force field
 - exmp051_libxc: Shows modification of DFT LibXC parameters via the method block
 - exmp052_densities: Perform UHF calculation and obtain density and spin-density in AO-basis
 - exmp053_opencosmors: Run OpenCOSMO-RS task 
-- exmp054_fcidump: Run a CASSCF calculation and export the active integrals in an FCIDUMP file
+- exmp054_casscf_fcidump: Export the active integrals in an FCIDUMP file from a CASSCF dry run and from a full CASSCF calculation
 - exmp055_gfnff_fallback: Perform a GFN-FF optimization and retrieve the energy, gradient, and structure.
 - exmp056_optts_freq: Perform a GFN2-xTB transition-state optimisation and frequency calculation, retrieve imaginary frequencies.
 - exmp057_to_ase: Convert an optimized Structure into an ASE Atoms object
@@ -88,5 +88,31 @@ python3 job.py
 - exmp065_pyscf_roundtrip: Convert a heavy-element HF wavefunction (BiH3, def2-QZVPP with ECP) from ORCA to PySCF and back, reusing PySCF's orbitals as ORCA SCF guess (requires PySCF)
 - exmp066_add_basis_shells: Add a diffuse s and p shell to oxygen in water with explicit `BasisShell` objects in `%basis` (`addgto`)
 - exmp067_neb_simpletask: GFN2-xTB climbing-image NEB of the ethane rotation using the `NebTask` functionality
+- exmp068_surff: Optimize caffeine with the SURFF force field from Cartesian coordinates, from a mol file and from a distorted geometry with a fixed topology
+- exmp069_surff_rdkit_topology: Optimize the same geometry with SURFF topologies from RDKit, which give cyclohexene or butadiene and ethylene
+- exmp070_surff_goat_simpletask: Search for conformers of ibuprofen with GOAT on the SURFF force field via the simple task interface
+- exmp071_surff_protein: Optimize the hydrogen positions of a protein with more than 1000 atoms with the SURFF force field via the simple task interface
+- exmp072_qm_xtb_surff: Perform a QM/SURFF optimization of phenol in a water cluster with GFN2-xTB in the QM region
+- exmp073_qm_dft_surff: Perform a QM/SURFF single-point calculation of phenol in a water cluster with r²SCAN-3c in the QM region
+- exmp074_dhs_sn2: Find the transition state of the SN2 reaction Cl⁻ + CH₃Br with the Dewar-Healy-Stewart (DHS) method at GFN2-xTB
+- exmp075_irc_sn2: Follow the intrinsic reaction coordinate (IRC) from the SN2 transition state to the reactant and product complexes
+- exmp076_psa: Compute the polar and non-polar surface area of methanol
+- exmp077_coach: Compute the vertical ionization potential of benzene with the COACH functional using RIJCOSX and RIJK
+- exmp078_tddft_hessian: Optimize the first excited state of LiH and compute analytic TD-DFT (TDA) frequencies
+- exmp079_deltascf: Compute spin-purified DeltaSCF singlet and triplet excitation energies of the lowest single excitations of formaldehyde
+- exmp080_rpa_sigma: Compute the RI-RPA correlation energy and its sigma-functional correction on top of PBE, and optimize the structure with RI-RPA in C-PCM water
+- exmp081_dlpno_ccsdt_cpcm: Perform DLPNO-CCSD(T) single-point calculations of water in the gas phase and with C-PCM(water)
+- exmp082_autoci_gradient: Compute the analytic CCSD(T) gradient of HF with the AUTOCI module
+- exmp083_autoci_nmr: Compute CCSD(T) NMR shieldings of HF with the AUTOCI module and compare them to Hartree-Fock
+- exmp084_steom: Compute excitation energies with DLPNO-STEOM-CCSD for CO and the K-edge core excitations of the NO radical with UHF STEOM-CCSD
+- exmp085_ip_eom: Compute alpha and beta ionization energies of the OH radical with open-shell IP-EOM-DLPNO-CCSD
+- exmp086_xray: Compute core ionization (XPS) and core excitation (XAS) energies of CO with IP-EOM-DLPNO-CCSD and STEOM-CCSD
+- exmp087_avas: Generate active spaces with the AVAS procedure for the Co 3d orbitals of [CoCl₄]²⁻ and the π system of benzene
+- exmp088_cas_entropy: Select the active space of stretched N₂ from the CASSCF single-orbital entropies and mutual correlations
+- exmp089_casdft: Compute the singlet and triplet states of N₂ with multiconfiguration pair-density functional theory (MC-PDFT, ctPBE) on top of a state-averaged CASSCF
+- exmp090_ice_nevpt2: Compute the FIC-NEVPT2 energy of N₂ on top of a CASSCF reference with ICE-CI as CI solver
+- exmp091_autoci_mr: Compute AUTOCI multireference energies (RIC-MRCCSD, FIC-NEVPTX(SD)) on top of CASSCF for N₂
+- exmp092_rasci: Perform an MRCISD-type RASCI calculation on top of a CASSCF(2,2) reference for F₂
+- exmp093_mcrpa: Compute excitation energies of the OH radical from CASSCF linear response (MC-RPA)
 
 

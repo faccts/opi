@@ -1,13 +1,10 @@
-from opi.output.models.base.strict_types import (
-    StrictFiniteFloat,
-    StrictNonNegativeFloat,
-)
+from opi.output.models.base.strict_types import StrictNonNegativeFloat
 from opi.output.models.json.property.properties.population_analysis import (
-    PopulationAnalysisWithAtomicCharges,
+    PopulationAnalysisWithAtomicSpin,
 )
 
 
-class HirshfeldPopulationAnalysis(PopulationAnalysisWithAtomicCharges):
+class HirshfeldPopulationAnalysis(PopulationAnalysisWithAtomicSpin):
     """
     Has the Information about the Hirshfeld population analysis
 
@@ -17,10 +14,9 @@ class HirshfeldPopulationAnalysis(PopulationAnalysisWithAtomicCharges):
         Density of alpha electrons
     densb: StrictNonNegativeFiniteFloat | None, default = None
         Density of beta electrons
-    spin: list[list[StrictFiniteFloat]] | None, default = None
-        list of the spin densities, at the atoms
+    atomicspin: list[list[StrictFiniteFloat]] | None, default = None
+        Spin populations of the atoms
     """
 
     densa: StrictNonNegativeFloat | None = None
     densb: StrictNonNegativeFloat | None = None
-    spin: list[list[StrictFiniteFloat]] | None = None

@@ -123,6 +123,9 @@ def test_get_nelectrons_not_spin_resolved(output_object_factory, task: str, expe
     [
         ("cipsi", (5, 5)),
         ("roci", (6, 5)),
+        # > Triplet with 16 and quartet with 97 electrons
+        ("probe_pop_open_job", (9, 7)),
+        ("avas_cocl4", (50, 47)),
     ],
 )
 def test_get_nelectrons_spin_resolved(
@@ -167,3 +170,17 @@ def test_get_timings_negative_clamped():
     timings = CalculationTiming.model_validate({"scf": -1.0e-6, "sum": 1.0})
     assert timings.scf == 0.0
     assert timings.sum == pytest.approx(1.0)
+
+
+@pytest.mark.unit
+@pytest.mark.output
+@pytest.mark.parametrize("task", ["epr", "densities"])
+def test_get_s2_uhf_from_property_json(output_object_factory, task: str):
+    """For UHF, S² is read from the property JSON with the ideal doublet value."""
+    output_object = output_object_factory(task)
+
+    expec_s2, ideal_s2 = output_object.get_s2()
+
+    # > A doublet with a little spin contamination
+    assert isinstance(expec_s2, float) and 0.75 <= expec_s2 < 0.8
+    assert ideal_s2 == pytest.approx(0.75)

@@ -7,13 +7,13 @@
 [![JCTC Paper](https://img.shields.io/badge/JCTC-10.1021%2Facs.jctc.5c02141-blue?logo=doi)](https://doi.org/10.1021/acs.jctc.5c02141)
 
 The ORCA Python Interface (OPI) is a Python library to create input and parse output of [ORCA](https://www.faccts.de/orca/). It is designed as an open source community effort to make ORCA calculations as accessible as possible and is consistently supported by [FACCTs](https://www.faccts.de/), the co-developers of the ORCA quantum chemistry program package. Note that OPI is first introduced with ORCA 6.1 and is not compatible with earlier versions. 
-OPI version 2.0 and upward requires ORCA 6.1.1 as minimal ORCA version.
+OPI version 3.0 and upward requires ORCA 7.0.0 as minimal ORCA version.
 
 ### Helpful Links
 
 - **OPI:**
 
-  - Documentation (stable): https://www.faccts.de/docs/opi/2.0/docs
+  - Documentation (stable): https://www.faccts.de/docs/opi/3.0/docs
   - Documentation (nightly): https://www.faccts.de/docs/opi/nightly/docs
   - Source code: https://www.github.com/faccts/opi
   - Bug reports: https://www.github.com/faccts/opi/issues
@@ -22,8 +22,8 @@ OPI version 2.0 and upward requires ORCA 6.1.1 as minimal ORCA version.
 
 - **ORCA:**
 
-  - Manual: https://www.faccts.de/docs/orca/6.1/manual/
-  - Tutorials: https://www.faccts.de/docs/orca/6.1/tutorials/
+  - Manual: https://www.faccts.de/docs/orca/7.0/manual/
+  - Tutorials: https://www.faccts.de/docs/orca/7.0/tutorials/
   - ORCA Forum: https://orcaforum.kofo.mpg.de/
 
 ## Installation
@@ -44,7 +44,7 @@ source .venv/bin/activate
 python3 -m pip install .
 ```
 
-More details about the installation can be found in the [documentation](https://www.faccts.de/docs/opi/2.0/docs/contents/install.html).
+More details about the installation can be found in the [documentation](https://www.faccts.de/docs/opi/3.0/docs/contents/install.html).
 
 ### ORCA and Open MPI
 
@@ -53,7 +53,7 @@ Details on how to install ORCA can be found in its manual or tutorials. See [Hel
 For most modern operating system Open MPI can usually be installed directly with the systems package manager.
 Otherwise, a suitable version has to be obtained and compiled from their [website](https://www.open-mpi.org/).
 
-**Note that OPI is first introduced with ORCA 6.1 and is not compatible with earlier versions.
+**OPI 3 requires ORCA 7.
 The minimal supported ORCA version is always stored in [ORCA_MINIMAL_VERSION](https://github.com/faccts/opi/blob/main/src/opi/__init__.py)**
 
 ## Documentation

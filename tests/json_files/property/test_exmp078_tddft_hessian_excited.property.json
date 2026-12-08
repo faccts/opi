@@ -1,0 +1,3181 @@
+{
+    "Calculation_Info": {
+        "Charge": 0,
+        "Mult": 1,
+        "NumOfAtoms": 2,
+        "NumOfAuxCBasisFuncts": 0,
+        "NumOfAuxJBasisFuncts": 60,
+        "NumOfAuxJKBasisFuncts": 0,
+        "NumOfBasisFuncts": 14,
+        "NumOfCABSBasisFuncts": 0,
+        "NumOfElectrons": 4
+    },
+    "Calculation_Status": {
+        "Status": "NORMAL TERMINATION",
+        "progName": "ProgCIS",
+        "version": "7.0.0+f"
+    },
+    "Calculation_Timings": {
+        "CIS": 3.074963,
+        "CISRESP": 0.36528199999999966,
+        "GSTEP": 0.014077999999998661,
+        "GTOINT": 0.4107039999999998,
+        "PROP": 1.006945,
+        "PROPINT": 0.561911,
+        "RESPONSE": 0.1321949999999994,
+        "SCF": 1.3382580000000002,
+        "SUM": 6.904335999999998
+    },
+    "Geometries": [
+        {
+            "Absorption_Spectrum": [
+                {
+                    "DensLevel": 0,
+                    "DensType": 3,
+                    "Density_name": "Tdens-CIS",
+                    "DeriType": 0,
+                    "DoHigherMoments": false,
+                    "ExcitationEnergies": [
+                        [
+                            3.693428523036184,
+                            29789.513147113554,
+                            335.68860124083454,
+                            0.07042505617911016,
+                            0.7782862966091565,
+                            1.9236694712549808e-11,
+                            0.0,
+                            3.2664909311519035e-10,
+                            0.0,
+                            -0.882205359657918,
+                            0.0
+                        ]
+                    ],
+                    "Method": 20,
+                    "Multiplicities": [
+                        [
+                            1.0,
+                            1.0
+                        ]
+                    ],
+                    "NTrans": 1,
+                    "PointGroup": "C1",
+                    "RelCorrection": 1,
+                    "Representation": "Length",
+                    "States": [
+                        [
+                            0,
+                            0,
+                            1,
+                            0
+                        ]
+                    ],
+                    "Temperature": 298.15
+                },
+                {
+                    "DensLevel": 0,
+                    "DensType": 3,
+                    "Density_name": "Tdens-CIS",
+                    "DeriType": 0,
+                    "DoHigherMoments": false,
+                    "ExcitationEnergies": [
+                        [
+                            3.693428523036184,
+                            29789.513147113554,
+                            335.68860124083454,
+                            0.014739049321026317,
+                            0.003000819052333575,
+                            2.9151886083221175e-11,
+                            0.0,
+                            -8.649594161355036e-11,
+                            0.0,
+                            0.054779732130903806,
+                            0.0
+                        ]
+                    ],
+                    "Method": 20,
+                    "Multiplicities": [
+                        [
+                            1.0,
+                            1.0
+                        ]
+                    ],
+                    "NTrans": 1,
+                    "PointGroup": "C1",
+                    "RelCorrection": 1,
+                    "Representation": "Velocity",
+                    "States": [
+                        [
+                            0,
+                            0,
+                            1,
+                            0
+                        ]
+                    ],
+                    "Temperature": 298.15
+                }
+            ],
+            "DFT_Energy": {
+                "eCNL": 0.0,
+                "eCorr": -0.08445984312982119,
+                "eExchange": -1.5854018501431095,
+                "eXC": -1.6698616932729307,
+                "finalEn": -8.043812500913695,
+                "nAlphaEl": 2,
+                "nBetaEl": 2,
+                "nTotalEl": 4
+            },
+            "ECD_Spectrum": [
+                {
+                    "DensLevel": 0,
+                    "DensType": 3,
+                    "Density_name": "Tdens-CIS",
+                    "DeriType": 0,
+                    "DoHigherMoments": false,
+                    "ExcitationEnergies": [
+                        [
+                            3.693428523036184,
+                            29789.513147113554,
+                            335.68860124083454,
+                            0.0,
+                            9.35440364397992e-11,
+                            0.0,
+                            -7.715226481804189e-12,
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    ],
+                    "Method": 20,
+                    "Multiplicities": [
+                        [
+                            1.0,
+                            1.0
+                        ]
+                    ],
+                    "NTrans": 1,
+                    "PointGroup": "C1",
+                    "RelCorrection": 1,
+                    "Representation": "Length",
+                    "States": [
+                        [
+                            0,
+                            0,
+                            1,
+                            0
+                        ]
+                    ],
+                    "Temperature": 298.15
+                },
+                {
+                    "DensLevel": 0,
+                    "DensType": 3,
+                    "Density_name": "Tdens-CIS",
+                    "DeriType": 0,
+                    "DoHigherMoments": false,
+                    "ExcitationEnergies": [
+                        [
+                            3.693428523036184,
+                            29789.513147113554,
+                            335.68860124083454,
+                            0.0,
+                            9.35440364397992e-11,
+                            0.0,
+                            -7.715226481804189e-12,
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    ],
+                    "Method": 20,
+                    "Multiplicities": [
+                        [
+                            1.0,
+                            1.0
+                        ]
+                    ],
+                    "NTrans": 1,
+                    "PointGroup": "C1",
+                    "RelCorrection": 1,
+                    "Representation": "Velocity",
+                    "States": [
+                        [
+                            0,
+                            0,
+                            1,
+                            0
+                        ]
+                    ],
+                    "Temperature": 298.15
+                }
+            ],
+            "Energy": [
+                {
+                    "Method": "SCF",
+                    "Mult": [
+                        [
+                            1
+                        ]
+                    ],
+                    "totalEnergy": [
+                        [
+                            -8.043812500913695
+                        ]
+                    ]
+                },
+                {
+                    "Block": [
+                        [
+                            0
+                        ]
+                    ],
+                    "Method": "TDA/CIS",
+                    "Mult": [
+                        [
+                            1
+                        ]
+                    ],
+                    "NBlocks": 1,
+                    "NRoots": [
+                        [
+                            1
+                        ]
+                    ],
+                    "NTotalRoots": 1,
+                    "RelCorr": "None",
+                    "Root": [
+                        [
+                            0
+                        ]
+                    ],
+                    "dCorr": 0,
+                    "e0": -8.043812500913695,
+                    "mode": "TDA",
+                    "multP1": false,
+                    "totalEnergy": [
+                        [
+                            -7.908081491992033
+                        ]
+                    ]
+                }
+            ],
+            "Geometry": {
+                "Coordinates": {
+                    "Cartesians": [
+                        [
+                            "Li",
+                            0.0,
+                            0.0,
+                            0.0
+                        ],
+                        [
+                            "H",
+                            0.0,
+                            0.0,
+                            3.023561814274
+                        ]
+                    ],
+                    "Type": "Cartesians",
+                    "Units": "a.u."
+                },
+                "NAtoms": 2,
+                "NCorelessECP": 0,
+                "NGhostAtoms": 0
+            },
+            "Loewdin_Population_Analysis": [
+                {
+                    "ATNO": [
+                        [
+                            3
+                        ],
+                        [
+                            1
+                        ]
+                    ],
+                    "AtomicCharges": [
+                        [
+                            0.2619060111640694
+                        ],
+                        [
+                            -0.26190601116407985
+                        ]
+                    ],
+                    "Irrep": 0,
+                    "Level": "Relaxed density",
+                    "Method": "SCF",
+                    "Mult": 1,
+                    "NAtoms": 2,
+                    "State": -1
+                },
+                {
+                    "ATNO": [
+                        [
+                            3
+                        ],
+                        [
+                            1
+                        ]
+                    ],
+                    "AtomicCharges": [
+                        [
+                            0.07306080293337214
+                        ],
+                        [
+                            -0.07306080293338368
+                        ]
+                    ],
+                    "Irrep": 0,
+                    "Level": "Relaxed density",
+                    "Method": "TDA/CIS",
+                    "Mult": 1,
+                    "NAtoms": 2,
+                    "State": 1
+                }
+            ],
+            "Mayer_Population_Analysis": [
+                {
+                    "ATNO": [
+                        [
+                            3
+                        ],
+                        [
+                            1
+                        ]
+                    ],
+                    "BVA": [
+                        [
+                            0.8934863490730707
+                        ],
+                        [
+                            0.8934863490730707
+                        ]
+                    ],
+                    "BondOrders": [
+                        [
+                            0.8934863490730707
+                        ]
+                    ],
+                    "FA": [
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ]
+                    ],
+                    "Irrep": 0,
+                    "Level": "Relaxed density",
+                    "Method": "SCF",
+                    "Mult": 1,
+                    "NA": [
+                        [
+                            2.67459929358201
+                        ],
+                        [
+                            1.3254007064179967
+                        ]
+                    ],
+                    "NAtoms": 2,
+                    "NBondOrdersPrint": 1,
+                    "QA": [
+                        [
+                            0.32540070641799
+                        ],
+                        [
+                            -0.3254007064179967
+                        ]
+                    ],
+                    "State": -1,
+                    "VA": [
+                        [
+                            0.8934863490730588
+                        ],
+                        [
+                            0.8934863490730645
+                        ]
+                    ],
+                    "ZA": [
+                        [
+                            3.0
+                        ],
+                        [
+                            1.0
+                        ]
+                    ],
+                    "bondThresh": 0.1,
+                    "components": [
+                        [
+                            0,
+                            3,
+                            1,
+                            1
+                        ]
+                    ]
+                },
+                {
+                    "ATNO": [
+                        [
+                            3
+                        ],
+                        [
+                            1
+                        ]
+                    ],
+                    "BVA": [
+                        [
+                            0.2059309592378846
+                        ],
+                        [
+                            0.20593095923788463
+                        ]
+                    ],
+                    "BondOrders": [
+                        [
+                            0.2059309592378846
+                        ]
+                    ],
+                    "FA": [
+                        [
+                            0.007177820179667921
+                        ],
+                        [
+                            0.7138925010433401
+                        ]
+                    ],
+                    "Irrep": 0,
+                    "Level": "Relaxed density",
+                    "Method": "TDA/CIS",
+                    "Mult": 1,
+                    "NA": [
+                        [
+                            2.6550702373377764
+                        ],
+                        [
+                            1.3449297626622327
+                        ]
+                    ],
+                    "NAtoms": 2,
+                    "NBondOrdersPrint": 1,
+                    "QA": [
+                        [
+                            0.34492976266222364
+                        ],
+                        [
+                            -0.34492976266223274
+                        ]
+                    ],
+                    "State": 1,
+                    "VA": [
+                        [
+                            0.21310877941755252
+                        ],
+                        [
+                            0.9198234602812247
+                        ]
+                    ],
+                    "ZA": [
+                        [
+                            3.0
+                        ],
+                        [
+                            1.0
+                        ]
+                    ],
+                    "bondThresh": 0.1,
+                    "components": [
+                        [
+                            0,
+                            3,
+                            1,
+                            1
+                        ]
+                    ]
+                }
+            ],
+            "Mulliken_Population_Analysis": [
+                {
+                    "ATNO": [
+                        [
+                            3
+                        ],
+                        [
+                            1
+                        ]
+                    ],
+                    "AtomicCharges": [
+                        [
+                            0.32540070641799
+                        ],
+                        [
+                            -0.3254007064179971
+                        ]
+                    ],
+                    "Irrep": 0,
+                    "Level": "Relaxed density",
+                    "Method": "SCF",
+                    "Mult": 1,
+                    "NAtoms": 2,
+                    "State": -1
+                },
+                {
+                    "ATNO": [
+                        [
+                            3
+                        ],
+                        [
+                            1
+                        ]
+                    ],
+                    "AtomicCharges": [
+                        [
+                            0.34492976266222497
+                        ],
+                        [
+                            -0.34492976266223274
+                        ]
+                    ],
+                    "Irrep": 0,
+                    "Level": "Relaxed density",
+                    "Method": "TDA/CIS",
+                    "Mult": 1,
+                    "NAtoms": 2,
+                    "State": 1
+                }
+            ],
+            "Nuclear_Gradient": [
+                {
+                    "Irrep": 0,
+                    "Level": "Relaxed density",
+                    "Method": "TDA/CIS",
+                    "Mult": 1,
+                    "NAtoms": 2,
+                    "State": 1,
+                    "grad": [
+                        [
+                            4.035968050419196e-09
+                        ],
+                        [
+                            8.718830855451805e-09
+                        ],
+                        [
+                            0.017716864874700675
+                        ],
+                        [
+                            -2.1033442618299004e-09
+                        ],
+                        [
+                            1.5751010951573968e-09
+                        ],
+                        [
+                            -0.01755188690846604
+                        ]
+                    ],
+                    "gradNorm": 0.024939046393879685
+                },
+                {
+                    "Irrep": 0,
+                    "Level": "Relaxed density",
+                    "Method": "TDA/CIS",
+                    "Mult": 1,
+                    "NAtoms": 2,
+                    "State": 0,
+                    "grad": [
+                        [
+                            4.035968050419196e-09
+                        ],
+                        [
+                            8.718830855451805e-09
+                        ],
+                        [
+                            0.017716864874700675
+                        ],
+                        [
+                            -2.1033442618299004e-09
+                        ],
+                        [
+                            1.5751010951573968e-09
+                        ],
+                        [
+                            -0.01755188690846604
+                        ]
+                    ],
+                    "gradNorm": 0.024939046393879685
+                }
+            ],
+            "SCF_Timings": {
+                "COSX": 0.08908399999999997,
+                "DENS": 0.0008109999999999853,
+                "DIIS": 0.0007170000000000301,
+                "ETOT": 0.0001480000000000023,
+                "FOCK": 0.14885199999999998,
+                "FOCKSTART": 0.00014100000000002305,
+                "FROZCORE": 4.200000000001425e-05,
+                "INT_BF": 0.014778999999999834,
+                "INT_DENS": 0.007071000000000174,
+                "INT_DENSIO": 158.17596900000007,
+                "INT_FUNC": 0.02288100000000031,
+                "INT_POT": 0.0031350000000000336,
+                "INT_POTIO": 0.0014680000000000457,
+                "INT_PREP": 2.000000000002e-06,
+                "INT_SUM": 1.000000000001e-06,
+                "NSCFIterations": 10,
+                "POP": 0.00034100000000000796,
+                "PREP": 0.022503,
+                "SOSCF": 0.0005189999999999917,
+                "SPLITRIJ": 0.003633999999999988,
+                "TOTAL": 0.15797999999999998,
+                "TRAFO": 0.0002670000000000103,
+                "XC": 0.05390200000000002
+            },
+            "Single_Point_Data": {
+                "Converged": true,
+                "FinalEnergy": -7.908081491992033
+            }
+        },
+        {
+            "Absorption_Spectrum": [
+                {
+                    "DensLevel": 0,
+                    "DensType": 3,
+                    "Density_name": "Tdens-CIS",
+                    "DeriType": 0,
+                    "DoHigherMoments": false,
+                    "ExcitationEnergies": [
+                        [
+                            3.6603023823890912,
+                            29522.33277631041,
+                            338.726620141085,
+                            0.07425299651971473,
+                            0.8280163272650245,
+                            1.0344327045005383e-09,
+                            0.0,
+                            4.3441972651836906e-10,
+                            0.0,
+                            -0.90995402480841,
+                            0.0
+                        ]
+                    ],
+                    "Method": 20,
+                    "Multiplicities": [
+                        [
+                            1.0,
+                            1.0
+                        ]
+                    ],
+                    "NTrans": 1,
+                    "PointGroup": "C1",
+                    "RelCorrection": 1,
+                    "Representation": "Length",
+                    "States": [
+                        [
+                            0,
+                            0,
+                            1,
+                            0
+                        ]
+                    ],
+                    "Temperature": 298.15
+                },
+                {
+                    "DensLevel": 0,
+                    "DensType": 3,
+                    "Density_name": "Tdens-CIS",
+                    "DeriType": 0,
+                    "DoHigherMoments": false,
+                    "ExcitationEnergies": [
+                        [
+                            3.6603023823890912,
+                            29522.33277631041,
+                            338.726620141085,
+                            0.015239614273502644,
+                            0.0030749041097259617,
+                            -1.4774529791581586e-10,
+                            0.0,
+                            -7.306202017368768e-11,
+                            0.0,
+                            0.05545181791182289,
+                            0.0
+                        ]
+                    ],
+                    "Method": 20,
+                    "Multiplicities": [
+                        [
+                            1.0,
+                            1.0
+                        ]
+                    ],
+                    "NTrans": 1,
+                    "PointGroup": "C1",
+                    "RelCorrection": 1,
+                    "Representation": "Velocity",
+                    "States": [
+                        [
+                            0,
+                            0,
+                            1,
+                            0
+                        ]
+                    ],
+                    "Temperature": 298.15
+                }
+            ],
+            "DFT_Energy": {
+                "eCNL": 0.0,
+                "eCorr": -0.08426842929349401,
+                "eExchange": -1.5823305964838654,
+                "eXC": -1.6665990257773595,
+                "finalEn": -8.043656028874883,
+                "nAlphaEl": 2,
+                "nBetaEl": 2,
+                "nTotalEl": 4
+            },
+            "ECD_Spectrum": [
+                {
+                    "DensLevel": 0,
+                    "DensType": 3,
+                    "Density_name": "Tdens-CIS",
+                    "DeriType": 0,
+                    "DoHigherMoments": false,
+                    "ExcitationEnergies": [
+                        [
+                            3.6603023823890912,
+                            29522.33277631041,
+                            338.726620141085,
+                            0.0,
+                            1.1061582830352773e-10,
+                            0.0,
+                            -2.5465501803310985e-10,
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    ],
+                    "Method": 20,
+                    "Multiplicities": [
+                        [
+                            1.0,
+                            1.0
+                        ]
+                    ],
+                    "NTrans": 1,
+                    "PointGroup": "C1",
+                    "RelCorrection": 1,
+                    "Representation": "Length",
+                    "States": [
+                        [
+                            0,
+                            0,
+                            1,
+                            0
+                        ]
+                    ],
+                    "Temperature": 298.15
+                },
+                {
+                    "DensLevel": 0,
+                    "DensType": 3,
+                    "Density_name": "Tdens-CIS",
+                    "DeriType": 0,
+                    "DoHigherMoments": false,
+                    "ExcitationEnergies": [
+                        [
+                            3.6603023823890912,
+                            29522.33277631041,
+                            338.726620141085,
+                            0.0,
+                            1.1061582830352773e-10,
+                            0.0,
+                            -2.5465501803310985e-10,
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    ],
+                    "Method": 20,
+                    "Multiplicities": [
+                        [
+                            1.0,
+                            1.0
+                        ]
+                    ],
+                    "NTrans": 1,
+                    "PointGroup": "C1",
+                    "RelCorrection": 1,
+                    "Representation": "Velocity",
+                    "States": [
+                        [
+                            0,
+                            0,
+                            1,
+                            0
+                        ]
+                    ],
+                    "Temperature": 298.15
+                }
+            ],
+            "Energy": [
+                {
+                    "Method": "SCF",
+                    "Mult": [
+                        [
+                            1
+                        ]
+                    ],
+                    "totalEnergy": [
+                        [
+                            -8.043656028874883
+                        ]
+                    ]
+                },
+                {
+                    "Block": [
+                        [
+                            0
+                        ]
+                    ],
+                    "Method": "TDA/CIS",
+                    "Mult": [
+                        [
+                            1
+                        ]
+                    ],
+                    "NBlocks": 1,
+                    "NRoots": [
+                        [
+                            1
+                        ]
+                    ],
+                    "NTotalRoots": 1,
+                    "RelCorr": "None",
+                    "Root": [
+                        [
+                            0
+                        ]
+                    ],
+                    "dCorr": 0,
+                    "e0": -8.043656028874883,
+                    "mode": "TDA",
+                    "multP1": false,
+                    "totalEnergy": [
+                        [
+                            -7.9091423832956185
+                        ]
+                    ]
+                }
+            ],
+            "Geometry": {
+                "Coordinates": {
+                    "Cartesians": [
+                        [
+                            "Li",
+                            0.0,
+                            0.0,
+                            -0.032709899672
+                        ],
+                        [
+                            "H",
+                            0.0,
+                            0.0,
+                            3.056271713946
+                        ]
+                    ],
+                    "Type": "Cartesians",
+                    "Units": "a.u."
+                },
+                "NAtoms": 2,
+                "NCorelessECP": 0,
+                "NGhostAtoms": 0
+            },
+            "Nuclear_Gradient": [
+                {
+                    "Irrep": 0,
+                    "Level": "Relaxed density",
+                    "Method": "TDA/CIS",
+                    "Mult": 1,
+                    "NAtoms": 2,
+                    "State": 1,
+                    "grad": [
+                        [
+                            2.1562389850079943e-08
+                        ],
+                        [
+                            -4.811584267791364e-09
+                        ],
+                        [
+                            0.014327217607749004
+                        ],
+                        [
+                            -8.561563283195092e-09
+                        ],
+                        [
+                            -1.181423668783937e-08
+                        ],
+                        [
+                            -0.013980417725496203
+                        ]
+                    ],
+                    "gradNorm": 0.020018022983298387
+                },
+                {
+                    "Irrep": 0,
+                    "Level": "Relaxed density",
+                    "Method": "TDA/CIS",
+                    "Mult": 1,
+                    "NAtoms": 2,
+                    "State": 0,
+                    "grad": [
+                        [
+                            2.1562389850079943e-08
+                        ],
+                        [
+                            -4.811584267791364e-09
+                        ],
+                        [
+                            0.014327217607749004
+                        ],
+                        [
+                            -8.561563283195092e-09
+                        ],
+                        [
+                            -1.181423668783937e-08
+                        ],
+                        [
+                            -0.013980417725496203
+                        ]
+                    ],
+                    "gradNorm": 0.020018022983298387
+                }
+            ],
+            "SCF_Timings": {
+                "COSX": 0.06471900000000001,
+                "DENS": 0.00037699999999998846,
+                "DIIS": 0.0003259999999999999,
+                "ETOT": 0.00011899999999998717,
+                "FOCK": 0.10307999999999999,
+                "FOCKSTART": 0.00012200000000000058,
+                "FROZCORE": 3.900000000001125e-05,
+                "INT_BF": 0.00923299999999986,
+                "INT_DENS": 0.004398000000000089,
+                "INT_DENSIO": 78.27978400000002,
+                "INT_FUNC": 0.014589000000000026,
+                "INT_POT": 0.0019770000000000273,
+                "INT_POTIO": 0.0009650000000000145,
+                "INT_SUM": 1.9999999999950613e-06,
+                "NSCFIterations": 6,
+                "PREP": 0.023153,
+                "SOSCF": 0.0005590000000000317,
+                "SPLITRIJ": 0.002629999999999997,
+                "TOTAL": 0.10984999999999999,
+                "TRAFO": 0.0001979999999999968,
+                "XC": 0.03428399999999998
+            },
+            "Single_Point_Data": {
+                "Converged": true,
+                "FinalEnergy": -7.9091423832956185
+            }
+        },
+        {
+            "Absorption_Spectrum": [
+                {
+                    "DensLevel": 0,
+                    "DensType": 3,
+                    "Density_name": "Tdens-CIS",
+                    "DeriType": 0,
+                    "DoHigherMoments": false,
+                    "ExcitationEnergies": [
+                        [
+                            3.5430688153141485,
+                            28576.78019125831,
+                            349.9344549341153,
+                            0.09015266022675567,
+                            1.038582114757486,
+                            1.6858508342426562e-09,
+                            0.0,
+                            -2.1736626143226767e-09,
+                            0.0,
+                            -1.0191084901802585,
+                            0.0
+                        ]
+                    ],
+                    "Method": 20,
+                    "Multiplicities": [
+                        [
+                            1.0,
+                            1.0
+                        ]
+                    ],
+                    "NTrans": 1,
+                    "PointGroup": "C1",
+                    "RelCorrection": 1,
+                    "Representation": "Length",
+                    "States": [
+                        [
+                            0,
+                            0,
+                            1,
+                            0
+                        ]
+                    ],
+                    "Temperature": 298.15
+                },
+                {
+                    "DensLevel": 0,
+                    "DensType": 3,
+                    "Density_name": "Tdens-CIS",
+                    "DeriType": 0,
+                    "DoHigherMoments": false,
+                    "ExcitationEnergies": [
+                        [
+                            3.5430688153141485,
+                            28576.78019125831,
+                            349.9344549341153,
+                            0.017184438714983638,
+                            0.0033562598430627202,
+                            -2.409268495285252e-10,
+                            0.0,
+                            3.0847669762695664e-10,
+                            0.0,
+                            0.05793323608312175,
+                            0.0
+                        ]
+                    ],
+                    "Method": 20,
+                    "Multiplicities": [
+                        [
+                            1.0,
+                            1.0
+                        ]
+                    ],
+                    "NTrans": 1,
+                    "PointGroup": "C1",
+                    "RelCorrection": 1,
+                    "Representation": "Velocity",
+                    "States": [
+                        [
+                            0,
+                            0,
+                            1,
+                            0
+                        ]
+                    ],
+                    "Temperature": 298.15
+                }
+            ],
+            "DFT_Energy": {
+                "eCNL": 0.0,
+                "eCorr": -0.08358588785507227,
+                "eExchange": -1.5715032824903603,
+                "eXC": -1.6550891703454327,
+                "finalEn": -8.040972619409525,
+                "nAlphaEl": 2,
+                "nBetaEl": 2,
+                "nTotalEl": 4
+            },
+            "ECD_Spectrum": [
+                {
+                    "DensLevel": 0,
+                    "DensType": 3,
+                    "Density_name": "Tdens-CIS",
+                    "DeriType": 0,
+                    "DoHigherMoments": false,
+                    "ExcitationEnergies": [
+                        [
+                            3.5430688153141485,
+                            28576.78019125831,
+                            349.9344549341153,
+                            0.0,
+                            -5.141279583904711e-10,
+                            0.0,
+                            -4.0067920570293563e-10,
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    ],
+                    "Method": 20,
+                    "Multiplicities": [
+                        [
+                            1.0,
+                            1.0
+                        ]
+                    ],
+                    "NTrans": 1,
+                    "PointGroup": "C1",
+                    "RelCorrection": 1,
+                    "Representation": "Length",
+                    "States": [
+                        [
+                            0,
+                            0,
+                            1,
+                            0
+                        ]
+                    ],
+                    "Temperature": 298.15
+                },
+                {
+                    "DensLevel": 0,
+                    "DensType": 3,
+                    "Density_name": "Tdens-CIS",
+                    "DeriType": 0,
+                    "DoHigherMoments": false,
+                    "ExcitationEnergies": [
+                        [
+                            3.5430688153141485,
+                            28576.78019125831,
+                            349.9344549341153,
+                            0.0,
+                            -5.141279583904711e-10,
+                            0.0,
+                            -4.0067920570293563e-10,
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    ],
+                    "Method": 20,
+                    "Multiplicities": [
+                        [
+                            1.0,
+                            1.0
+                        ]
+                    ],
+                    "NTrans": 1,
+                    "PointGroup": "C1",
+                    "RelCorrection": 1,
+                    "Representation": "Velocity",
+                    "States": [
+                        [
+                            0,
+                            0,
+                            1,
+                            0
+                        ]
+                    ],
+                    "Temperature": 298.15
+                }
+            ],
+            "Energy": [
+                {
+                    "Method": "SCF",
+                    "Mult": [
+                        [
+                            1
+                        ]
+                    ],
+                    "totalEnergy": [
+                        [
+                            -8.040972619409525
+                        ]
+                    ]
+                },
+                {
+                    "Block": [
+                        [
+                            0
+                        ]
+                    ],
+                    "Method": "TDA/CIS",
+                    "Mult": [
+                        [
+                            1
+                        ]
+                    ],
+                    "NBlocks": 1,
+                    "NRoots": [
+                        [
+                            1
+                        ]
+                    ],
+                    "NTotalRoots": 1,
+                    "RelCorr": "None",
+                    "Root": [
+                        [
+                            0
+                        ]
+                    ],
+                    "dCorr": 0,
+                    "e0": -8.040972619409525,
+                    "mode": "TDA",
+                    "multP1": false,
+                    "totalEnergy": [
+                        [
+                            -7.9107672284070905
+                        ]
+                    ]
+                }
+            ],
+            "Geometry": {
+                "Coordinates": {
+                    "Cartesians": [
+                        [
+                            "Li",
+                            0.0,
+                            0.0,
+                            -0.157447299239
+                        ],
+                        [
+                            "H",
+                            0.0,
+                            0.0,
+                            3.181009113513
+                        ]
+                    ],
+                    "Type": "Cartesians",
+                    "Units": "a.u."
+                },
+                "NAtoms": 2,
+                "NCorelessECP": 0,
+                "NGhostAtoms": 0
+            },
+            "Nuclear_Gradient": [
+                {
+                    "Irrep": 0,
+                    "Level": "Relaxed density",
+                    "Method": "TDA/CIS",
+                    "Mult": 1,
+                    "NAtoms": 2,
+                    "State": 1,
+                    "grad": [
+                        [
+                            -1.1321714954525483e-08
+                        ],
+                        [
+                            2.041645270151707e-08
+                        ],
+                        [
+                            0.004769945953888851
+                        ],
+                        [
+                            9.781394493760992e-11
+                        ],
+                        [
+                            -1.7928510081325374e-09
+                        ],
+                        [
+                            -0.004798706323363645
+                        ]
+                    ],
+                    "gradNorm": 0.0067660894748339745
+                },
+                {
+                    "Irrep": 0,
+                    "Level": "Relaxed density",
+                    "Method": "TDA/CIS",
+                    "Mult": 1,
+                    "NAtoms": 2,
+                    "State": 0,
+                    "grad": [
+                        [
+                            -1.1321714954525483e-08
+                        ],
+                        [
+                            2.041645270151707e-08
+                        ],
+                        [
+                            0.004769945953888851
+                        ],
+                        [
+                            9.781394493760992e-11
+                        ],
+                        [
+                            -1.7928510081325374e-09
+                        ],
+                        [
+                            -0.004798706323363645
+                        ]
+                    ],
+                    "gradNorm": 0.0067660894748339745
+                }
+            ],
+            "SCF_Timings": {
+                "COSX": 0.08544499999999998,
+                "DENS": 0.0007410000000000125,
+                "DIIS": 0.0006979999999999764,
+                "ETOT": 0.0002309999999999604,
+                "FOCK": 0.14178800000000005,
+                "FOCKSTART": 0.00014500000000003052,
+                "FROZCORE": 3.700000000000925e-05,
+                "INT_BF": 0.013726000000000245,
+                "INT_DENS": 0.00646799999999987,
+                "INT_DENSIO": 143.29624700000002,
+                "INT_FUNC": 0.021254000000000432,
+                "INT_POT": 0.0028490000000000668,
+                "INT_POTIO": 0.0014399999999998303,
+                "INT_PREP": 1.000000000001e-06,
+                "INT_SUM": 3.0000000000030003e-06,
+                "NSCFIterations": 9,
+                "PREP": 0.024718999999999998,
+                "SOSCF": 0.0005510000000000376,
+                "SPLITRIJ": 0.003654000000000008,
+                "TOTAL": 0.151081,
+                "TRAFO": 0.00023000000000000798,
+                "XC": 0.050494000000000025
+            },
+            "Single_Point_Data": {
+                "Converged": true,
+                "FinalEnergy": -7.9107672284070905
+            }
+        },
+        {
+            "Absorption_Spectrum": [
+                {
+                    "DensLevel": 0,
+                    "DensType": 3,
+                    "Density_name": "Tdens-CIS",
+                    "DeriType": 0,
+                    "DoHigherMoments": false,
+                    "ExcitationEnergies": [
+                        [
+                            3.441636032067863,
+                            27758.669535747475,
+                            360.2478132866581,
+                            0.09654419770548966,
+                            1.144993756311451,
+                            1.1941995222157081e-09,
+                            0.0,
+                            -5.793583392133517e-11,
+                            0.0,
+                            -1.0700438104635954,
+                            0.0
+                        ]
+                    ],
+                    "Method": 20,
+                    "Multiplicities": [
+                        [
+                            1.0,
+                            1.0
+                        ]
+                    ],
+                    "NTrans": 1,
+                    "PointGroup": "C1",
+                    "RelCorrection": 1,
+                    "Representation": "Length",
+                    "States": [
+                        [
+                            0,
+                            0,
+                            1,
+                            0
+                        ]
+                    ],
+                    "Temperature": 298.15
+                },
+                {
+                    "DensLevel": 0,
+                    "DensType": 3,
+                    "Density_name": "Tdens-CIS",
+                    "DeriType": 0,
+                    "DoHigherMoments": false,
+                    "ExcitationEnergies": [
+                        [
+                            3.441636032067863,
+                            27758.669535747475,
+                            360.2478132866581,
+                            0.017354160524827134,
+                            0.0032923741853125407,
+                            -1.733717841320283e-10,
+                            0.0,
+                            1.4003521603671178e-11,
+                            0.0,
+                            0.05737921387848165,
+                            0.0
+                        ]
+                    ],
+                    "Method": 20,
+                    "Multiplicities": [
+                        [
+                            1.0,
+                            1.0
+                        ]
+                    ],
+                    "NTrans": 1,
+                    "PointGroup": "C1",
+                    "RelCorrection": 1,
+                    "Representation": "Velocity",
+                    "States": [
+                        [
+                            0,
+                            0,
+                            1,
+                            0
+                        ]
+                    ],
+                    "Temperature": 298.15
+                }
+            ],
+            "DFT_Energy": {
+                "eCNL": 0.0,
+                "eCorr": -0.08326787722815285,
+                "eExchange": -1.5665769223553279,
+                "eXC": -1.6498447995834806,
+                "finalEn": -8.03869236911028,
+                "nAlphaEl": 2,
+                "nBetaEl": 2,
+                "nTotalEl": 4
+            },
+            "ECD_Spectrum": [
+                {
+                    "DensLevel": 0,
+                    "DensType": 3,
+                    "Density_name": "Tdens-CIS",
+                    "DeriType": 0,
+                    "DoHigherMoments": false,
+                    "ExcitationEnergies": [
+                        [
+                            3.441636032067863,
+                            27758.669535747475,
+                            360.2478132866581,
+                            0.0,
+                            -1.7457094532657756e-11,
+                            0.0,
+                            -2.808264016487934e-10,
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    ],
+                    "Method": 20,
+                    "Multiplicities": [
+                        [
+                            1.0,
+                            1.0
+                        ]
+                    ],
+                    "NTrans": 1,
+                    "PointGroup": "C1",
+                    "RelCorrection": 1,
+                    "Representation": "Length",
+                    "States": [
+                        [
+                            0,
+                            0,
+                            1,
+                            0
+                        ]
+                    ],
+                    "Temperature": 298.15
+                },
+                {
+                    "DensLevel": 0,
+                    "DensType": 3,
+                    "Density_name": "Tdens-CIS",
+                    "DeriType": 0,
+                    "DoHigherMoments": false,
+                    "ExcitationEnergies": [
+                        [
+                            3.441636032067863,
+                            27758.669535747475,
+                            360.2478132866581,
+                            0.0,
+                            -1.7457094532657756e-11,
+                            0.0,
+                            -2.808264016487934e-10,
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    ],
+                    "Method": 20,
+                    "Multiplicities": [
+                        [
+                            1.0,
+                            1.0
+                        ]
+                    ],
+                    "NTrans": 1,
+                    "PointGroup": "C1",
+                    "RelCorrection": 1,
+                    "Representation": "Velocity",
+                    "States": [
+                        [
+                            0,
+                            0,
+                            1,
+                            0
+                        ]
+                    ],
+                    "Temperature": 298.15
+                }
+            ],
+            "Energy": [
+                {
+                    "Method": "SCF",
+                    "Mult": [
+                        [
+                            1
+                        ]
+                    ],
+                    "totalEnergy": [
+                        [
+                            -8.03869236911028
+                        ]
+                    ]
+                },
+                {
+                    "Block": [
+                        [
+                            0
+                        ]
+                    ],
+                    "Method": "TDA/CIS",
+                    "Mult": [
+                        [
+                            1
+                        ]
+                    ],
+                    "NBlocks": 1,
+                    "NRoots": [
+                        [
+                            1
+                        ]
+                    ],
+                    "NTotalRoots": 1,
+                    "RelCorr": "None",
+                    "Root": [
+                        [
+                            0
+                        ]
+                    ],
+                    "dCorr": 0,
+                    "e0": -8.03869236911028,
+                    "mode": "TDA",
+                    "multP1": false,
+                    "totalEnergy": [
+                        [
+                            -7.912214564528398
+                        ]
+                    ]
+                }
+            ],
+            "Geometry": {
+                "Coordinates": {
+                    "Cartesians": [
+                        [
+                            "Li",
+                            0.0,
+                            0.0,
+                            -0.220140344122
+                        ],
+                        [
+                            "H",
+                            0.0,
+                            0.0,
+                            3.243702158396
+                        ]
+                    ],
+                    "Type": "Cartesians",
+                    "Units": "a.u."
+                },
+                "NAtoms": 2,
+                "NCorelessECP": 0,
+                "NGhostAtoms": 0
+            },
+            "Nuclear_Gradient": [
+                {
+                    "Irrep": 0,
+                    "Level": "Relaxed density",
+                    "Method": "TDA/CIS",
+                    "Mult": 1,
+                    "NAtoms": 2,
+                    "State": 1,
+                    "grad": [
+                        [
+                            -1.1232626946357076e-08
+                        ],
+                        [
+                            7.468846579844687e-09
+                        ],
+                        [
+                            0.0008109885741305924
+                        ],
+                        [
+                            4.229397987381101e-09
+                        ],
+                        [
+                            -1.7696984957561595e-09
+                        ],
+                        [
+                            -0.0009451378037965384
+                        ]
+                    ],
+                    "gradNorm": 0.0012453866611372914
+                },
+                {
+                    "Irrep": 0,
+                    "Level": "Relaxed density",
+                    "Method": "TDA/CIS",
+                    "Mult": 1,
+                    "NAtoms": 2,
+                    "State": 0,
+                    "grad": [
+                        [
+                            -1.1232626946357076e-08
+                        ],
+                        [
+                            7.468846579844687e-09
+                        ],
+                        [
+                            0.0008109885741305924
+                        ],
+                        [
+                            4.229397987381101e-09
+                        ],
+                        [
+                            -1.7696984957561595e-09
+                        ],
+                        [
+                            -0.0009451378037965384
+                        ]
+                    ],
+                    "gradNorm": 0.0012453866611372914
+                }
+            ],
+            "SCF_Timings": {
+                "COSX": 0.07151300000000006,
+                "DENS": 0.0007090000000000082,
+                "DIIS": 0.0004920000000000063,
+                "ETOT": 0.00012699999999998823,
+                "FOCK": 0.11527500000000006,
+                "FOCKSTART": 0.00014099999999999183,
+                "FROZCORE": 3.500000000000725e-05,
+                "INT_BF": 0.010683000000000234,
+                "INT_DENS": 0.005050999999999944,
+                "INT_DENSIO": 97.74189700000007,
+                "INT_FUNC": 0.01665099999999988,
+                "INT_POT": 0.0021289999999999434,
+                "INT_POTIO": 0.0010879999999999918,
+                "INT_SUM": 1.9999999999950613e-06,
+                "NSCFIterations": 7,
+                "PREP": 0.024697999999999998,
+                "SOSCF": 0.0004989999999999994,
+                "SPLITRIJ": 0.0027910000000000157,
+                "TOTAL": 0.12316900000000003,
+                "TRAFO": 0.0002930000000000016,
+                "XC": 0.03910599999999998
+            },
+            "Single_Point_Data": {
+                "Converged": true,
+                "FinalEnergy": -7.912214564528398
+            }
+        },
+        {
+            "Absorption_Spectrum": [
+                {
+                    "DensLevel": 0,
+                    "DensType": 3,
+                    "Density_name": "Tdens-CIS",
+                    "DeriType": 0,
+                    "DoHigherMoments": false,
+                    "ExcitationEnergies": [
+                        [
+                            3.429724862273526,
+                            27662.599462379923,
+                            361.4989261439301,
+                            0.09854241095941123,
+                            1.1727509203169932,
+                            6.386210802584001e-10,
+                            0.0,
+                            -1.7385798474719373e-09,
+                            0.0,
+                            -1.0829362494242185,
+                            0.0
+                        ]
+                    ],
+                    "Method": 20,
+                    "Multiplicities": [
+                        [
+                            1.0,
+                            1.0
+                        ]
+                    ],
+                    "NTrans": 1,
+                    "PointGroup": "C1",
+                    "RelCorrection": 1,
+                    "Representation": "Length",
+                    "States": [
+                        [
+                            0,
+                            0,
+                            1,
+                            0
+                        ]
+                    ],
+                    "Temperature": 298.15
+                },
+                {
+                    "DensLevel": 0,
+                    "DensType": 3,
+                    "Density_name": "Tdens-CIS",
+                    "DeriType": 0,
+                    "DoHigherMoments": false,
+                    "ExcitationEnergies": [
+                        [
+                            3.429724862273526,
+                            27662.599462379923,
+                            361.4989261439301,
+                            0.017509577132427127,
+                            0.003310362678160346,
+                            -9.386200007826172e-11,
+                            0.0,
+                            2.3998791729185183e-10,
+                            0.0,
+                            0.05753575130438766,
+                            0.0
+                        ]
+                    ],
+                    "Method": 20,
+                    "Multiplicities": [
+                        [
+                            1.0,
+                            1.0
+                        ]
+                    ],
+                    "NTrans": 1,
+                    "PointGroup": "C1",
+                    "RelCorrection": 1,
+                    "Representation": "Velocity",
+                    "States": [
+                        [
+                            0,
+                            0,
+                            1,
+                            0
+                        ]
+                    ],
+                    "Temperature": 298.15
+                }
+            ],
+            "DFT_Energy": {
+                "eCNL": 0.0,
+                "eCorr": -0.08319829895522005,
+                "eExchange": -1.565515799043544,
+                "eXC": -1.648714097998764,
+                "finalEn": -8.03811714320736,
+                "nAlphaEl": 2,
+                "nBetaEl": 2,
+                "nTotalEl": 4
+            },
+            "ECD_Spectrum": [
+                {
+                    "DensLevel": 0,
+                    "DensType": 3,
+                    "Density_name": "Tdens-CIS",
+                    "DeriType": 0,
+                    "DoHigherMoments": false,
+                    "ExcitationEnergies": [
+                        [
+                            3.429724862273526,
+                            27662.599462379923,
+                            361.4989261439301,
+                            0.0,
+                            -4.06361039455576e-10,
+                            0.0,
+                            -1.5127578548869258e-10,
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    ],
+                    "Method": 20,
+                    "Multiplicities": [
+                        [
+                            1.0,
+                            1.0
+                        ]
+                    ],
+                    "NTrans": 1,
+                    "PointGroup": "C1",
+                    "RelCorrection": 1,
+                    "Representation": "Length",
+                    "States": [
+                        [
+                            0,
+                            0,
+                            1,
+                            0
+                        ]
+                    ],
+                    "Temperature": 298.15
+                },
+                {
+                    "DensLevel": 0,
+                    "DensType": 3,
+                    "Density_name": "Tdens-CIS",
+                    "DeriType": 0,
+                    "DoHigherMoments": false,
+                    "ExcitationEnergies": [
+                        [
+                            3.429724862273526,
+                            27662.599462379923,
+                            361.4989261439301,
+                            0.0,
+                            -4.06361039455576e-10,
+                            0.0,
+                            -1.5127578548869258e-10,
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    ],
+                    "Method": 20,
+                    "Multiplicities": [
+                        [
+                            1.0,
+                            1.0
+                        ]
+                    ],
+                    "NTrans": 1,
+                    "PointGroup": "C1",
+                    "RelCorrection": 1,
+                    "Representation": "Velocity",
+                    "States": [
+                        [
+                            0,
+                            0,
+                            1,
+                            0
+                        ]
+                    ],
+                    "Temperature": 298.15
+                }
+            ],
+            "Energy": [
+                {
+                    "Method": "SCF",
+                    "Mult": [
+                        [
+                            1
+                        ]
+                    ],
+                    "totalEnergy": [
+                        [
+                            -8.03811714320736
+                        ]
+                    ]
+                },
+                {
+                    "Block": [
+                        [
+                            0
+                        ]
+                    ],
+                    "Method": "TDA/CIS",
+                    "Mult": [
+                        [
+                            1
+                        ]
+                    ],
+                    "NBlocks": 1,
+                    "NRoots": [
+                        [
+                            1
+                        ]
+                    ],
+                    "NTotalRoots": 1,
+                    "RelCorr": "None",
+                    "Root": [
+                        [
+                            0
+                        ]
+                    ],
+                    "dCorr": 0,
+                    "e0": -8.03811714320736,
+                    "mode": "TDA",
+                    "multP1": false,
+                    "totalEnergy": [
+                        [
+                            -7.91207706608752
+                        ]
+                    ]
+                }
+            ],
+            "Geometry": {
+                "Coordinates": {
+                    "Cartesians": [
+                        [
+                            "Li",
+                            0.0,
+                            0.0,
+                            -0.234221524951
+                        ],
+                        [
+                            "H",
+                            0.0,
+                            0.0,
+                            3.257783339225
+                        ]
+                    ],
+                    "Type": "Cartesians",
+                    "Units": "a.u."
+                },
+                "NAtoms": 2,
+                "NCorelessECP": 0,
+                "NGhostAtoms": 0
+            },
+            "Nuclear_Gradient": [
+                {
+                    "Irrep": 0,
+                    "Level": "Relaxed density",
+                    "Method": "TDA/CIS",
+                    "Mult": 1,
+                    "NAtoms": 2,
+                    "State": 1,
+                    "grad": [
+                        [
+                            3.4010512316192423e-09
+                        ],
+                        [
+                            6.44931310877331e-09
+                        ],
+                        [
+                            0.00020349189271789622
+                        ],
+                        [
+                            -2.042384443218414e-09
+                        ],
+                        [
+                            9.36309130147097e-10
+                        ],
+                        [
+                            -0.0002685893717472611
+                        ]
+                    ],
+                    "gradNorm": 0.0003369706234610207
+                },
+                {
+                    "Irrep": 0,
+                    "Level": "Relaxed density",
+                    "Method": "TDA/CIS",
+                    "Mult": 1,
+                    "NAtoms": 2,
+                    "State": 0,
+                    "grad": [
+                        [
+                            3.4010512316192423e-09
+                        ],
+                        [
+                            6.44931310877331e-09
+                        ],
+                        [
+                            0.00020349189271789622
+                        ],
+                        [
+                            -2.042384443218414e-09
+                        ],
+                        [
+                            9.36309130147097e-10
+                        ],
+                        [
+                            -0.0002685893717472611
+                        ]
+                    ],
+                    "gradNorm": 0.0003369706234610207
+                }
+            ],
+            "SCF_Timings": {
+                "COSX": 0.05144199999999999,
+                "DENS": 0.00022699999999999804,
+                "DIIS": 0.00016099999999999448,
+                "ETOT": 9.900000000002962e-05,
+                "FOCK": 0.07878899999999998,
+                "FOCKSTART": 9.500000000001521e-05,
+                "FROZCORE": 3.400000000000625e-05,
+                "INT_BF": 0.006826000000000242,
+                "INT_DENS": 0.003207999999999843,
+                "INT_DENSIO": 47.522831999999994,
+                "INT_FUNC": 0.010538999999999937,
+                "INT_POT": 0.0013809999999998754,
+                "INT_POTIO": 0.0006540000000000365,
+                "INT_SUM": 2.000000000002e-06,
+                "NSCFIterations": 4,
+                "PREP": 0.024003999999999998,
+                "SOSCF": 0.00040399999999999464,
+                "SPLITRIJ": 0.001739999999999995,
+                "TOTAL": 0.084073,
+                "TRAFO": 9.000000000000674e-05,
+                "XC": 0.02462699999999999
+            },
+            "Single_Point_Data": {
+                "Converged": true,
+                "FinalEnergy": -7.91207706608752
+            }
+        },
+        {
+            "Absorption_Spectrum": [
+                {
+                    "DensLevel": 0,
+                    "DensType": 3,
+                    "Density_name": "Tdens-CIS",
+                    "DeriType": 0,
+                    "DoHigherMoments": false,
+                    "ExcitationEnergies": [
+                        [
+                            3.4252539532785944,
+                            27626.539145670566,
+                            361.9707827778033,
+                            0.09927900581225703,
+                            1.183059326802166,
+                            -1.3017224663826982e-09,
+                            0.0,
+                            2.4484259854720656e-09,
+                            0.0,
+                            1.0876853068797823,
+                            0.0
+                        ]
+                    ],
+                    "Method": 20,
+                    "Multiplicities": [
+                        [
+                            1.0,
+                            1.0
+                        ]
+                    ],
+                    "NTrans": 1,
+                    "PointGroup": "C1",
+                    "RelCorrection": 1,
+                    "Representation": "Length",
+                    "States": [
+                        [
+                            0,
+                            0,
+                            1,
+                            0
+                        ]
+                    ],
+                    "Temperature": 298.15
+                },
+                {
+                    "DensLevel": 0,
+                    "DensType": 3,
+                    "Density_name": "Tdens-CIS",
+                    "DeriType": 0,
+                    "DoHigherMoments": false,
+                    "ExcitationEnergies": [
+                        [
+                            3.4252539532785944,
+                            27626.539145670566,
+                            361.9707827778033,
+                            0.01756043627131079,
+                            0.00331565026713806,
+                            1.7878981223719986e-10,
+                            0.0,
+                            -3.377983935447429e-10,
+                            0.0,
+                            -0.05758168343438788,
+                            0.0
+                        ]
+                    ],
+                    "Method": 20,
+                    "Multiplicities": [
+                        [
+                            1.0,
+                            1.0
+                        ]
+                    ],
+                    "NTrans": 1,
+                    "PointGroup": "C1",
+                    "RelCorrection": 1,
+                    "Representation": "Velocity",
+                    "States": [
+                        [
+                            0,
+                            0,
+                            1,
+                            0
+                        ]
+                    ],
+                    "Temperature": 298.15
+                }
+            ],
+            "DFT_Energy": {
+                "eCNL": 0.0,
+                "eCorr": -0.08317288725029887,
+                "eExchange": -1.5651297888963622,
+                "eXC": -1.648302676146661,
+                "finalEn": -8.03789889583287,
+                "nAlphaEl": 2,
+                "nBetaEl": 2,
+                "nTotalEl": 4
+            },
+            "ECD_Spectrum": [
+                {
+                    "DensLevel": 0,
+                    "DensType": 3,
+                    "Density_name": "Tdens-CIS",
+                    "DeriType": 0,
+                    "DoHigherMoments": false,
+                    "ExcitationEnergies": [
+                        [
+                            3.4252539532785944,
+                            27626.539145670566,
+                            361.9707827778033,
+                            0.0,
+                            5.7013403914277e-10,
+                            0.0,
+                            3.118049219619009e-10,
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    ],
+                    "Method": 20,
+                    "Multiplicities": [
+                        [
+                            1.0,
+                            1.0
+                        ]
+                    ],
+                    "NTrans": 1,
+                    "PointGroup": "C1",
+                    "RelCorrection": 1,
+                    "Representation": "Length",
+                    "States": [
+                        [
+                            0,
+                            0,
+                            1,
+                            0
+                        ]
+                    ],
+                    "Temperature": 298.15
+                },
+                {
+                    "DensLevel": 0,
+                    "DensType": 3,
+                    "Density_name": "Tdens-CIS",
+                    "DeriType": 0,
+                    "DoHigherMoments": false,
+                    "ExcitationEnergies": [
+                        [
+                            3.4252539532785944,
+                            27626.539145670566,
+                            361.9707827778033,
+                            0.0,
+                            5.7013403914277e-10,
+                            0.0,
+                            3.118049219619009e-10,
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    ],
+                    "Method": 20,
+                    "Multiplicities": [
+                        [
+                            1.0,
+                            1.0
+                        ]
+                    ],
+                    "NTrans": 1,
+                    "PointGroup": "C1",
+                    "RelCorrection": 1,
+                    "Representation": "Velocity",
+                    "States": [
+                        [
+                            0,
+                            0,
+                            1,
+                            0
+                        ]
+                    ],
+                    "Temperature": 298.15
+                }
+            ],
+            "Energy": [
+                {
+                    "Method": "SCF",
+                    "Mult": [
+                        [
+                            1
+                        ]
+                    ],
+                    "totalEnergy": [
+                        [
+                            -8.03789889583287
+                        ]
+                    ]
+                },
+                {
+                    "Block": [
+                        [
+                            0
+                        ]
+                    ],
+                    "Method": "TDA/CIS",
+                    "Mult": [
+                        [
+                            1
+                        ]
+                    ],
+                    "NBlocks": 1,
+                    "NRoots": [
+                        [
+                            1
+                        ]
+                    ],
+                    "NTotalRoots": 1,
+                    "RelCorr": "None",
+                    "Root": [
+                        [
+                            0
+                        ]
+                    ],
+                    "dCorr": 0,
+                    "e0": -8.03789889583287,
+                    "mode": "TDA",
+                    "multP1": false,
+                    "totalEnergy": [
+                        [
+                            -7.912023121605286
+                        ]
+                    ]
+                }
+            ],
+            "Geometry": {
+                "Coordinates": {
+                    "Cartesians": [
+                        [
+                            "Li",
+                            0.0,
+                            0.0,
+                            -0.239397939003
+                        ],
+                        [
+                            "H",
+                            0.0,
+                            0.0,
+                            3.262959753277
+                        ]
+                    ],
+                    "Type": "Cartesians",
+                    "Units": "a.u."
+                },
+                "NAtoms": 2,
+                "NCorelessECP": 0,
+                "NGhostAtoms": 0
+            },
+            "Nuclear_Gradient": [
+                {
+                    "Irrep": 0,
+                    "Level": "Relaxed density",
+                    "Method": "TDA/CIS",
+                    "Mult": 1,
+                    "NAtoms": 2,
+                    "State": 1,
+                    "grad": [
+                        [
+                            5.495920768319849e-09
+                        ],
+                        [
+                            -1.786792057982289e-10
+                        ],
+                        [
+                            -1.972312463071474e-05
+                        ],
+                        [
+                            3.1242583714095725e-09
+                        ],
+                        [
+                            3.709803425716081e-09
+                        ],
+                        [
+                            -1.607850549315351e-05
+                        ]
+                    ],
+                    "gradNorm": 2.544641502948455e-05
+                },
+                {
+                    "Irrep": 0,
+                    "Level": "Relaxed density",
+                    "Method": "TDA/CIS",
+                    "Mult": 1,
+                    "NAtoms": 2,
+                    "State": 0,
+                    "grad": [
+                        [
+                            5.495920768319849e-09
+                        ],
+                        [
+                            -1.786792057982289e-10
+                        ],
+                        [
+                            -1.972312463071474e-05
+                        ],
+                        [
+                            3.1242583714095725e-09
+                        ],
+                        [
+                            3.709803425716081e-09
+                        ],
+                        [
+                            -1.607850549315351e-05
+                        ]
+                    ],
+                    "gradNorm": 2.544641502948455e-05
+                }
+            ],
+            "SCF_Timings": {
+                "COSX": 0.052657999999999996,
+                "DENS": 0.00022399999999999504,
+                "DIIS": 0.00022099999999999898,
+                "ETOT": 0.00010300000000000586,
+                "FOCK": 0.08117499999999997,
+                "FOCKSTART": 0.00010599999999999152,
+                "FROZCORE": 3.500000000000725e-05,
+                "INT_BF": 0.00679100000000004,
+                "INT_DENS": 0.003178999999999932,
+                "INT_DENSIO": 50.854777,
+                "INT_FUNC": 0.010428000000000007,
+                "INT_POT": 0.0013879999999999934,
+                "INT_POTIO": 0.0007349999999998469,
+                "INT_SUM": 2.000000000002e-06,
+                "NSCFIterations": 4,
+                "PREP": 0.026052,
+                "SOSCF": 0.0005870000000000111,
+                "SPLITRIJ": 0.0023030000000000134,
+                "TOTAL": 0.08715200000000001,
+                "TRAFO": 9.999999999998899e-05,
+                "XC": 0.024933999999999998
+            },
+            "Single_Point_Data": {
+                "Converged": true,
+                "FinalEnergy": -7.912023121605286
+            }
+        },
+        {
+            "Absorption_Spectrum": [
+                {
+                    "DensLevel": 0,
+                    "DensType": 3,
+                    "Density_name": "Tdens-CIS",
+                    "DeriType": 0,
+                    "DoHigherMoments": false,
+                    "ExcitationEnergies": [
+                        [
+                            3.4252916203231574,
+                            27626.842950905248,
+                            361.9668022788804,
+                            0.09927438463073303,
+                            1.1829912492521217,
+                            2.242253105736374e-09,
+                            0.0,
+                            -4.3685907544225935e-09,
+                            0.0,
+                            -1.0876540117390832,
+                            0.0
+                        ]
+                    ],
+                    "Method": 20,
+                    "Multiplicities": [
+                        [
+                            1.0,
+                            1.0
+                        ]
+                    ],
+                    "NTrans": 1,
+                    "PointGroup": "C1",
+                    "RelCorrection": 1,
+                    "Representation": "Length",
+                    "States": [
+                        [
+                            0,
+                            0,
+                            1,
+                            0
+                        ]
+                    ],
+                    "Temperature": 298.15
+                },
+                {
+                    "DensLevel": 0,
+                    "DensType": 3,
+                    "Density_name": "Tdens-CIS",
+                    "DeriType": 0,
+                    "DoHigherMoments": false,
+                    "ExcitationEnergies": [
+                        [
+                            3.4252916203231574,
+                            27626.842950905248,
+                            361.9668022788804,
+                            0.017559809375115025,
+                            0.0033155683610183633,
+                            -3.1442587992342693e-10,
+                            0.0,
+                            5.804463452510812e-10,
+                            0.0,
+                            0.05758097221320914,
+                            0.0
+                        ]
+                    ],
+                    "Method": 20,
+                    "Multiplicities": [
+                        [
+                            1.0,
+                            1.0
+                        ]
+                    ],
+                    "NTrans": 1,
+                    "PointGroup": "C1",
+                    "RelCorrection": 1,
+                    "Representation": "Velocity",
+                    "States": [
+                        [
+                            0,
+                            0,
+                            1,
+                            0
+                        ]
+                    ],
+                    "Temperature": 298.15
+                }
+            ],
+            "DFT_Energy": {
+                "eCNL": 0.0,
+                "eCorr": -0.08317308426327401,
+                "eExchange": -1.5651328510110791,
+                "eXC": -1.6483059352743532,
+                "finalEn": -8.037899894195935,
+                "nAlphaEl": 2,
+                "nBetaEl": 2,
+                "nTotalEl": 4
+            },
+            "Dipole_Moment": [
+                {
+                    "Irrep": 0,
+                    "Level": "Relaxed density",
+                    "Method": "SCF",
+                    "Mult": 1,
+                    "State": -1,
+                    "dipoleElecContrib": [
+                        [
+                            -5.448548607411039e-11
+                        ],
+                        [
+                            1.0269346236102792e-10
+                        ],
+                        [
+                            -4.111792964668684
+                        ]
+                    ],
+                    "dipoleMagnitude": 2.385987906863331,
+                    "dipoleNucContrib": [
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ],
+                        [
+                            1.7258050578053528
+                        ]
+                    ],
+                    "dipoleTotal": [
+                        [
+                            -5.448548607411039e-11
+                        ],
+                        [
+                            1.0269346236102792e-10
+                        ],
+                        [
+                            -2.385987906863331
+                        ]
+                    ],
+                    "doAtomicDipole": false
+                },
+                {
+                    "Irrep": 0,
+                    "Level": "Relaxed density",
+                    "Method": "TDA/CIS",
+                    "Mult": 1,
+                    "State": 1,
+                    "dipoleElecContrib": [
+                        [
+                            1.1120709816351563e-08
+                        ],
+                        [
+                            2.1738683275654318e-08
+                        ],
+                        [
+                            -0.9495667154309276
+                        ]
+                    ],
+                    "dipoleMagnitude": 0.7762383423744256,
+                    "dipoleNucContrib": [
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ],
+                        [
+                            1.7258050578053528
+                        ]
+                    ],
+                    "dipoleTotal": [
+                        [
+                            1.1120709816351563e-08
+                        ],
+                        [
+                            2.1738683275654318e-08
+                        ],
+                        [
+                            0.7762383423744251
+                        ]
+                    ],
+                    "doAtomicDipole": false
+                }
+            ],
+            "ECD_Spectrum": [
+                {
+                    "DensLevel": 0,
+                    "DensType": 3,
+                    "Density_name": "Tdens-CIS",
+                    "DeriType": 0,
+                    "DoHigherMoments": false,
+                    "ExcitationEnergies": [
+                        [
+                            3.4252916203231574,
+                            27626.842950905248,
+                            361.9668022788804,
+                            0.0,
+                            -9.996430607705258e-10,
+                            0.0,
+                            -5.542760848591756e-10,
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    ],
+                    "Method": 20,
+                    "Multiplicities": [
+                        [
+                            1.0,
+                            1.0
+                        ]
+                    ],
+                    "NTrans": 1,
+                    "PointGroup": "C1",
+                    "RelCorrection": 1,
+                    "Representation": "Length",
+                    "States": [
+                        [
+                            0,
+                            0,
+                            1,
+                            0
+                        ]
+                    ],
+                    "Temperature": 298.15
+                },
+                {
+                    "DensLevel": 0,
+                    "DensType": 3,
+                    "Density_name": "Tdens-CIS",
+                    "DeriType": 0,
+                    "DoHigherMoments": false,
+                    "ExcitationEnergies": [
+                        [
+                            3.4252916203231574,
+                            27626.842950905248,
+                            361.9668022788804,
+                            0.0,
+                            -9.996430607705258e-10,
+                            0.0,
+                            -5.542760848591756e-10,
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    ],
+                    "Method": 20,
+                    "Multiplicities": [
+                        [
+                            1.0,
+                            1.0
+                        ]
+                    ],
+                    "NTrans": 1,
+                    "PointGroup": "C1",
+                    "RelCorrection": 1,
+                    "Representation": "Velocity",
+                    "States": [
+                        [
+                            0,
+                            0,
+                            1,
+                            0
+                        ]
+                    ],
+                    "Temperature": 298.15
+                }
+            ],
+            "Energy": [
+                {
+                    "Method": "SCF",
+                    "Mult": [
+                        [
+                            1
+                        ]
+                    ],
+                    "totalEnergy": [
+                        [
+                            -8.037899894195935
+                        ]
+                    ]
+                },
+                {
+                    "Block": [
+                        [
+                            0
+                        ]
+                    ],
+                    "Method": "TDA/CIS",
+                    "Mult": [
+                        [
+                            1
+                        ]
+                    ],
+                    "NBlocks": 1,
+                    "NRoots": [
+                        [
+                            1
+                        ]
+                    ],
+                    "NTotalRoots": 1,
+                    "RelCorr": "None",
+                    "Root": [
+                        [
+                            0
+                        ]
+                    ],
+                    "dCorr": 0,
+                    "e0": -8.037899894195935,
+                    "mode": "TDA",
+                    "multP1": false,
+                    "totalEnergy": [
+                        [
+                            -7.912022735729851
+                        ]
+                    ]
+                }
+            ],
+            "Geometry": {
+                "Coordinates": {
+                    "Cartesians": [
+                        [
+                            "Li",
+                            0.0,
+                            0.0,
+                            -0.239358281591
+                        ],
+                        [
+                            "H",
+                            0.0,
+                            0.0,
+                            3.262920095865
+                        ]
+                    ],
+                    "Type": "Cartesians",
+                    "Units": "a.u."
+                },
+                "NAtoms": 2,
+                "NCorelessECP": 0,
+                "NGhostAtoms": 0
+            },
+            "Hessian": {
+                "HESSIAN": [
+                    [
+                        0.005578486400650062,
+                        -2.006829363942918e-09,
+                        1.1224498228616636e-09,
+                        -0.005578486400650062,
+                        2.0290188995035557e-09,
+                        -3.3705030245833723e-09
+                    ],
+                    [
+                        -2.006829363942918e-09,
+                        0.0055784837863164065,
+                        -1.609276972751897e-10,
+                        1.9846398283822806e-09,
+                        -0.0055784837863164065,
+                        6.609621974783675e-10
+                    ],
+                    [
+                        1.1224498228616636e-09,
+                        -1.609276972751897e-10,
+                        0.02217447665037156,
+                        1.125603378860045e-09,
+                        -3.3910680292798817e-10,
+                        -0.02217447665037156
+                    ],
+                    [
+                        -0.005578486400650062,
+                        1.9846398283822806e-09,
+                        1.125603378860045e-09,
+                        0.005578486400650062,
+                        -2.006829363942918e-09,
+                        1.1224498228616636e-09
+                    ],
+                    [
+                        2.0290188995035557e-09,
+                        -0.0055784837863164065,
+                        -3.3910680292798817e-10,
+                        -2.006829363942918e-09,
+                        0.0055784837863164065,
+                        -1.609276972751897e-10
+                    ],
+                    [
+                        -3.3705030245833723e-09,
+                        6.609621974783675e-10,
+                        -0.02217447665037156,
+                        1.1224498228616636e-09,
+                        -1.609276972751897e-10,
+                        0.02217447665037156
+                    ]
+                ],
+                "MODES": [
+                    [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0,
+                        -0.1351646099113187
+                    ],
+                    [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.9307317037643486
+                    ]
+                ]
+            },
+            "Loewdin_Population_Analysis": [
+                {
+                    "ATNO": [
+                        [
+                            3
+                        ],
+                        [
+                            1
+                        ]
+                    ],
+                    "AtomicCharges": [
+                        [
+                            0.2593136911970535
+                        ],
+                        [
+                            -0.25931369119704417
+                        ]
+                    ],
+                    "Irrep": 0,
+                    "Level": "Relaxed density",
+                    "Method": "SCF",
+                    "Mult": 1,
+                    "NAtoms": 2,
+                    "State": -1
+                },
+                {
+                    "ATNO": [
+                        [
+                            3
+                        ],
+                        [
+                            1
+                        ]
+                    ],
+                    "AtomicCharges": [
+                        [
+                            0.14488988915977874
+                        ],
+                        [
+                            -0.14488988915977852
+                        ]
+                    ],
+                    "Irrep": 0,
+                    "Level": "Relaxed density",
+                    "Method": "TDA/CIS",
+                    "Mult": 1,
+                    "NAtoms": 2,
+                    "State": 1
+                }
+            ],
+            "Mayer_Population_Analysis": [
+                {
+                    "ATNO": [
+                        [
+                            3
+                        ],
+                        [
+                            1
+                        ]
+                    ],
+                    "BVA": [
+                        [
+                            0.8975570351169863
+                        ],
+                        [
+                            0.8975570351169863
+                        ]
+                    ],
+                    "BondOrders": [
+                        [
+                            0.8975570351169863
+                        ]
+                    ],
+                    "FA": [
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ]
+                    ],
+                    "Irrep": 0,
+                    "Level": "Relaxed density",
+                    "Method": "SCF",
+                    "Mult": 1,
+                    "NA": [
+                        [
+                            2.6811632104789096
+                        ],
+                        [
+                            1.3188367895210835
+                        ]
+                    ],
+                    "NAtoms": 2,
+                    "NBondOrdersPrint": 1,
+                    "QA": [
+                        [
+                            0.3188367895210904
+                        ],
+                        [
+                            -0.3188367895210835
+                        ]
+                    ],
+                    "State": -1,
+                    "VA": [
+                        [
+                            0.8975570351169846
+                        ],
+                        [
+                            0.8975570351169984
+                        ]
+                    ],
+                    "ZA": [
+                        [
+                            3.0
+                        ],
+                        [
+                            1.0
+                        ]
+                    ],
+                    "bondThresh": 0.1,
+                    "components": [
+                        [
+                            0,
+                            3,
+                            1,
+                            1
+                        ]
+                    ]
+                },
+                {
+                    "ATNO": [
+                        [
+                            3
+                        ],
+                        [
+                            1
+                        ]
+                    ],
+                    "BVA": [
+                        [
+                            0.23374758080630623
+                        ],
+                        [
+                            0.2337475808063062
+                        ]
+                    ],
+                    "BondOrders": [
+                        [
+                            0.23374758080630623
+                        ]
+                    ],
+                    "FA": [
+                        [
+                            -0.003706345507711123
+                        ],
+                        [
+                            0.6574179974602908
+                        ]
+                    ],
+                    "Irrep": 0,
+                    "Level": "Relaxed density",
+                    "Method": "TDA/CIS",
+                    "Mult": 1,
+                    "NA": [
+                        [
+                            2.624813298716016
+                        ],
+                        [
+                            1.3751867012839858
+                        ]
+                    ],
+                    "NAtoms": 2,
+                    "NBondOrdersPrint": 1,
+                    "QA": [
+                        [
+                            0.375186701283984
+                        ],
+                        [
+                            -0.3751867012839858
+                        ]
+                    ],
+                    "State": 1,
+                    "VA": [
+                        [
+                            0.2300412352985951
+                        ],
+                        [
+                            0.891165578266597
+                        ]
+                    ],
+                    "ZA": [
+                        [
+                            3.0
+                        ],
+                        [
+                            1.0
+                        ]
+                    ],
+                    "bondThresh": 0.1,
+                    "components": [
+                        [
+                            0,
+                            3,
+                            1,
+                            1
+                        ]
+                    ]
+                }
+            ],
+            "Mulliken_Population_Analysis": [
+                {
+                    "ATNO": [
+                        [
+                            3
+                        ],
+                        [
+                            1
+                        ]
+                    ],
+                    "AtomicCharges": [
+                        [
+                            0.31883678952108996
+                        ],
+                        [
+                            -0.3188367895210835
+                        ]
+                    ],
+                    "Irrep": 0,
+                    "Level": "Relaxed density",
+                    "Method": "SCF",
+                    "Mult": 1,
+                    "NAtoms": 2,
+                    "State": -1
+                },
+                {
+                    "ATNO": [
+                        [
+                            3
+                        ],
+                        [
+                            1
+                        ]
+                    ],
+                    "AtomicCharges": [
+                        [
+                            0.3751867012839849
+                        ],
+                        [
+                            -0.375186701283986
+                        ]
+                    ],
+                    "Irrep": 0,
+                    "Level": "Relaxed density",
+                    "Method": "TDA/CIS",
+                    "Mult": 1,
+                    "NAtoms": 2,
+                    "State": 1
+                }
+            ],
+            "Nuclear_Gradient": [
+                {
+                    "Irrep": 0,
+                    "Level": "Relaxed density",
+                    "Method": "TDA/CIS",
+                    "Mult": 1,
+                    "NAtoms": 2,
+                    "State": 1,
+                    "grad": [
+                        [
+                            5.9017566863712e-09
+                        ],
+                        [
+                            5.839565560381825e-09
+                        ],
+                        [
+                            -1.80313555442832e-05
+                        ],
+                        [
+                            -1.0803834045465323e-09
+                        ],
+                        [
+                            -7.011348408421524e-10
+                        ],
+                        [
+                            -1.7926123899832808e-05
+                        ]
+                    ],
+                    "gradNorm": 2.5425887819830123e-05
+                },
+                {
+                    "Irrep": 0,
+                    "Level": "Relaxed density",
+                    "Method": "TDA/CIS",
+                    "Mult": 1,
+                    "NAtoms": 2,
+                    "State": 0,
+                    "grad": [
+                        [
+                            5.9017566863712e-09
+                        ],
+                        [
+                            5.839565560381825e-09
+                        ],
+                        [
+                            -1.80313555442832e-05
+                        ],
+                        [
+                            -1.0803834045465323e-09
+                        ],
+                        [
+                            -7.011348408421524e-10
+                        ],
+                        [
+                            -1.7926123899832808e-05
+                        ]
+                    ],
+                    "gradNorm": 2.5425887819830123e-05
+                }
+            ],
+            "SCF_Timings": {
+                "COSX": 0.03533699999999999,
+                "DENS": 0.00024300000000000016,
+                "DIIS": 0.00017500000000000154,
+                "ETOT": 6.899999999999268e-05,
+                "FOCK": 0.05194700000000001,
+                "FOCKSTART": 7.900000000000268e-05,
+                "FROZCORE": 3.199999999999037e-05,
+                "INT_BF": 0.00406800000000003,
+                "INT_DENS": 0.001901,
+                "INT_DENSIO": 22.882617000000007,
+                "INT_FUNC": 0.006253000000000036,
+                "INT_POT": 0.0008049999999999724,
+                "INT_POTIO": 0.0003640000000000379,
+                "INT_SUM": 1.000000000001e-06,
+                "NSCFIterations": 2,
+                "POP": 0.005514999999999992,
+                "PREP": 0.024697999999999998,
+                "SOSCF": 0.00027699999999999947,
+                "SPLITRIJ": 0.0011430000000000017,
+                "TOTAL": 0.056329000000000004,
+                "TRAFO": 0.00015000000000001124,
+                "XC": 0.014617000000000005
+            },
+            "Single_Point_Data": {
+                "Converged": true,
+                "FinalEnergy": -7.912022735729851
+            },
+            "THERMOCHEMISTRY_Energies": [
+                {
+                    "FREQ": [
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ],
+                        [
+                            0.0
+                        ],
+                        [
+                            815.9168501599569
+                        ]
+                    ],
+                    "elEnergy": -7.912022735729851,
+                    "enthalpyH": -7.906785337654856,
+                    "entropyS": 0.019735375371018816,
+                    "freeEnergyG": -7.926520713025875,
+                    "freqScalingFactor": 1.0,
+                    "innerEnergyU": -7.907729546697115,
+                    "isLinear": true,
+                    "numOfFreqs": 6,
+                    "pressure": 1.0,
+                    "qEl": 0.0,
+                    "qRot": 0.00435771352841688,
+                    "qTrans": 0.015285067182311728,
+                    "qVib": 9.259466029020907e-05,
+                    "rotEnergy": 0.0009441809496573212,
+                    "spinDegeneracy": 1,
+                    "temperature": 298.15,
+                    "totalMass": 7.949,
+                    "transEnergy": 0.0014162714244859817,
+                    "vibEnergy": 7.394130216391352e-05,
+                    "zpe": 0.0018587953564285775
+                }
+            ]
+        }
+    ]
+}
