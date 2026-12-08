@@ -17,66 +17,66 @@ OPI 3.0 supports ORCA 7 and requires ORCA 7.0.0 or newer.
 - Interoperability: reading, constructing and writing FCIDUMP files, which ORCA can generate and read, conversion of gbw files to gbw JSON and back, and export and import of molecular orbitals to and from PySCF.
 
 ### Breaking Changes
-- OPI requires ORCA 7.0.0 or newer, and `ORCA_MINIMAL_VERSION` is now `7.0.0` (#XXX).
+- OPI requires ORCA 7.0.0 or newer, and `ORCA_MINIMAL_VERSION` is now `7.0.0` (#344).
 - `Output` getters raise `OpiOutputNotParsedError`, `OpiOutputIndexError` or `TypeError` when used incorrectly instead of returning None. None still means the value is not in the output (#320).
-- `Output.get_hl_gap()` returns the gaps within the alpha and the beta orbitals as a tuple, `(gap, None)` for restricted calculations, instead of one gap that could mix the HOMO of one spin with the LUMO of the other (#XXX).
+- `Output.get_hl_gap()` returns the gaps within the alpha and the beta orbitals as a tuple, `(gap, None)` for restricted calculations, instead of one gap that could mix the HOMO of one spin with the LUMO of the other (#344).
 - Blocks: the base class `Block` is now the abstract `BlockABC`, so custom block classes must inherit from `BlockABC`. `Block` itself now creates an arbitrary block (#276).
 - `Input.add_blocks()` merges a block into an existing block of the same type instead of ignoring it, so adding a block type twice can change the written input (#274).
 - `Literal` block options are stored and written in lowercase, and values assigned after construction are validated, e.g. `BlockScf().scfmode = "bogus"` raises a `ValidationError` (#325).
 - Simple keywords: the class of a single keyword, previously `SimpleKeyword`, is now `ORCAKeyword`. `SimpleKeyword` is now the collection of all keyword groups (#218).
 - Execution: `Runner.run_orca()` and `Runner.run_orca_plot()` take `stdout` and `stderr` instead of `silent`, and `BaseRunner.run()` returns a `RunResult` (#238).
-- Renamed the keyword group `Solvation` to `SolvationOption` (module `solvation` to `solvation_option`), renamed `LibXC.B97M_d4` to `B97M_D4`, and removed the duplicates `Wft.HF` and `Wft.HF_3C` in favour of `Method.HF` and `Method.HF_3C` (#XXX).
-- Moved keywords to the group they belong to: `POPDISP` from `DispersionCorrection` to `OutputControl` (#218), `NUMGRAD`, `SURFCROSSNUMFREQ`, `VPT2` and `NEARIR` from `Miscellaneous` to `Task`, the F12 CABS and OptRI basis sets from `BasisSet` to `AuxBasisSet`, `NBO` and `NONBO` from `Property` to `AtomicCharge`, and `DBOC` and `NODBOC` from `RelativisticCorrection` to `Property` (#XXX).
-- Regrouped the reaction path keywords: `Neb.IRC` moved to the new group `Irc` and `Neb.SCANTS` to `ReactionPath`, which combines `Neb`, `Dhs` and `Irc`. The module `neb` is now `reaction_path` (#XXX).
-- Renamed block options to their ORCA 7 names: `BlockFrag.xzyfraglib` to `xyzfraglib`, `BlockCis.saveunrnatorb` (also in `BlockTddft`) to `unrelaxednatorb`, and `BlockCasscf.printwf` moved into the CI sub-block as `CasscfCi.printwf` (#XXX).
-- Output models follow the ORCA 7 JSON: `spin` of the Hirshfeld and MBIS populations is now `atomicspin`, `Cite` maps any reference key to its `Paper` (`cite["RN237"]`, `cite.papers`) instead of fixed attributes, and `get_free_solvation_energy_opencosmors()` reads `<basename>_opencosmors_out.json` (#XXX).
+- Renamed the keyword group `Solvation` to `SolvationOption` (module `solvation` to `solvation_option`), renamed `LibXC.B97M_d4` to `B97M_D4`, and removed the duplicates `Wft.HF` and `Wft.HF_3C` in favour of `Method.HF` and `Method.HF_3C` (#344).
+- Moved keywords to the group they belong to: `POPDISP` from `DispersionCorrection` to `OutputControl` (#218), `NUMGRAD`, `SURFCROSSNUMFREQ`, `VPT2` and `NEARIR` from `Miscellaneous` to `Task`, the F12 CABS and OptRI basis sets from `BasisSet` to `AuxBasisSet`, `NBO` and `NONBO` from `Property` to `AtomicCharge`, and `DBOC` and `NODBOC` from `RelativisticCorrection` to `Property` (#344).
+- Regrouped the reaction path keywords: `Neb.IRC` moved to the new group `Irc` and `Neb.SCANTS` to `ReactionPath`, which combines `Neb`, `Dhs` and `Irc`. The module `neb` is now `reaction_path` (#344).
+- Renamed block options to their ORCA 7 names: `BlockFrag.xzyfraglib` to `xyzfraglib`, `BlockCis.saveunrnatorb` (also in `BlockTddft`) to `unrelaxednatorb`, and `BlockCasscf.printwf` moved into the CI sub-block as `CasscfCi.printwf` (#344).
+- Output models follow the ORCA 7 JSON: `spin` of the Hirshfeld and MBIS populations is now `atomicspin`, `Cite` maps any reference key to its `Paper` (`cite["RN237"]`, `cite.papers`) instead of fixed attributes, and `get_free_solvation_energy_opencosmors()` reads `<basename>_opencosmors_out.json` (#344).
 - `Structure.charge` and `Structure.multiplicity` are None if they are unknown (#307).
 - The unit constants in `opi.utils.units` (e.g. `AU_TO_EV`, `AU_TO_KCAL`, `AU_TO_ANGST`) match the values of ORCA, which slightly changes converted results (#269).
 
 ### Added
-- Keywords and block options: simple keywords and `%block` options with descriptions as docstrings, including new blocks such as `%casresp` (CASSCF linear response properties), `%dhs` (Dewar-Healy-Stewart transition state search), `%mcrpa` (MC-RPA excitation energies), `%rasci` (restricted active space CI) and `%surff` (SURFF force field) (#XXX).
-- Solvation models and functionals: the MOIST solvation and pressure models (`%moist`), the `LibXC` functionals and `SolvationModel.ALPB` (#201, #326, #XXX).
+- Keywords and block options: simple keywords and `%block` options with descriptions as docstrings, including new blocks such as `%casresp` (CASSCF linear response properties), `%dhs` (Dewar-Healy-Stewart transition state search), `%mcrpa` (MC-RPA excitation energies), `%rasci` (restricted active space CI) and `%surff` (SURFF force field) (#344).
+- Solvation models and functionals: the MOIST solvation and pressure models (`%moist`), the `LibXC` functionals and `SolvationModel.ALPB` (#201, #326, #344).
 - Block options: single options such as `scalmp2c`, `z_maxiter`, `dumpactints` and `printwf csf/det`, explicit basis shells in `NewBasis` and several rotations in `BlockScf.rotate` (#212, #222, #245, #311, #317, #319).
-- Simple keyword groups: `SimpleKeyword` gives access to every keyword. All groups support `find_keyword()`, `from_string()`, `validate_keyword()`, membership tests (`"tightscf" in ScfThreshold`) and iteration, and large groups are split into subgroups such as `ScfThreshold`, `OptThreshold`, `Neb`, `Dhs` and `Irc` (#218, #XXX).
+- Simple keyword groups: `SimpleKeyword` gives access to every keyword. All groups support `find_keyword()`, `from_string()`, `validate_keyword()`, membership tests (`"tightscf" in ScfThreshold`) and iteration, and large groups are split into subgroups such as `ScfThreshold`, `OptThreshold`, `Neb`, `Dhs` and `Irc` (#218, #344).
 - Blocks and inputs: arbitrary blocks (`Block`), access by ORCA block name, merging of blocks and of `Input` objects with `|`, `Literal` options in any casing, `Input.add_arbitrary_string_from_file()` and type checks for `ncores`/`memory` (#261, #274, #276, #288, #325, #329).
 - Simple tasks (`opi.simple_tasks`): validated one-call workflows `SinglePointTask`, `EngradTask`, `OptTask`, `FreqTask`, `GoatTask` and `NebTask` (#218).
-- Structures: `MolFile` and `SdfFile`, copying structure files into the working directory, bonds (`Bond`, `BondType`) with mol-file and RDKit conversion, `Structure.rmsd()`/`rmsd_kabsch()`, rotational constants and rotor type, Molbar and `Structure.to_ase()` (#227, #230, #273, #XXX).
+- Structures: `MolFile` and `SdfFile`, copying structure files into the working directory, bonds (`Bond`, `BondType`) with mol-file and RDKit conversion, `Structure.rmsd()`/`rmsd_kabsch()`, rotational constants and rotor type, Molbar and `Structure.to_ase()` (#227, #230, #273, #344).
 - Output getters for spectra and vibrations: `get_absorption_spectrum()`, `get_vcd()`, `get_chemical_shift()`, `get_spin_spin_coupling()`, `get_frequencies()`, `get_imaginary_frequencies()`, `get_normal_modes()`, `is_pes_minimum()` and `is_pes_transition_state()` (#247, #309, #313, #322, #327).
-- Output getters for energies and analyses: `get_final_energy_components()`, `get_mcpdft_states()`, `get_casscf_orbital_entropies()`, `get_casscf_mutual_correlation()`, `get_polar_surface_area()`, `get_surff_charges()`, `get_surff_topology_file()`, `get_surff_bonds()`, `get_timings()`, `plot_nto()` and the SCF (spin-)density matrix (#204, #284, #290, #XXX).
+- Output getters for energies and analyses: `get_final_energy_components()`, `get_mcpdft_states()`, `get_casscf_orbital_entropies()`, `get_casscf_mutual_correlation()`, `get_polar_surface_area()`, `get_surff_charges()`, `get_surff_topology_file()`, `get_surff_bonds()`, `get_timings()`, `plot_nto()` and the SCF (spin-)density matrix (#204, #284, #290, #344).
 - Output getters for convergence, integrals and structures: `neb_converged()` with `mode="neb"` for the MEP energies, `autoci_converged()`, `cc_converged()`, `casscf_converged()`, `get_int_kinetic()`, `get_int_nuc_attr()`, `get_int_hmo()`, `get_fcidump()` and `get_structure_from_gbw()` (#222, #243, #253, #280, #285, #318).
-- Output models: new entries of the property JSON (e.g. `STEOM`, `D_Tensor`, `VPT2`, `Hyperpolarizability`, module timings) and the missing fields of existing models, plus `AbsorptionSpectrum`/`EcdSpectrum` column accessors (#211, #309, #313, #XXX).
+- Output models: new entries of the property JSON (e.g. `STEOM`, `D_Tensor`, `VPT2`, `Hyperpolarizability`, module timings) and the missing fields of existing models, plus `AbsorptionSpectrum`/`EcdSpectrum` column accessors (#211, #309, #313, #344).
 - Robust parsing: a `.out`-file fallback for the final energy, gradient, structure (also charge/multiplicity and `<basename>.xyz`) and thermochemistry, and `strict=False` in `Output()` and `Output.parse()` to tolerate fields that fail validation (#237, #248, #307, #335, #338).
 - Error reporting: `Output.error_message()` and `Output.error_messages()` return the most important or all error messages of a failed ORCA run, e.g. for input, basis set, coupled-cluster, ORCA module and Open MPI failures, also from the `.err` file (`Output.get_errfile()`) (#222, #303).
 - Execution: `OrcaMmRunner` for `orca_mm`, a `version_check` attribute on `Calculator`, acceptance of pre-release ORCA versions, of feature backports such as `7.0.1-f.1.extra.1` and of versions with build metadata such as `7.0.0+f`, and `Output.cleanup_files()` and `Output.cleanup_temp_files()` to clean up job files (#224, #225, #262, #301).
 - Exceptions: the base class `OpiError` with `OpiExecutionError` and `OrcaMmError`, and `OpiOutputNotParsedError` and `OpiOutputIndexError` for getters used incorrectly (#224, #320).
 - Interfaces: export of gbw orbitals to PySCF and import from PySCF, `GbwResults.from_gbw_file()`/`to_gbw_file()`, `Fcidump.from_arrays()`/`to_file()` (#253, #267, #280, #289, #319).
 - Optional dependencies for the interfaces: `orca-pi[ase]`, `orca-pi[molbar]` and `orca-pi[pyscf]` (#236, #273, #319).
-- Examples and tutorials: new examples that highlight many new features of ORCA 7 (SURFF and QM/SURFF, DHS and IRC, PSA, COACH, TD-DFT Hessian, DeltaSCF, RPA/sigma-functional, DLPNO-CCSD(T) with C-PCM, AUTOCI, STEOM, X-ray, AVAS, orbital entropies, CAS-DFT, ICE-NEVPT2, RASCI, MC-RPA) and notebooks on UV/Vis, NMR and VCD spectra (#309, #313, #322, #XXX).
+- Examples and tutorials: new examples that highlight many new features of ORCA 7 (SURFF and QM/SURFF, DHS and IRC, PSA, COACH, TD-DFT Hessian, DeltaSCF, RPA/sigma-functional, DLPNO-CCSD(T) with C-PCM, AUTOCI, STEOM, X-ray, AVAS, orbital entropies, CAS-DFT, ICE-NEVPT2, RASCI, MC-RPA) and notebooks on UV/Vis, NMR and VCD spectra (#309, #313, #322, #344).
 
 ### Changed
 - `Input` keys its blocks by ORCA block name, `Input.add_arbitrary_string()` accepts `ArbitraryString`, and `ORCAKeyword` compares case-insensitively (#274, #276, #288).
 - Multi-line block options are indented consistently in the ORCA input (#337).
-- The ORCA version check reads the version from the `.out` file if the property JSON has none, e.g. for SURFF calculations (#XXX).
-- `Output.get_s2()` also covers RHF/RKS and ROHF/ROKS and reads UHF values from the ORCA 7 JSON (#241, #XXX).
+- The ORCA version check reads the version from the `.out` file if the property JSON has none, e.g. for SURFF calculations (#344).
+- `Output.get_s2()` also covers RHF/RKS and ROHF/ROKS and reads UHF values from the ORCA 7 JSON (#241, #344).
 - `Structure.from_ase()` falls back to `Atoms.info`, `Fcidump` rejects symmetry-equivalent keys, and redumped gbw JSON uses ORCA's keys (#267, #273, #289).
-- RDKit 2026 is supported (#XXX).
+- RDKit 2026 is supported (#344).
 - The source distribution only contains the package, the unit tests and project metadata (#336).
 
 ### Removed
 - Removed the unused `ORCAKeyword.name` (previously `SimpleKeyword.name`) (#218).
-- Removed `BlockGeom.frags`, which ORCA does not accept in the `%geom` block. Fragments are defined in the coordinates or with `BlockFrag(definition=...)` (#XXX).
+- Removed `BlockGeom.frags`, which ORCA does not accept in the `%geom` block. Fragments are defined in the coordinates or with `BlockFrag(definition=...)` (#344).
 
 ### Fixed
-- Output models accept ORCA 7 edge cases: state-averaged densities (multiplicity -1, in all per-density properties), state index 0 and -1 in spectra, nucleus index 0, a zero-point energy of 0, negative timings, and full TD-DFT (RPA) amplitudes (#284, #305, #309, #XXX).
-- Input: `*xyzfile`/`*pdbfile`/`*gzmtfile` lines no longer break the input, `BlockIce()` no longer requires `integrals`, `Scan` and `ConnectFragments` produce valid input, LibXC exchange/correlation components are accepted in `BlockMethod`, `Input` block methods raise `TypeError` on wrong arguments, and `Structure.nelectrons` counts ghost atoms correctly (#218, #268, #276, #303, #308, #330, #XXX).
-- Block options: `BlockCasscf.weights` takes the root weights per multiplicity block (e.g. `{0: [0.5, 0.5]}`) and writes them as `weights[0]=0.5,0.5`, the `%mdci` fragment pair options (e.g. `LoosePNOFragInter`) are written as pairs `{1 2}`, `AtomRadii` accepts atom index 0, list-like options such as constraints can be reset to None, and structure file paths with whitespace or `#` raise a `ValueError`, as ORCA cannot read them (#XXX).
-- `%geom`: several biases are written as one `bias ... end` sub-block each (also in `%docker`), angle and dihedral constraints need all their atoms, Cartesian constraints can be read from strings, and TS mode 0 can be selected (#XXX).
+- Output models accept ORCA 7 edge cases: state-averaged densities (multiplicity -1, in all per-density properties), state index 0 and -1 in spectra, nucleus index 0, a zero-point energy of 0, negative timings, and full TD-DFT (RPA) amplitudes (#284, #305, #309, #344).
+- Input: `*xyzfile`/`*pdbfile`/`*gzmtfile` lines no longer break the input, `BlockIce()` no longer requires `integrals`, `Scan` and `ConnectFragments` produce valid input, LibXC exchange/correlation components are accepted in `BlockMethod`, `Input` block methods raise `TypeError` on wrong arguments, and `Structure.nelectrons` counts ghost atoms correctly (#218, #268, #276, #303, #308, #330, #344).
+- Block options: `BlockCasscf.weights` takes the root weights per multiplicity block (e.g. `{0: [0.5, 0.5]}`) and writes them as `weights[0]=0.5,0.5`, the `%mdci` fragment pair options (e.g. `LoosePNOFragInter`) are written as pairs `{1 2}`, `AtomRadii` accepts atom index 0, list-like options such as constraints can be reset to None, and structure file paths with whitespace or `#` raise a `ValueError`, as ORCA cannot read them (#344).
+- `%geom`: several biases are written as one `bias ... end` sub-block each (also in `%docker`), angle and dihedral constraints need all their atoms, Cartesian constraints can be read from strings, and TS mode 0 can be selected (#344).
 - Execution: thread-safe runner environment, in-place `os.environ` updates, and helper binaries are found in `bin/`-style installations (#279, #293, #321).
-- Output: `orca_plot` menu numbers adapted for the ORCA 7 `orca_plot`, xtb SCC convergence detection, and the spin-resolved electron numbers of `get_nelectrons()` for triplets and higher multiplicities (#328, #XXX).
+- Output: `orca_plot` menu numbers adapted for the ORCA 7 `orca_plot`, xtb SCC convergence detection, and the spin-resolved electron numbers of `get_nelectrons()` for triplets and higher multiplicities (#328, #344).
 
 ### Security
 
-- No empty entries in `PATH` and `LD_LIBRARY_PATH` of the ORCA environment. If `LD_LIBRARY_PATH` was unset, ORCA could load shared libraries from the working directory (#XXX).
+- No empty entries in `PATH` and `LD_LIBRARY_PATH` of the ORCA environment. If `LD_LIBRARY_PATH` was unset, ORCA could load shared libraries from the working directory (#344).
 
 ## [2.0.0] - 2026-02-10
 
