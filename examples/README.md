@@ -114,5 +114,6 @@ python3 job.py
 - exmp091_autoci_mr: Compute AUTOCI multireference energies (RIC-MRCCSD, FIC-NEVPTX(SD)) on top of CASSCF for N₂
 - exmp092_rasci: Perform an MRCISD-type RASCI calculation on top of a CASSCF(2,2) reference for F₂
 - exmp093_mcrpa: Compute excitation energies of the OH radical from CASSCF linear response (MC-RPA)
+- exmp094_python_method: Use a Python function as external method for a transition-state search with its analytic Hessian
 
 

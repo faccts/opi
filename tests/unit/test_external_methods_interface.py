@@ -1,0 +1,153 @@
+"""Unit tests for reading and writing the files that ORCA exchanges with an external method."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from opi.external_methods import (
+    ExtoptInterface,
+    read_ext_request,
+    write_engrad,
+    write_hessian,
+    write_point_charge_gradient,
+)
+from opi.utils.units import ANGST_TO_AU
+
+pytestmark = pytest.mark.unit
+
+XYZ = "2\ncomment\nH 0.0 0.0 0.0\nH\t0.0 0.0 0.74\n"
+
+
+def _write_job(folder: Path, extinp: str, xyz: str = XYZ) -> Path:
+    """Write an extinp file and `job_EXT.xyz` into `folder` and return the extinp path."""
+    (folder / "job_EXT.xyz").write_text(xyz)
+    path = folder / "job_EXT.extinp.tmp"
+    path.write_text(extinp)
+    return path
+
+
+def test_read_full_input(tmp_path: Path) -> None:
+    (tmp_path / "pc.pc").write_text("1\n-0.5 1.0 0.0 0.0\n")
+    extinp = _write_job(
+        tmp_path,
+        "job_EXT.xyz # xyz filename\n-1 # charge\n2 # multiplicity\n4 # NCores\n"
+        "1 # do gradient\npc.pc # point charge filename\n1 # do Hessian\n",
+    )
+    request = read_ext_request(extinp)
+    assert request.basename == "job_EXT"
+    assert request.elements == ("H", "H")
+    assert request.natoms == 2
+    assert (request.charge, request.multiplicity, request.ncores) == (-1, 2, 4)
+    assert request.gradient and request.hessian
+    np.testing.assert_allclose(request.coordinates[1], [0.0, 0.0, 0.74 * ANGST_TO_AU])
+    assert request.point_charges is not None
+    np.testing.assert_allclose(request.point_charges, [[-0.5, ANGST_TO_AU, 0.0, 0.0]])
+
+
+def test_blank_point_charge_line_keeps_hessian_flag(tmp_path: Path) -> None:
+    extinp = _write_job(tmp_path, "job_EXT.xyz\n0\n1\n1\n0\n\n1\n")
+    request = read_ext_request(extinp)
+    assert request.point_charges is None
+    assert not request.gradient
+    assert request.hessian
+
+
+def test_tabs_and_missing_optional_lines(tmp_path: Path) -> None:
+    extinp = _write_job(tmp_path, "job_EXT.xyz\t# xyz\n0\t# charge\n1\n2\n1\n")
+    request = read_ext_request(extinp)
+    assert request.ncores == 2
+    assert request.gradient
+    assert not request.hessian
+    assert request.point_charges is None
+
+
+def test_xyz_is_read_next_to_the_input(tmp_path: Path) -> None:
+    """A path in the xyz line is ignored, only the file name counts."""
+    extinp = _write_job(tmp_path, "../elsewhere/job_EXT.xyz\n0\n1\n1\n1\n")
+    assert read_ext_request(extinp).natoms == 2
+
+
+@pytest.mark.parametrize(
+    "extinp",
+    [
+        "job_EXT.xyz\n0\n1\n",  # too short
+        "job_EXT.xyz\n0\n0\n1\n1\n",  # multiplicity
+        "job_EXT.xyz\n0\n1\n0\n1\n",  # cores
+        "job_EXT.xyz\n0\n1\n1\n2\n",  # gradient flag
+        "job_EXT.xyz\n0\n1\n1\n1\n\nyes\n",  # Hessian flag
+        "job_EXT.xyz\nzero\n1\n1\n1\n",  # charge
+    ],
+)
+def test_invalid_input(tmp_path: Path, extinp: str) -> None:
+    with pytest.raises(ValueError):
+        read_ext_request(_write_job(tmp_path, extinp))
+
+
+def test_invalid_xyz(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="does not contain 3 atoms"):
+        read_ext_request(_write_job(tmp_path, "job_EXT.xyz\n0\n1\n1\n1\n", "3\n\nH 0 0 0\n"))
+
+
+def test_extopt_interface_returns_file_names(tmp_path: Path) -> None:
+    extinp = _write_job(tmp_path, "job_EXT.xyz\n1\n1\n1\n1\n\n1\n")
+    assert ExtoptInterface().read_extopt_input(extinp) == ("job_EXT.xyz", 1, 1, 1, True, None)
+
+
+def test_write_engrad(tmp_path: Path) -> None:
+    path = tmp_path / "job.engrad"
+    write_engrad(path, 2, -1.5, np.arange(6.0).reshape(2, 3))
+    values = [line.split()[0] for line in path.read_text().splitlines() if line[0] != "#"]
+    assert int(values[0]) == 2
+    assert float(values[1]) == -1.5
+    np.testing.assert_allclose([float(v) for v in values[2:]], np.arange(6.0))
+
+    write_engrad(path, 2, -1.5)
+    assert "Gradient" not in path.read_text()
+
+
+def _read_hessian(path: Path) -> np.ndarray:
+    """Read the $hessian section of an ORCA .hess file."""
+    lines = path.read_text().splitlines()
+    start = lines.index("$hessian")
+    ndim = int(lines[start + 1])
+    hessian = np.zeros((ndim, ndim))
+    index = start + 2
+    while lines[index].strip():
+        columns = [int(c) for c in lines[index].split()]
+        for row in range(ndim):
+            values = lines[index + 1 + row].split()
+            assert int(values[0]) == row
+            hessian[row, columns] = [float(v) for v in values[1:]]
+        index += ndim + 1
+    assert lines[index + 1] == "$end"
+    return hessian
+
+
+def test_write_hessian_round_trip(tmp_path: Path) -> None:
+    """Six rows and columns need two blocks of at most five columns."""
+    rng = np.random.default_rng(1)
+    matrix = rng.normal(size=(6, 6))
+    matrix = matrix + matrix.T
+    path = tmp_path / "job.hess"
+    write_hessian(path, matrix)
+    assert path.read_text().startswith("$orca_hessian_file\n")
+    np.testing.assert_allclose(_read_hessian(path), matrix, rtol=1e-9)
+
+
+@pytest.mark.parametrize("shape", [(6,), (6, 5), (4, 4)])
+def test_write_hessian_rejects_shape(tmp_path: Path, shape: tuple[int, ...]) -> None:
+    with pytest.raises(ValueError):
+        write_hessian(tmp_path / "job.hess", np.zeros(shape))
+
+
+def test_write_point_charge_gradient(tmp_path: Path) -> None:
+    path = tmp_path / "job.pcgrad"
+    write_point_charge_gradient(path, [[0.0, 0.0, -1.0e-3], [1.0, 2.0, 3.0]])
+    lines = path.read_text().splitlines()
+    assert lines[0] == "2"
+    np.testing.assert_allclose([float(v) for v in lines[2].split()], [1.0, 2.0, 3.0])
+    with pytest.raises(ValueError):
+        write_point_charge_gradient(path, [1.0, 2.0, 3.0])

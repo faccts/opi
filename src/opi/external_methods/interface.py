@@ -1,4 +1,290 @@
+"""
+Files that ORCA exchanges with an external method (`! ExtOpt`).
+
+ORCA writes `<basename>.extinp.tmp` and `<basename>.xyz` and calls the external program with the
+path of the extinp file. The program writes `<basename>.engrad` and, if requested,
+`<basename>.hess` next to it. With point charges, the program also writes their gradient to
+`<basename>.pcgrad`.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
 from pathlib import Path
+
+import numpy as np
+import numpy.typing as npt
+
+from opi.utils.units import ANGST_TO_AU
+
+__all__ = (
+    "ExtRequest",
+    "ExtResult",
+    "ExtoptInterface",
+    "read_ext_request",
+    "write_engrad",
+    "write_hessian",
+    "write_point_charge_gradient",
+)
+
+
+@dataclass(frozen=True)
+class _ExtInput:
+    """Content of the extinp file."""
+
+    xyz_filename: str
+    charge: int
+    multiplicity: int
+    ncores: int
+    gradient: bool
+    point_charge_filename: str | None
+    hessian: bool
+
+
+def _parse_flag(value: str, name: str) -> bool:
+    """Parse a 0/1 flag of the extinp file. A missing value means 0."""
+    if not value:
+        return False
+    if value not in ("0", "1"):
+        raise ValueError(f"'{name}' in the ORCA input file must be 0 or 1, got {value!r}.")
+    return value == "1"
+
+
+def _read_extinp(filepath: Path) -> _ExtInput:
+    """
+    Read the extinp file written by ORCA.
+
+    Every line holds one value. Everything after '#' and after the first whitespace is ignored. The
+    lines are positional, so a blank point charge line still counts. The last three lines (do
+    gradient, point charge file and do Hessian) may be missing.
+    """
+    with open(filepath) as f:
+        stripped = [line.partition("#")[0].strip() for line in f]
+    values = [value.split()[0] if value else "" for value in stripped]
+    values += [""] * (7 - len(values))
+    if not all(values[:4]):
+        raise ValueError(f"The ORCA input file {filepath} must have at least 4 non-empty lines.")
+    try:
+        charge, multiplicity, ncores = (int(value) for value in values[1:4])
+    except ValueError as err:
+        raise ValueError(f"Could not read charge, multiplicity or cores from {filepath}.") from err
+    if multiplicity < 1:
+        raise ValueError("Multiplicity must be a positive integer.")
+    if ncores < 1:
+        raise ValueError("NCores must be a positive integer.")
+    return _ExtInput(
+        xyz_filename=values[0],
+        charge=charge,
+        multiplicity=multiplicity,
+        ncores=ncores,
+        gradient=_parse_flag(values[4], "do gradient"),
+        point_charge_filename=values[5] or None,
+        hessian=_parse_flag(values[6], "do Hessian"),
+    )
+
+
+def _read_xyz(filepath: Path) -> tuple[tuple[str, ...], npt.NDArray[np.float64]]:
+    """Elements and coordinates (Bohr) from an xyz file with coordinates in Angstrom."""
+    with open(filepath) as f:
+        lines = f.read().splitlines()
+    natoms = int(lines[0].split()[0])
+    rows = [line.split() for line in lines[2 : 2 + natoms]]
+    if len(rows) != natoms or any(len(row) < 4 for row in rows):
+        raise ValueError(f"The xyz file {filepath} does not contain {natoms} atoms.")
+    elements = tuple(row[0] for row in rows)
+    coordinates = np.array([row[1:4] for row in rows], dtype=np.float64) * ANGST_TO_AU
+    return elements, coordinates
+
+
+def _read_point_charges(filepath: Path) -> npt.NDArray[np.float64]:
+    """Point charges as rows of (charge, x, y, z) with coordinates in Bohr."""
+    with open(filepath) as f:
+        lines = [line for line in f.read().splitlines() if line.strip()]
+    ncharges = int(lines[0].split()[0])
+    rows = [line.split()[:4] for line in lines[1 : 1 + ncharges]]
+    if len(rows) != ncharges or any(len(row) < 4 for row in rows):
+        raise ValueError(f"The point charge file {filepath} does not contain {ncharges} charges.")
+    charges = np.array(rows, dtype=np.float64).reshape(ncharges, 4)
+    charges[:, 1:] *= ANGST_TO_AU
+    return charges
+
+
+@dataclass(frozen=True, eq=False)
+class ExtRequest:
+    """
+    Calculation that ORCA requests from an external method. All values are in atomic units.
+
+    Attributes
+    ----------
+    basename : str
+        Base name of the files of the calculation, e.g. "job_EXT".
+    elements : tuple[str, ...]
+        Element symbols as written by ORCA.
+    coordinates : npt.NDArray[np.float64]
+        Cartesian coordinates in Bohr, shape (natoms, 3).
+    charge : int
+        Total charge.
+    multiplicity : int
+        Spin multiplicity.
+    ncores : int
+        Number of cores ORCA grants the external method.
+    gradient : bool
+        Whether the gradient is requested.
+    hessian : bool
+        Whether the Hessian is requested.
+    point_charges : npt.NDArray[np.float64] | None, default: None
+        Point charges as rows of (charge, x, y, z) with coordinates in Bohr, shape (ncharges, 4).
+        None if ORCA passes no point charges.
+    """
+
+    basename: str
+    elements: tuple[str, ...]
+    coordinates: npt.NDArray[np.float64]
+    charge: int
+    multiplicity: int
+    ncores: int
+    gradient: bool
+    hessian: bool
+    point_charges: npt.NDArray[np.float64] | None = None
+
+    @property
+    def natoms(self) -> int:
+        """Number of atoms."""
+        return len(self.elements)
+
+
+@dataclass(frozen=True, eq=False)
+class ExtResult:
+    """
+    Result of an external method. All values are in atomic units.
+
+    Attributes
+    ----------
+    energy : float
+        Total energy in Eh.
+    gradient : npt.ArrayLike | None, default: None
+        Cartesian gradient in Eh/Bohr, shape (natoms, 3) or (3 * natoms,). Required if the
+        gradient is requested.
+    hessian : npt.ArrayLike | None, default: None
+        Cartesian Hessian in Eh/Bohr^2, shape (3 * natoms, 3 * natoms), with rows and columns
+        ordered as the gradient. Required if the Hessian is requested.
+    point_charge_gradient : npt.ArrayLike | None, default: None
+        Gradient with respect to the positions of the point charges in Eh/Bohr, shape
+        (ncharges, 3). Required if the gradient is requested and ORCA passes point charges.
+    """
+
+    energy: float
+    gradient: npt.ArrayLike | None = None
+    hessian: npt.ArrayLike | None = None
+    point_charge_gradient: npt.ArrayLike | None = None
+
+
+def read_ext_request(extinp: Path, /) -> ExtRequest:
+    """
+    Read the calculation that ORCA requests from the extinp file and the files it points to.
+
+    The xyz file is looked up next to the extinp file, a relative point charge file name too.
+
+    Parameters
+    ----------
+    extinp : Path
+        Path of the extinp file written by ORCA, `<basename>.extinp.tmp`.
+
+    Returns
+    -------
+    ExtRequest
+    """
+    ext_input = _read_extinp(extinp)
+    # > Only the file name is used, so that the xyz file is never read from another folder.
+    xyz_file = extinp.parent / Path(ext_input.xyz_filename).name
+    elements, coordinates = _read_xyz(xyz_file)
+    point_charges = None
+    if ext_input.point_charge_filename is not None:
+        point_charges = _read_point_charges(extinp.parent / ext_input.point_charge_filename)
+    return ExtRequest(
+        basename=xyz_file.name.removesuffix(".xyz"),
+        elements=elements,
+        coordinates=coordinates,
+        charge=ext_input.charge,
+        multiplicity=ext_input.multiplicity,
+        ncores=ext_input.ncores,
+        gradient=ext_input.gradient,
+        hessian=ext_input.hessian,
+        point_charges=point_charges,
+    )
+
+
+def write_engrad(
+    filename: Path, /, nat: int, energy: float, gradient: npt.ArrayLike | None = None
+) -> None:
+    """
+    Write the energy and gradient in the format that ORCA reads (`<basename>.engrad`).
+
+    Parameters
+    ----------
+    filename : Path
+        File to write.
+    nat : int
+        Number of atoms.
+    energy : float
+        Total energy in Eh.
+    gradient : npt.ArrayLike | None, default: None
+        Gradient in Eh/Bohr, ordered as atom 1 x, y, z, atom 2 x, ... Not written if None or empty.
+    """
+    output = f"#\n# Number of atoms\n#\n{nat}\n#\n# Total energy [Eh]\n#\n{energy:.12e}\n"
+    if gradient is not None and (flat := np.asarray(gradient, dtype=np.float64).ravel()).size:
+        output += "#\n# Gradient [Eh/Bohr] A1X, A1Y, A1Z, A2X, ...\n#\n"
+        output += "\n".join(f"{g: .12e}" for g in flat) + "\n"
+    with open(filename, "w") as f:
+        f.write(output)
+
+
+def write_hessian(filename: Path, /, hessian: npt.ArrayLike) -> None:
+    """
+    Write a Cartesian Hessian in the format of an ORCA .hess file.
+
+    Parameters
+    ----------
+    filename : Path
+        File to write.
+    hessian : npt.ArrayLike
+        Hessian in Eh/Bohr^2, shape (3 * natoms, 3 * natoms).
+    """
+    matrix = np.asarray(hessian, dtype=np.float64)
+    if matrix.ndim != 2 or matrix.shape[0] != matrix.shape[1] or matrix.shape[0] % 3:
+        raise ValueError(f"The Hessian must have shape (3N, 3N), got {matrix.shape}.")
+    ndim = matrix.shape[0]
+    lines = ["$orca_hessian_file", "", "# Raw Cartesian Hessian in atomic units.", "$hessian"]
+    lines.append(str(ndim))
+    for start in range(0, ndim, 5):
+        columns = range(start, min(start + 5, ndim))
+        lines.append("".join(f"{column:19d}" for column in columns))
+        for row in range(ndim):
+            lines.append(f"{row:4d}" + "".join(f"{matrix[row, c]:19.10E}" for c in columns))
+    lines += ["", "$end", ""]
+    with open(filename, "w") as f:
+        f.write("\n".join(lines))
+
+
+def write_point_charge_gradient(filename: Path, /, gradient: npt.ArrayLike) -> None:
+    """
+    Write the gradient with respect to the point charges in the format that ORCA reads
+    (`<basename>.pcgrad`).
+
+    Parameters
+    ----------
+    filename : Path
+        File to write.
+    gradient : npt.ArrayLike
+        Gradient in Eh/Bohr, shape (ncharges, 3).
+    """
+    matrix = np.asarray(gradient, dtype=np.float64)
+    if matrix.ndim != 2 or matrix.shape[1] != 3:
+        raise ValueError(f"The point charge gradient must have shape (N, 3), got {matrix.shape}.")
+    lines = [str(matrix.shape[0])]
+    lines += [" ".join(f"{value: .12e}" for value in row) for row in matrix]
+    with open(filename, "w") as f:
+        f.write("\n".join(lines) + "\n")
 
 
 class ExtoptInterface:
@@ -24,41 +310,14 @@ class ExtoptInterface:
         do_gradient: bool
         pointcharge_filename: str | None
         """
-        # Get every first entry of each line of input file
-        with open(filepath, "r") as f:
-            lines = [line.split(" ")[0].strip() for line in f.readlines() if line.strip()]
-
-        if len(lines) < 5:
-            raise ValueError("Input file must have at least 5 lines.")
-
-        # Save information
-        xyz_filename = lines[0]
-        charge = int(lines[1])
-        multiplicity = int(lines[2])
-        ncores = int(lines[3])
-
-        # Check if gradient should be calculated or not
-        try:
-            do_gradient = int(lines[4]) == 1
-        except ValueError as err:
-            raise ValueError("do_gradient from ORCA input must be 0 or 1.") from err
-
-        # Some sanity checks
-        if multiplicity < 1:
-            raise ValueError("Multiplicity must be a positive integer.")
-        if ncores < 1:
-            raise ValueError("NCores must be a positive integer.")
-
-        # Optional pointcharges
-        pointcharge_filename = lines[5] if len(lines) >= 6 else None
-
+        ext_input = _read_extinp(Path(filepath))
         return (
-            xyz_filename,
-            charge,
-            multiplicity,
-            ncores,
-            do_gradient,
-            pointcharge_filename,
+            ext_input.xyz_filename,
+            ext_input.charge,
+            ext_input.multiplicity,
+            ext_input.ncores,
+            ext_input.gradient,
+            ext_input.point_charge_filename,
         )
 
     def write_orca_input(
@@ -83,18 +342,4 @@ class ExtoptInterface:
             gradients as plain list in Hartee/Bohr
             if not present or empty, it is not written
         """
-        with open(filename, "w") as f:
-            output = "#\n"
-            output += "# Number of atoms\n"
-            output += "#\n"
-            output += f"{nat}\n"
-            output += "#\n"
-            output += "# Total energy [Eh]\n"
-            output += "#\n"
-            output += f"{etot:.12e}\n"
-            if grad:
-                output += "#\n"
-                output += "# Gradient [Eh/Bohr] A1X, A1Y, A1Z, A2X, ...\n"
-                output += "#\n"
-                output += "\n".join(f"{g: .12e}" for g in grad) + "\n"
-            f.write(output)
+        write_engrad(filename, nat, etot, grad)

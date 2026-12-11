@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- `PythonMethodServer` to use a Python function, e.g. a machine-learned potential or an ASE calculator via `ase_method()`, as external method that ORCA calls for energies, gradients and Hessians (#XXX).
+
+### Fixed
+- `ExtoptInterface.read_extopt_input()` reads input files with a blank point charge line or tabs (#XXX).
+
 ## [3.0.0] - 2026-12-08
 
 OPI 3.0 supports ORCA 7 and requires ORCA 7.0.0 or newer.
