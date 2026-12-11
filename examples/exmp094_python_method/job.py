@@ -4,8 +4,9 @@ Example: a Python function as external method for ORCA.
 
 A model bond potential with two minima, written in Python, provides energies, gradients and
 Hessians. ORCA requests them from a PythonMethodServer, which runs the function in this
-Python process. OPTTS starts from the analytic Hessian of the function and locates the barrier
-between the two minima, and FREQ confirms it with exactly one imaginary frequency.
+Python process. A transition-state search starts from the analytic Hessian of the function and
+locates the barrier between the two minima, and a frequency calculation confirms it with exactly
+one imaginary frequency.
 
 Any Python function that maps an ExtRequest to an ExtResult can be used in the same way, e.g.
 a machine-learned potential, and an ASE calculator via `ase_method()`.

@@ -96,6 +96,16 @@ def test_extopt_interface_returns_file_names(tmp_path: Path) -> None:
     assert ExtoptInterface().read_extopt_input(extinp) == ("job_EXT.xyz", 1, 1, 1, True, None)
 
 
+def test_extopt_interface_keeps_its_gradient_line_rules(tmp_path: Path) -> None:
+    """The gradient line is required, and any integer other than 1 means no gradient."""
+    interface = ExtoptInterface()
+    assert not interface.read_extopt_input(_write_job(tmp_path, "job_EXT.xyz\n0\n1\n1\n2\n"))[4]
+    with pytest.raises(ValueError, match="at least 5 lines"):
+        interface.read_extopt_input(_write_job(tmp_path, "job_EXT.xyz\n0\n1\n1\n"))
+    with pytest.raises(ValueError, match="must be 0 or 1"):
+        interface.read_extopt_input(_write_job(tmp_path, "job_EXT.xyz\n0\n1\n1\nyes\n"))
+
+
 def test_write_engrad(tmp_path: Path) -> None:
     path = tmp_path / "job.engrad"
     write_engrad(path, 2, -1.5, np.arange(6.0).reshape(2, 3))

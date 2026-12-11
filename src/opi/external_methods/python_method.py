@@ -4,7 +4,8 @@ Use a Python function as external method for energies, gradients and Hessians in
 The function runs in the Python process that runs ORCA, so a model stays loaded between the
 calculations and needs neither a separate environment nor an importable module. ORCA calls the
 small script `opi_ext_client` for every calculation, which hands it to a `PythonMethodServer`
-in this process.
+in this process. The server listens on a loopback address only and accepts only requests with
+its token, which ORCA inherits through the environment.
 
 Example
 -------
@@ -26,17 +27,15 @@ An ASE calculator is used with `PythonMethodServer(ase_method(calculator))`.
 
 from __future__ import annotations
 
-import argparse
+import ipaddress
 import json
+import os
 import secrets
 import shutil
-import sys
 import sysconfig
 import threading
 import traceback
-import urllib.error
-import urllib.request
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -45,6 +44,7 @@ from typing import TYPE_CHECKING, Any, Self
 
 import numpy as np
 
+from opi.ext_client import CLIENT_NAME, token_variable
 from opi.external_methods.interface import (
     ExtRequest,
     ExtResult,
@@ -61,21 +61,18 @@ if TYPE_CHECKING:
     from ase import Atoms as AseAtoms  # noqa: F401
 
 __all__ = (
-    "CLIENT_NAME",
     "PythonMethod",
     "PythonMethodServer",
     "ase_method",
-    "client_main",
     "find_client_executable",
 )
-
-CLIENT_NAME = "opi_ext_client"
-"""Name of the script that ORCA calls to reach a `PythonMethodServer`."""
 
 PythonMethod = Callable[[ExtRequest], ExtResult]
 """Function that computes the result of a calculation requested by ORCA."""
 
 _EXTINP_SUFFIX = ".extinp.tmp"
+# > Largest request body in bytes. A request holds only the token and a path.
+_MAX_REQUEST_SIZE = 64 * 1024
 
 
 def find_client_executable() -> Path:
@@ -90,11 +87,17 @@ def find_client_executable() -> Path:
     Raises
     ------
     FileNotFoundError
-        If the script is not found in the scripts folder of the running Python environment or
-        on `$PATH`.
+        If the script is not found in the scripts folder of the running Python environment, in
+        the scripts folder of user installations (`pip install --user`) or on `$PATH`.
     """
-    scripts = sysconfig.get_path("scripts")
-    found = (scripts and shutil.which(CLIENT_NAME, path=scripts)) or shutil.which(CLIENT_NAME)
+    folders = [
+        sysconfig.get_path("scripts"),
+        sysconfig.get_path("scripts", sysconfig.get_preferred_scheme("user")),
+    ]
+    found = next(
+        (path for folder in folders if folder and (path := shutil.which(CLIENT_NAME, path=folder))),
+        None,
+    ) or shutil.which(CLIENT_NAME)
     if not found:
         raise FileNotFoundError(
             f"Could not find '{CLIENT_NAME}', which is installed together with OPI. Reinstall OPI"
@@ -156,7 +159,9 @@ def _check_result(request: ExtRequest, result: ExtResult) -> tuple[float, Any, A
 class _HttpServer(ThreadingHTTPServer):
     """HTTP server that knows the `PythonMethodServer` it serves."""
 
-    daemon_threads = True
+    # > Handler threads are joined when the server is closed, so running calculations finish.
+    daemon_threads = False
+    block_on_close = True
 
     def __init__(self, address: tuple[str, int], owner: PythonMethodServer) -> None:
         super().__init__(address, _Handler)
@@ -180,6 +185,8 @@ class _Handler(BaseHTTPRequestHandler):
             return
         try:
             length = int(self.headers.get("Content-Length", "0"))
+            if not 0 < length <= _MAX_REQUEST_SIZE:
+                raise ValueError(f"Invalid request size: {length}")
             body = json.loads(self.rfile.read(length))
             token = str(body["token"])
             extinp = Path(body["extinp"])
@@ -218,7 +225,9 @@ class PythonMethodServer:
 
     The server runs in a background thread. It is started with `start()` or by entering the object
     as context manager, and it is stopped with `stop()` or when the context is left. It listens on
-    localhost only and requires a random token, which `method()` passes to ORCA.
+    a loopback address only and requires a random token. While the server runs, the token is in
+    the environment variable `OPI_EXT_TOKEN_<port>` of this process, from which ORCA and the
+    client inherit it.
 
     Errors raised by the function are sent to ORCA, which stops the calculation, and are kept in
     `errors`.
@@ -243,18 +252,25 @@ class PythonMethodServer:
             parallel, e.g. for numerical frequencies or NEB images, when it runs on several cores.
             Keep 1 unless `function` is thread-safe.
         host : str, default: "127.0.0.1"
-            Address the server binds to.
+            IPv4 loopback address the server binds to.
         port : int | None, default: None
             Port of the server. None picks a free port.
         """
         if max_parallel < 1:
             raise ValueError(f"'max_parallel' must be positive, got {max_parallel}.")
+        try:
+            loopback = ipaddress.IPv4Address(host).is_loopback
+        except ValueError:
+            loopback = False
+        if not loopback:
+            raise ValueError(
+                f"'host' must be an IPv4 loopback address like 127.0.0.1, got {host!r}."
+            )
         self.function = function
         self.max_parallel = max_parallel
         self.host = host
         self.requested_port = port
         self.port: int | None = None
-        # > Hex, so that the token never starts with "-" and is not mistaken for an option
         self.token = secrets.token_hex(32)
         self.errors: list[str] = []
         self.ncalls = 0
@@ -282,9 +298,7 @@ class PythonMethodServer:
         -------
         ExternalMethod
         """
-        return ExternalMethod(
-            find_client_executable(), ("--server", self.address, "--token", self.token)
-        )
+        return ExternalMethod(find_client_executable(), ("--server", self.address))
 
     def calculate(self, extinp: Path, /) -> None:
         """
@@ -337,19 +351,25 @@ class PythonMethodServer:
             raise RuntimeError(f"The server is already running at {self.address}.")
         self._httpd = _HttpServer((self.host, self.requested_port or 0), self)
         self.port = self._httpd.server_address[1]
+        os.environ[token_variable(self.port)] = self.token
         self._thread = threading.Thread(
             target=self._httpd.serve_forever, name=f"PythonMethodServer-{self.port}", daemon=True
         )
         self._thread.start()
 
     def stop(self) -> None:
-        """Stop the server. Calculations that are running are finished first."""
+        """
+        Stop the server. Calculations that are running are finished first, so this waits for the
+        function to return.
+        """
         if self._httpd is None:
             return
         self._httpd.shutdown()
         self._httpd.server_close()
         if self._thread is not None:
             self._thread.join()
+        if self.port is not None:
+            os.environ.pop(token_variable(self.port), None)
         self._httpd = None
         self._thread = None
         self.port = None
@@ -373,8 +393,9 @@ def ase_method(calculator: Any, /) -> PythonMethod:
     Wrap an ASE calculator as method for `PythonMethodServer`.
 
     Charge and multiplicity are stored in `atoms.info["charge"]` and `atoms.info["spin"]`, as
-    machine-learned potentials like UMA expect them. Point charges and Hessians are not
-    supported.
+    machine-learned potentials like UMA expect them. The calculator is reset before every
+    calculation, because ASE reuses a result for the same geometry even if charge or multiplicity
+    changed. Point charges and Hessians are not supported.
 
     Parameters
     ----------
@@ -391,6 +412,7 @@ def ase_method(calculator: Any, /) -> PythonMethod:
             raise ValueError("ase_method does not support point charges.")
         if request.hessian:
             raise ValueError("ase_method does not support Hessians.")
+        calculator.reset()
         atoms = AseAtoms(
             symbols=list(request.elements),
             positions=request.coordinates * AU_TO_ANGST,
@@ -406,59 +428,3 @@ def ase_method(calculator: Any, /) -> PythonMethod:
         return ExtResult(energy=energy, gradient=gradient)
 
     return method
-
-
-def client_main(argv: Sequence[str] | None = None) -> int:
-    """
-    Entry point of `opi_ext_client`: send a calculation requested by ORCA to a
-    `PythonMethodServer`.
-
-    ORCA calls it as `opi_ext_client <basename>.extinp.tmp --server host:port --token TOKEN`.
-
-    Parameters
-    ----------
-    argv : Sequence[str] | None, default: None
-        Command line arguments. None uses `sys.argv`.
-
-    Returns
-    -------
-    int
-        0 if the server wrote the result, 1 otherwise.
-    """
-    parser = argparse.ArgumentParser(
-        prog=CLIENT_NAME, description="Send an ORCA ExtOpt calculation to a PythonMethodServer."
-    )
-    parser.add_argument("extinp", type=Path, help="extinp file written by ORCA")
-    parser.add_argument("--server", required=True, help="address of the server as host:port")
-    parser.add_argument("--token", required=True, help="token of the server")
-    parser.add_argument("--timeout", type=float, default=None, help="seconds to wait at most")
-    args = parser.parse_args(argv)
-
-    payload = json.dumps({"token": args.token, "extinp": str(args.extinp.resolve())}).encode()
-    request = urllib.request.Request(
-        f"http://{args.server}/calculate",
-        data=payload,
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
-    # > No proxy: the server runs on this machine.
-    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-    try:
-        with opener.open(request, timeout=args.timeout) as response:
-            response.read()
-    except urllib.error.HTTPError as err:
-        detail = err.read().decode(errors="replace")
-        try:
-            detail = json.loads(detail)["error"]
-        except (ValueError, KeyError, TypeError):
-            pass
-        print(f"{CLIENT_NAME}: the calculation failed:\n{detail}", file=sys.stderr)
-        return 1
-    except (urllib.error.URLError, OSError) as err:
-        print(f"{CLIENT_NAME}: could not reach the server at {args.server}: {err}", file=sys.stderr)
-        return 1
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(client_main())

@@ -50,13 +50,14 @@ def _parse_flag(value: str, name: str) -> bool:
     return value == "1"
 
 
-def _read_extinp(filepath: Path) -> _ExtInput:
+def _read_extinp(filepath: Path, *, require_gradient_line: bool = False) -> _ExtInput:
     """
     Read the extinp file written by ORCA.
 
     Every line holds one value. Everything after '#' and after the first whitespace is ignored. The
     lines are positional, so a blank point charge line still counts. The last three lines (do
-    gradient, point charge file and do Hessian) may be missing.
+    gradient, point charge file and do Hessian) may be missing, unless `require_gradient_line` is
+    set: then the do gradient line must be present, and any integer other than 1 means no gradient.
     """
     with open(filepath) as f:
         stripped = [line.partition("#")[0].strip() for line in f]
@@ -72,12 +73,21 @@ def _read_extinp(filepath: Path) -> _ExtInput:
         raise ValueError("Multiplicity must be a positive integer.")
     if ncores < 1:
         raise ValueError("NCores must be a positive integer.")
+    if require_gradient_line:
+        if not values[4]:
+            raise ValueError("Input file must have at least 5 lines.")
+        try:
+            gradient = int(values[4]) == 1
+        except ValueError as err:
+            raise ValueError("do_gradient from ORCA input must be 0 or 1.") from err
+    else:
+        gradient = _parse_flag(values[4], "do gradient")
     return _ExtInput(
         xyz_filename=values[0],
         charge=charge,
         multiplicity=multiplicity,
         ncores=ncores,
-        gradient=_parse_flag(values[4], "do gradient"),
+        gradient=gradient,
         point_charge_filename=values[5] or None,
         hessian=_parse_flag(values[6], "do Hessian"),
     )
@@ -310,7 +320,7 @@ class ExtoptInterface:
         do_gradient: bool
         pointcharge_filename: str | None
         """
-        ext_input = _read_extinp(Path(filepath))
+        ext_input = _read_extinp(Path(filepath), require_gradient_line=True)
         return (
             ext_input.xyz_filename,
             ext_input.charge,

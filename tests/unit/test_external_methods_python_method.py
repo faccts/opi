@@ -5,7 +5,10 @@ the extinp and xyz files by hand.
 
 from __future__ import annotations
 
+import http.client
+import os
 import subprocess
+import sys
 import threading
 import time
 import urllib.request
@@ -15,6 +18,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from opi.ext_client import CLIENT_NAME, token_variable
+from opi.ext_client import main as client_main
 from opi.external_methods import (
     ExternalMethod,
     ExtRequest,
@@ -22,7 +27,7 @@ from opi.external_methods import (
     PythonMethodServer,
     ase_method,
 )
-from opi.external_methods.python_method import CLIENT_NAME, client_main, find_client_executable
+from opi.external_methods.python_method import find_client_executable
 from opi.utils.units import ANGST_TO_AU, AU_TO_EV
 
 pytestmark = pytest.mark.unit
@@ -55,9 +60,9 @@ def _write_job(
     return extinp
 
 
-def _run_client(server: PythonMethodServer, extinp: Path, token: str | None = None) -> int:
+def _run_client(server: PythonMethodServer, extinp: Path) -> int:
     """Run the client in this process, as ORCA would run `opi_ext_client`."""
-    return client_main([str(extinp), "--server", server.address, "--token", token or server.token])
+    return client_main([str(extinp), "--server", server.address])
 
 
 def _read_engrad(path: Path) -> tuple[float, np.ndarray]:
@@ -105,15 +110,28 @@ def test_method(server: PythonMethodServer) -> None:
     assert isinstance(method, ExternalMethod)
     assert method.executable == find_client_executable()
     assert method.executable.name.startswith(CLIENT_NAME)
-    assert method.args == ("--server", server.address, "--token", server.token)
-    assert method.block().Ext_Params == f'"--server {server.address} --token {server.token}"'
+    # > The token is never written to the input file
+    assert method.args == ("--server", server.address)
+    assert server.token not in str(method.block().Ext_Params)
+
+
+def test_token_lives_in_the_environment(tmp_path: Path) -> None:
+    server = PythonMethodServer(harmonic)
+    with server:
+        variable = token_variable(server.port)
+        assert os.environ[variable] == server.token
+    assert variable not in os.environ
 
 
 def test_wrong_token(
-    server: PythonMethodServer, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    server: PythonMethodServer,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     extinp = _write_job(tmp_path)
-    assert _run_client(server, extinp, token="wrong") == 1
+    monkeypatch.setenv(token_variable(server.port), "wrong")
+    assert _run_client(server, extinp) == 1
     assert "Invalid token" in capsys.readouterr().err
     assert server.ncalls == 0
     assert not (tmp_path / "job_EXT.engrad").exists()
@@ -242,13 +260,63 @@ def test_lifetime(tmp_path: Path) -> None:
     assert not server.is_running()
     assert server.port is None
     # > The client of a stopped server fails, so ORCA stops
-    assert client_main([str(_write_job(tmp_path)), "--server", "127.0.0.1:9", "--token", "t"]) == 1
+    assert client_main([str(_write_job(tmp_path)), "--server", "127.0.0.1:9"]) == 1
     server.stop()
 
 
-def test_token_is_never_read_as_option() -> None:
-    """A token starting with "-" would be taken for an option by the client."""
-    assert not any(PythonMethodServer(harmonic).token.startswith("-") for _ in range(200))
+def test_missing_token(
+    server: PythonMethodServer,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv(token_variable(server.port))
+    assert _run_client(server, _write_job(tmp_path)) == 1
+    assert "no token" in capsys.readouterr().err
+    assert server.ncalls == 0
+
+
+@pytest.mark.parametrize("length", ["-1", "0", str(10**9), "many"])
+def test_invalid_request_size(server: PythonMethodServer, length: str) -> None:
+    """The body is not read if its size is invalid, so the server never waits for it."""
+    connection = http.client.HTTPConnection(server.host, server.port, timeout=5)
+    connection.putrequest("POST", "/calculate")
+    connection.putheader("Content-Length", length)
+    connection.endheaders()
+    assert connection.getresponse().status == 400
+    connection.close()
+
+
+@pytest.mark.parametrize("host", ["0.0.0.0", "192.168.1.1", "::1", "localhost"])
+def test_only_loopback(host: str) -> None:
+    with pytest.raises(ValueError, match="loopback"):
+        PythonMethodServer(harmonic, host=host)
+
+
+def test_stop_waits_for_running_calculations(tmp_path: Path) -> None:
+    started = threading.Event()
+
+    def slow(request: ExtRequest) -> ExtResult:
+        started.set()
+        time.sleep(0.5)
+        return harmonic(request)
+
+    extinp = _write_job(tmp_path)
+    server = PythonMethodServer(slow)
+    server.start()
+    client = threading.Thread(target=_run_client, args=(server, extinp))
+    client.start()
+    assert started.wait(5)
+    server.stop()
+    assert (tmp_path / "job_EXT.engrad").is_file()
+    client.join()
+
+
+def test_client_imports_only_the_standard_library() -> None:
+    """ORCA starts the client for every calculation, so it must start fast."""
+    code = "import sys, opi.ext_client; print(sorted({'numpy', 'pydantic'} & set(sys.modules)))"
+    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    assert result.stdout.strip() == "[]", result.stderr
 
 
 def test_invalid_max_parallel() -> None:
@@ -284,3 +352,23 @@ def test_ase_method(tmp_path: Path) -> None:
     with PythonMethodServer(method) as server:
         assert _run_client(server, extinp) == 1
     assert "does not support Hessians" in server.errors[0]
+
+
+@pytest.mark.ase
+def test_ase_method_recomputes_for_new_charge() -> None:
+    """ASE would reuse the result for the same geometry although the charge changed."""
+    pytest.importorskip("ase")
+    from ase.calculators.lj import LennardJones
+
+    class Counting(LennardJones):  # type: ignore[misc]
+        ncalculations = 0
+
+        def calculate(self, *args: object, **kwargs: object) -> None:
+            Counting.ncalculations += 1
+            super().calculate(*args, **kwargs)
+
+    method = ase_method(Counting())
+    coordinates = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 2.0]])
+    for charge in (0, 1):
+        method(ExtRequest("job", ("H", "H"), coordinates, charge, 2 - charge, 1, True, False))
+    assert Counting.ncalculations == 2

@@ -38,7 +38,7 @@ Issues = "https://github.com/faccts/opi/issues"
 Changelog = "https://github.com/faccts/opi/blob/main/CHANGELOG.md"
 
 [project.scripts]
-opi_ext_client = "opi.external_methods.python_method:client_main"
+opi_ext_client = "opi.ext_client:main"
 
 [project.optional-dependencies]
 ase = [
