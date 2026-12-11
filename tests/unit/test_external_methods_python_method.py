@@ -319,6 +319,27 @@ def test_client_imports_only_the_standard_library() -> None:
     assert result.stdout.strip() == "[]", result.stderr
 
 
+def test_restart(tmp_path: Path) -> None:
+    server = PythonMethodServer(harmonic)
+    server.start()
+    server.stop()
+    with server:
+        assert _run_client(server, _write_job(tmp_path)) == 0
+
+
+def test_start_after_the_thread_ended(tmp_path: Path) -> None:
+    """A server whose thread ended without stop() is cleaned up when started again."""
+    server = PythonMethodServer(harmonic)
+    server.start()
+    old_port = server.port
+    server._httpd.shutdown()
+    server._thread.join()
+    assert not server.is_running()
+    with server:
+        assert token_variable(old_port) not in os.environ or server.port == old_port
+        assert _run_client(server, _write_job(tmp_path)) == 0
+
+
 def test_invalid_max_parallel() -> None:
     with pytest.raises(ValueError):
         PythonMethodServer(harmonic, max_parallel=0)

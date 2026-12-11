@@ -29,7 +29,8 @@ class ExternalMethod:
     Attributes
     ----------
     executable : Path
-        Program called by ORCA (`ProgExt`).
+        Program called by ORCA (`ProgExt`). Its path must not contain whitespace or quotes, as ORCA
+        does not quote it when calling the program.
     args : tuple[str, ...], default: ()
         Command line arguments passed to the program (`Ext_Params`).
     max_ncores : int | None, default: None
@@ -41,6 +42,12 @@ class ExternalMethod:
     max_ncores: int | None = None
 
     def __post_init__(self) -> None:
+        if _FORBIDDEN_ARG_CHARS.intersection(str(self.executable)):
+            raise ValueError(
+                f"The path of the external program {str(self.executable)!r} contains whitespace or"
+                " quotes, which ORCA cannot call. Use a path without them, e.g. a symbolic link to"
+                " the program."
+            )
         for arg in self.args:
             if not arg or _FORBIDDEN_ARG_CHARS.intersection(arg):
                 raise ValueError(
@@ -67,7 +74,8 @@ class ExternalMethod:
         """
         Add `! ExtOpt` and the %method block for the program to an input.
 
-        An existing %method block is merged with the new one.
+        An existing %method block is merged with the new one. Arguments of a program that was
+        added before are removed.
 
         Parameters
         ----------
@@ -79,6 +87,7 @@ class ExternalMethod:
         ValueError
             If the input requests more cores than the program accepts.
         """
+        from opi.input.blocks import BlockMethod
         from opi.input.simple_keywords import ExternalTools
 
         if self.max_ncores is not None and inp.ncores is not None and inp.ncores > self.max_ncores:
@@ -88,3 +97,8 @@ class ExternalMethod:
             )
         inp.add_simple_keywords(ExternalTools.EXTOPT)
         inp.add_blocks(self.block())
+        if not self.args:
+            # > Merging keeps the arguments of an earlier program, which the new one must not get
+            for block in inp.get_blocks(BlockMethod).values():
+                if isinstance(block, BlockMethod):
+                    block.Ext_Params = None

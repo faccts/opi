@@ -1,7 +1,8 @@
 """
 Client `opi_ext_client` that ORCA calls to reach a `PythonMethodServer`.
 
-ORCA starts the client for every calculation, so it imports only the standard library. The token
+ORCA starts the client for every calculation. To start fast, it imports only the standard library
+and the small top-level `opi` package, not numpy or the input and output models. The token
 of the server is read from the environment variable `OPI_EXT_TOKEN_<port>`, which the server sets
 in its process and ORCA inherits, so it never appears on a command line or in a file.
 """

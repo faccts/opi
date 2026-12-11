@@ -294,6 +294,9 @@ class PythonMethodServer:
         """
         External method that sends the ORCA calculations to this server.
 
+        Call it again after the server was restarted: without a fixed `port`, the server listens
+        on a new port after every start.
+
         Returns
         -------
         ExternalMethod
@@ -349,6 +352,8 @@ class PythonMethodServer:
         """
         if self.is_running():
             raise RuntimeError(f"The server is already running at {self.address}.")
+        # > Leftovers of a server whose thread ended without `stop()`
+        self._release()
         self._httpd = _HttpServer((self.host, self.requested_port or 0), self)
         self.port = self._httpd.server_address[1]
         os.environ[token_variable(self.port)] = self.token
@@ -364,8 +369,14 @@ class PythonMethodServer:
         """
         if self._httpd is None:
             return
-        self._httpd.shutdown()
-        self._httpd.server_close()
+        if self.is_running():
+            self._httpd.shutdown()
+        self._release()
+
+    def _release(self) -> None:
+        """Close the socket, wait for the threads and remove the token from the environment."""
+        if self._httpd is not None:
+            self._httpd.server_close()
         if self._thread is not None:
             self._thread.join()
         if self.port is not None:
