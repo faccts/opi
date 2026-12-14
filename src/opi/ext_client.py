@@ -218,17 +218,37 @@ def main(argv: Sequence[str] | None = None) -> int:
     """
     Send a calculation requested by ORCA to a `PythonMethodServer`.
 
-    ORCA calls the client as `opi_ext_client <basename>.extinp.tmp --server host:port`.
+    ORCA calls the client once per calculation with the input file it wrote, followed by the
+    arguments of `Ext_Params`, which `PythonMethodServer.method()` sets to `--server host:port`.
+    The client only forwards the path of the input file: the server reads the input, calls the
+    Python method and writes the results for ORCA. Failures are written to stderr and to
+    `error_file(extinp)`.
 
     Parameters
     ----------
     argv : Sequence[str] | None, default: None
-        Command line arguments. None uses `sys.argv`.
+        Command line arguments without the program name. None uses `sys.argv[1:]`. They are
+        `EXTINP --server HOST:PORT [--timeout SECONDS]`:
+
+        - EXTINP: the input file `<basename>_EXT.extinp.tmp` that ORCA wrote for the
+          calculation, relative to the working directory of ORCA or absolute.
+        - --server HOST:PORT: address of the server, which listens on 127.0.0.1.
+        - --timeout SECONDS: optional limit for the reply of the server. Without it the client
+          waits as long as the calculation takes.
 
     Returns
     -------
     int
         0 if the server wrote the result, 1 if the calculation failed, 2 for invalid arguments.
+
+    Examples
+    --------
+    For the job `job` with a server on port 40123, ORCA runs the client (the fast launcher or
+    `opi_ext_client`) as `<client> job_EXT.extinp.tmp --server 127.0.0.1:40123`. The same call
+    from Python, e.g. in a test:
+
+    >>> main(["job_EXT.extinp.tmp", "--server", "127.0.0.1:40123"])
+    0
     """
     try:
         extinp, server, timeout = _parse_args(sys.argv[1:] if argv is None else argv)
@@ -236,6 +256,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"{_USAGE}\n{CLIENT_NAME}: error: {err}", file=sys.stderr)
         return 2
 
+    # > The token is in the environment, which ORCA inherited from the Python process of the
+    # > server. Its name contains the port, so that several servers can run in one process.
     host, _, port = server.rpartition(":")
     token = os.environ.get(token_variable(int(port))) if port.isdigit() else None
     if token is None:
@@ -245,11 +267,16 @@ def main(argv: Sequence[str] | None = None) -> int:
             " that runs the server.",
         )
 
+    # > Send only the token and the absolute path of the input file. The server reads the input
+    # > and writes the results itself, so no coordinates or results pass through the client.
     path = os.path.abspath(extinp)
     body = f'{{"token": {_json_string(token)}, "extinp": {_json_string(path)}}}'.encode()
+    # > Wait for the reply. The errors are ordered from specific to general, because both
+    # > `_ConnectionClosed` and `TimeoutError` are subclasses of `OSError`.
     try:
         status, detail = _post(host, int(port), body, timeout)
     except _ConnectionClosed:
+        # > The server accepted the request, but closed the connection without a reply
         return _report(
             extinp,
             "the Python process of the server ended during the calculation. It was probably"
@@ -258,11 +285,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     except TimeoutError:
         return _report(extinp, f"the server did not reply within {timeout} s")
     except OSError as err:
+        # > Connection refused or similar: no server listens at this address
         return _report(
             extinp,
             f"could not reach the server at {server}: {err}. The server was stopped or its"
             " Python process ended, e.g. because ORCA ran after the `with` block of the server.",
         )
+    # > The server replies 200 if it wrote the results. Otherwise the JSON body has the traceback
+    # > of the Python method ("error") and its first line ("summary").
     if status != 200:
         # > Only needed on failure, so imported here
         import json
@@ -274,6 +304,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             message = reply["error"]
             summary = reply.get("summary", "")
         except (ValueError, KeyError, TypeError, AttributeError):
+            # > Not the JSON of the server, e.g. a truncated reply: report the body as it is
             pass
         return _report(
             extinp,
