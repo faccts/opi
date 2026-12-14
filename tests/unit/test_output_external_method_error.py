@@ -33,10 +33,13 @@ def _job(tmp_path: Path, out: str) -> tuple[Path, Path]:
     return outfile, tmp_path / "job.err"
 
 
-def _client_error(tmp_path: Path, call: str, text: str, *, age: float = 0.0) -> None:
-    """Write the error file of the client for `call`, `age` seconds older than now."""
+def _client_error(
+    tmp_path: Path, call: str, text: str, *, job: str | None = "job", age: float = 0.0
+) -> None:
+    """Write the error file of the client for `call` of `job`, `age` seconds older than now."""
     path = tmp_path / f"opi_ext_client.{call}.err"
-    path.write_text(text)
+    summary, _, detail = text.partition("\n")
+    path.write_text(f"{summary}\njob: {job}\n{detail}" if job else text)
     if age:
         mtime = path.stat().st_mtime - age
         os.utime(path, (mtime, mtime))
@@ -61,17 +64,42 @@ def test_killed_server(tmp_path: Path) -> None:
     assert get_error_message(out, err) == f"The external method failed: {KILLED}"
 
 
-def test_first_failure_of_goat_workers(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    "calls", [("job.goat.0.1_EXT", "job.goat.0.2_EXT"), ("job_D00001_EXT", "job_D00000_EXT")]
+)
+def test_first_failure_of_parallel_calculations(tmp_path: Path, calls: tuple[str, str]) -> None:
+    """GOAT workers and NumFreq displacements have names of their own."""
     out, err = _job(tmp_path, ORCA_LINES)
-    _client_error(tmp_path, "job.goat.0.2_EXT", "ValueError: second\n")
-    _client_error(tmp_path, "job.goat.0.1_EXT", "ValueError: first\n", age=0.5)
+    _client_error(tmp_path, calls[1], "ValueError: second\n")
+    _client_error(tmp_path, calls[0], "ValueError: first\n", age=0.5)
     assert get_error_message(out, err) == "The external method failed: ValueError: first"
 
 
-def test_other_job_in_the_same_folder(tmp_path: Path) -> None:
+@pytest.mark.parametrize("job", ["job_1", None])
+def test_other_job_in_the_same_folder(tmp_path: Path, job: str | None) -> None:
+    """The file of job_1 is not one of job, whether it names its job or not."""
     out, err = _job(tmp_path, "****ORCA TERMINATED NORMALLY****\n")
-    _client_error(tmp_path, "other_EXT", "ValueError: not this job\n")
+    _client_error(tmp_path, "job_1_EXT", "ValueError: not this job\n", job=job)
     assert get_error_message(out, err) == ""
+
+
+def test_error_file_without_job(tmp_path: Path) -> None:
+    """ORCA not run by OPI: only the calculation of the job itself is recognized."""
+    out, err = _job(tmp_path, ORCA_LINES)
+    _client_error(tmp_path, "job_EXT", "ValueError: by hand\n", job=None)
+    assert get_error_message(out, err) == "The external method failed: ValueError: by hand"
+
+
+def test_error_file_removed_while_reading(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A file that disappears, e.g. removed by the server of a running job, is skipped."""
+    out, err = _job(tmp_path, ORCA_LINES)
+    _client_error(tmp_path, "job_EXT", "ValueError: gone\n")
+
+    def removed(path: str) -> tuple[str, str | None]:
+        raise FileNotFoundError(path)
+
+    monkeypatch.setattr("opi.output.grepper.error_pattern.read_error_file", removed)
+    assert "external program of ExtOpt failed" in get_error_message(out, err)
 
 
 def test_error_file_of_an_earlier_run(tmp_path: Path) -> None:

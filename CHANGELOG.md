@@ -4,7 +4,7 @@
 
 ### Added
 - `PythonMethodServer` to use a Python function, e.g. a machine-learned potential or an ASE calculator via `ase_method()`, as external method that ORCA calls for energies, gradients and Hessians. `ase_method()` takes several calculators to run parallel calculations, e.g. of GOAT workers, and returns analytic Hessians of calculators with `get_hessian()`, e.g. MACE and AIMNet2. The server runs as many calculations at once as `ase_method()` has calculators (#XXX).
-- `Output.error_message()` reports failures of the external program of `ExtOpt`: the exception of a `PythonMethodServer` function, e.g. "The external method failed: RuntimeError: CUDA out of memory", a server that cannot be reached, and a server whose Python process was killed, e.g. by the out-of-memory killer. The client writes the cause to `opi_ext_client.<basename>_EXT.err` next to the job (#XXX).
+- `Output.error_message()` reports failures of the external program of `ExtOpt`: the exception of a `PythonMethodServer` function, e.g. "The external method failed: RuntimeError: CUDA out of memory", a server that cannot be reached, and a server whose Python process was killed, e.g. by the out-of-memory killer. The client writes the cause to `opi_ext_client.<calculation>.err` next to the job, together with the job's name, which OPI passes to ORCA in `OPI_EXT_JOB` (#XXX).
 
 ### Deprecated
 - `CalcServer` in favor of `PythonMethodServer`; it will be removed in OPI 4.0 (#XXX).

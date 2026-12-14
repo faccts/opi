@@ -1,7 +1,8 @@
-import glob
+import os
 import re
 from pathlib import Path
 
+from opi.ext_client import job_error_files, read_error_file
 from opi.output.grepper.core import Grepper
 
 
@@ -385,12 +386,12 @@ class ExternalMethodError(ErrorPattern):
     `PythonMethodServer` or a script of the ORCA external tools.
 
     ORCA writes only that the program failed. The client of a `PythonMethodServer` writes the
-    cause to the file `opi_ext_client.<basename>_EXT.err` next to the job, see
+    cause to the file `opi_ext_client.<calculation>.err` next to the job, see
     `opi.ext_client.error_file`: the exception of the Python function, that the server could not be
     reached, or that its Python process was killed. A killed process takes ORCA's output with it,
-    so the file is read even if the output has no error. Files older than the input of the job
-    are left from an earlier run and ignored. If several calculations failed, e.g. of GOAT workers,
-    the first is reported.
+    so the file is read even if the output has no error. The file names its job, see
+    `opi.ext_client.job_error_files`, and files older than the input of the job are ignored. If
+    several calculations failed, e.g. of GOAT workers, the first is reported.
     """
 
     grep_string = "Error (ORCA/EXT)"
@@ -408,25 +409,20 @@ class ExternalMethodError(ErrorPattern):
 
     @staticmethod
     def _client_error(file_path: Path) -> str:
-        """First line of the oldest error file of the client that belongs to this job."""
-        basename = glob.escape(file_path.stem)
+        """Why the first calculation of the job failed, from the error files of the client."""
         inp = file_path.with_suffix(".inp")
         started = inp.stat().st_mtime if inp.is_file() else 0.0
-        files = []
-        # > `<basename>_EXT` of the job itself and `<basename>.<worker>_EXT` of GOAT workers
-        for pattern in (f"opi_ext_client.{basename}_*.err", f"opi_ext_client.{basename}.*.err"):
-            for path in file_path.parent.glob(pattern):
-                try:
-                    mtime = path.stat().st_mtime
-                except OSError:
-                    continue
-                if mtime >= started:
-                    files.append((mtime, path))
-        for _, path in sorted(files):
-            lines = path.read_text(errors="replace").splitlines()
-            if lines and lines[0].strip():
-                return lines[0].strip()
-        return ""
+        failures = []
+        for path in job_error_files(str(file_path.parent), file_path.stem):
+            # > The files may be removed in the meantime, e.g. by the server of a running job
+            try:
+                mtime = os.stat(path).st_mtime
+                summary, _ = read_error_file(path)
+            except OSError:
+                continue
+            if mtime >= started and summary:
+                failures.append((mtime, summary))
+        return min(failures)[1] if failures else ""
 
 
 class ErrorTerminationError(ErrorPattern):

@@ -119,32 +119,12 @@ _CLIENT_FOLDER_PREFIX = "opi_ext_"
 
 def _make_client_folder() -> Path:
     """
-    Create a private folder for the client script, named after the process of the server.
+    Create a private folder for the client script.
 
-    Folders of servers whose process was killed, e.g. by the out-of-memory killer, are removed
-    first, as their server could not remove them.
+    The server removes it when it stops. The folder of a killed server, a few kilobytes, stays
+    behind in the temporary folder, which the operating system cleans up.
     """
-    _remove_stale_client_folders(Path(tempfile.gettempdir()))
     return Path(tempfile.mkdtemp(prefix=f"{_CLIENT_FOLDER_PREFIX}{os.getpid()}_"))
-
-
-def _remove_stale_client_folders(root: Path, /) -> None:
-    """Remove client folders of this user in `root` whose server process does not exist anymore."""
-    if os.name != "posix":
-        return
-    for folder in root.glob(f"{_CLIENT_FOLDER_PREFIX}*_*"):
-        pid = folder.name.removeprefix(_CLIENT_FOLDER_PREFIX).partition("_")[0]
-        if not pid.isdigit() or int(pid) == os.getpid():
-            continue
-        try:
-            if not folder.is_dir() or folder.stat().st_uid != os.getuid():
-                continue
-            # > Signal 0 only checks whether the process exists
-            os.kill(int(pid), 0)
-        except ProcessLookupError:
-            shutil.rmtree(folder, ignore_errors=True)
-        except OSError:
-            continue
 
 
 def _write_fast_client(folder: Path, /) -> Path | None:
@@ -170,7 +150,8 @@ def _write_fast_client(folder: Path, /) -> Path | None:
         return None
     if any(char in f"{python}{folder}" for char in " \t\n\r\"'"):
         return None
-    if os.statvfs(folder).f_flag & os.ST_NOEXEC:
+    # > The flag exists only on some systems, e.g. Linux but not macOS
+    if os.statvfs(folder).f_flag & getattr(os, "ST_NOEXEC", 0):
         return None
     script = folder / CLIENT_NAME
     source = Path(ext_client.__file__).read_text(encoding="utf-8")
@@ -282,10 +263,15 @@ class _Handler(BaseHTTPRequestHandler):
             return
         try:
             owner.calculate(extinp)
-        except Exception:
+        except Exception as exc:
             error = traceback.format_exc()
             owner.errors.append(error)
-            self._reply(HTTPStatus.INTERNAL_SERVER_ERROR, {"status": "error", "error": error})
+            # > Type and first line of the message, also for messages with several lines
+            summary = traceback.format_exception_only(exc)[0].splitlines()[0].strip()
+            self._reply(
+                HTTPStatus.INTERNAL_SERVER_ERROR,
+                {"status": "error", "error": error, "summary": summary},
+            )
             return
         self._reply(HTTPStatus.OK, {"status": "ok"})
 
@@ -451,14 +437,22 @@ class PythonMethodServer:
         # > Leftovers of a server whose thread ended without `stop()`
         self._release()
         self._httpd = _HttpServer((self.host, self.requested_port or 0), self)
-        self.port = self._httpd.server_address[1]
-        os.environ[token_variable(self.port)] = self.token
-        self._client_folder = _make_client_folder()
-        self._client = _write_fast_client(self._client_folder)
-        self._thread = threading.Thread(
-            target=self._httpd.serve_forever, name=f"PythonMethodServer-{self.port}", daemon=True
-        )
-        self._thread.start()
+        try:
+            self.port = self._httpd.server_address[1]
+            os.environ[token_variable(self.port)] = self.token
+            self._client_folder = _make_client_folder()
+            self._client = _write_fast_client(self._client_folder)
+            thread = threading.Thread(
+                target=self._httpd.serve_forever,
+                name=f"PythonMethodServer-{self.port}",
+                daemon=True,
+            )
+            thread.start()
+        except BaseException:
+            # > Close the socket, remove the token and the folder again
+            self._release()
+            raise
+        self._thread = thread
 
     def stop(self) -> None:
         """

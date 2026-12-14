@@ -11,7 +11,10 @@ The token of the server is read from the environment variable `OPI_EXT_TOKEN_<po
 server sets in its process and ORCA inherits, so it never appears on a command line or in a file.
 
 If a calculation fails, the client writes why to stderr and to the file `error_file(extinp)` next
-to the job, which `Output.error_message()` reads. The file also reports that the Python process
+to the job, which `Output.error_message()` reads. The file names the job in its second line, taken
+from the environment variable `OPI_EXT_JOB` that OPI sets when it runs ORCA, because the names of
+the calculations do not tell the jobs apart, e.g. `conf_D00001_EXT` of NumFreq of job `conf` and
+`conf_1_EXT` of job `conf_1`. The file also reports that the Python process
 of the server was killed, e.g. by the out-of-memory killer: ORCA's output passes through that
 process and is lost with it, but the client runs on its own and sees the connection close.
 """
@@ -23,10 +26,24 @@ import socket
 import sys
 from collections.abc import Sequence
 
-__all__ = ("CLIENT_NAME", "error_file", "main", "token_variable")
+__all__ = (
+    "CLIENT_NAME",
+    "JOB_VARIABLE",
+    "error_file",
+    "job_error_files",
+    "main",
+    "read_error_file",
+    "token_variable",
+)
 
 CLIENT_NAME = "opi_ext_client"
 """Name of the script that ORCA calls to reach a `PythonMethodServer`."""
+
+JOB_VARIABLE = "OPI_EXT_JOB"
+"""Environment variable with the base name of the ORCA job, which OPI sets when it runs ORCA."""
+
+_ERROR_FILE_PREFIX = f"{CLIENT_NAME}."
+_JOB_LINE = "job: "
 
 _USAGE = f"usage: {CLIENT_NAME} EXTINP --server HOST:PORT [--timeout SECONDS]"
 
@@ -48,6 +65,48 @@ def error_file(extinp: str, /) -> str:
     return os.path.join(folder, f"{CLIENT_NAME}.{name.removesuffix('.extinp.tmp')}.err")
 
 
+def read_error_file(path: str, /) -> tuple[str, str | None]:
+    """
+    Read an error file of the client.
+
+    Returns
+    -------
+    tuple[str, str | None]
+        Why the calculation failed, and the base name of the job if the file names it.
+    """
+    with open(path, encoding="utf-8", errors="replace") as file:
+        lines = file.read().splitlines()
+    summary = lines[0].strip() if lines else ""
+    job = lines[1][len(_JOB_LINE) :] if len(lines) > 1 and lines[1].startswith(_JOB_LINE) else None
+    return summary, job
+
+
+def job_error_files(folder: str, job: str, /) -> list[str]:
+    """
+    Error files of the client in `folder` that belong to the ORCA job with base name `job`.
+
+    A file belongs to the job if it names the job, or, if it names none, because ORCA was not run
+    by OPI, if it belongs to the calculation `<job>_EXT` of the job itself.
+    """
+    found: list[str] = []
+    try:
+        names = os.listdir(folder)
+    except OSError:
+        return found
+    for name in names:
+        if not (name.startswith(_ERROR_FILE_PREFIX) and name.endswith(".err")):
+            continue
+        path = os.path.join(folder, name)
+        try:
+            _, file_job = read_error_file(path)
+        except OSError:
+            # > Removed in the meantime, e.g. by the server for a new calculation
+            continue
+        if file_job == job or (file_job is None and name == f"{_ERROR_FILE_PREFIX}{job}_EXT.err"):
+            found.append(path)
+    return found
+
+
 class _ConnectionClosed(OSError):
     """The server closed the connection before it replied."""
 
@@ -55,11 +114,14 @@ class _ConnectionClosed(OSError):
 def _report(extinp: str, summary: str, detail: str = "") -> int:
     """Write why the calculation failed to stderr and to `error_file(extinp)`; return 1."""
     text = f"{summary}\n{detail}" if detail else summary
+    job = os.environ.get(JOB_VARIABLE)
+    # > The job in the second line, see `read_error_file`
+    content = f"{summary}\n{_JOB_LINE}{job}\n{detail}" if job else text
     # > The file first: stderr is a pipe to the Python process of the server when OPI runs ORCA,
     # > and is broken if that process was killed
     try:
         with open(error_file(extinp), "w", encoding="utf-8", errors="replace") as file:
-            file.write(text + "\n")
+            file.write(content.rstrip("\n") + "\n")
     except OSError:
         pass
     try:
@@ -201,11 +263,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         import json
 
         message = detail.decode(errors="replace")
+        summary = ""
         try:
-            message = json.loads(message)["error"]
-        except (ValueError, KeyError, TypeError):
+            reply = json.loads(message)
+            message = reply["error"]
+            summary = reply.get("summary", "")
+        except (ValueError, KeyError, TypeError, AttributeError):
             pass
-        return _report(extinp, _exception_line(message), f"the calculation failed:\n{message}")
+        return _report(
+            extinp,
+            summary or _exception_line(message),
+            f"the calculation failed:\n{message}",
+        )
     return 0
 
 

@@ -6,6 +6,7 @@ import json
 from collections.abc import Sequence
 from pathlib import Path
 
+from opi import ext_client
 from opi.execution.base import BaseRunner, RunResult
 from opi.execution.text_stream import StreamTargetSpec, concatentate_stream_targets
 from opi.lib.orca_binary import OrcaBinary
@@ -56,6 +57,11 @@ class Runner(BaseRunner):
             # > All extra arguments are passed as second argument to ORCA.
             arguments += list(extra_args)
 
+        # > The client of an external method names the job in its error files, so that they are
+        # > told apart from those of other jobs in the folder. Old ones of this job are removed.
+        for old in ext_client.job_error_files(str(self.working_dir), inpfile.stem):
+            Path(old).unlink(missing_ok=True)
+
         try:
             # Run the Orca calculation
             self.run(
@@ -64,6 +70,7 @@ class Runner(BaseRunner):
                 stdout=concatentate_stream_targets(stdout, outfile),
                 stderr=concatentate_stream_targets(stderr, errfile),
                 timeout=timeout,
+                env={ext_client.JOB_VARIABLE: inpfile.stem},
             )
         finally:
             # > Delete empty STDOUT and STDERR dumps

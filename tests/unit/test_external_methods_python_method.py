@@ -21,7 +21,13 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from opi.ext_client import CLIENT_NAME, error_file, token_variable
+from opi.ext_client import (
+    CLIENT_NAME,
+    JOB_VARIABLE,
+    error_file,
+    read_error_file,
+    token_variable,
+)
 from opi.ext_client import __file__ as _client_file
 from opi.ext_client import _json_string as client_json_string
 from opi.ext_client import main as client_main
@@ -562,21 +568,28 @@ def test_ase_method_needs_separate_calculators() -> None:
 
 
 @pytest.mark.skipif(os.name != "posix", reason="the fast client needs a shebang line")
-def test_stale_client_folders_are_removed(tmp_path: Path) -> None:
-    """Folders of a killed server are removed, those of running processes are kept."""
-    from opi.external_methods.python_method import _remove_stale_client_folders
+def test_failed_start_cleans_up(monkeypatch: pytest.MonkeyPatch) -> None:
+    """If the client cannot be prepared, the socket is closed and the token removed."""
 
-    dead = subprocess.Popen([sys.executable, "-c", "pass"])
-    dead.wait()
-    stale = tmp_path / f"opi_ext_{dead.pid}_abc"
-    alive = tmp_path / f"opi_ext_{os.getppid()}_abc"
-    own = tmp_path / f"opi_ext_{os.getpid()}_abc"
-    other = tmp_path / "opi_ext_unrelated"
-    for folder in (stale, alive, own, other):
-        folder.mkdir()
-    _remove_stale_client_folders(tmp_path)
-    assert not stale.exists()
-    assert alive.exists() and own.exists() and other.exists()
+    def fail() -> None:
+        raise PermissionError("temporary folder not writable")
+
+    monkeypatch.setattr("opi.external_methods.python_method._make_client_folder", fail)
+    before = {key for key in os.environ if key.startswith("OPI_EXT_TOKEN")}
+    server = PythonMethodServer(harmonic)
+    with pytest.raises(PermissionError):
+        server.start()
+    assert {key for key in os.environ if key.startswith("OPI_EXT_TOKEN")} == before
+    assert server.port is None and server._httpd is None
+
+
+def test_fast_client_without_noexec_flag(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """macOS has no `os.ST_NOEXEC`."""
+    from opi.external_methods.python_method import _write_fast_client
+
+    monkeypatch.delattr(os, "ST_NOEXEC", raising=False)
+    script = _write_fast_client(tmp_path)
+    assert script is None or script.is_file()
 
 
 @pytest.mark.ase
@@ -634,7 +647,7 @@ def test_error_file(tmp_path: Path, extinp: str, expected: str) -> None:
     assert error_file(str(tmp_path / extinp)) == str(tmp_path / expected)
 
 
-def test_error_file_of_an_exception(tmp_path: Path) -> None:
+def test_error_file_of_an_exception(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """The exception goes to the error file, which the next successful call removes."""
     fail = True
 
@@ -650,6 +663,13 @@ def test_error_file_of_an_exception(tmp_path: Path) -> None:
         assert lines[0] == "RuntimeError: CUDA out of memory"
         assert lines[1] == "the calculation failed:"
         assert "Traceback" in lines[2]
+        # > The job that OPI names in the environment
+        monkeypatch.setenv(JOB_VARIABLE, "job")
+        assert _run_client(server, extinp) == 1
+        assert read_error_file(error_file(str(extinp))) == (
+            "RuntimeError: CUDA out of memory",
+            "job",
+        )
         fail = False
         assert _run_client(server, extinp) == 0
     assert not Path(error_file(str(extinp))).exists()
@@ -722,3 +742,17 @@ def test_error_file_if_stderr_is_broken(tmp_path: Path) -> None:
         os.close(write_end)
     assert result.returncode == 1
     assert Path(error_file(str(extinp))).read_text().startswith("no token")
+
+
+def test_error_file_of_a_multiline_exception(tmp_path: Path) -> None:
+    """The type and first line of the message, not the last line of the traceback."""
+
+    def method(request: ExtRequest) -> ExtResult:
+        raise ValueError("1 validation error for Settings\nradius\n  Input should be positive")
+
+    extinp = _write_job(tmp_path)
+    with PythonMethodServer(method) as server:
+        assert _run_client(server, extinp) == 1
+    assert read_error_file(error_file(str(extinp)))[0] == (
+        "ValueError: 1 validation error for Settings"
+    )
