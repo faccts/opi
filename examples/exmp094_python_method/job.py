@@ -105,6 +105,13 @@ def run_exmp094(
         sys.exit(1)
     # << END OF IF
 
+    # > Verify that the geometry optimization converged
+    if not output.geometry_optimization_converged():
+        print(
+            f"ORCA geometry optimization failed to converge, see output file: {output.get_outfile()}"
+        )
+        sys.exit(1)
+
     # > Parse JSON files. External methods write no gbw file.
     output.parse(read_gbw_json=False)
 
