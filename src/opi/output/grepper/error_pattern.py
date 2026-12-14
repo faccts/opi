@@ -378,6 +378,53 @@ class MpiProcessAbortError(ErrorPattern):
         return msg
 
 
+class ExternalMethodError(ErrorPattern):
+    """
+    Triggered when the external program of `! ExtOpt` fails, e.g. the client of a
+    `PythonMethodServer` or a script of the ORCA external tools.
+
+    ORCA writes only that the program failed. The client of a `PythonMethodServer` writes the
+    cause to stderr: the traceback of the Python function, or why the server could not be
+    reached. Its last line is added to the message, e.g. the exception of the function.
+    Hence the ".err" file is searched first.
+    """
+
+    grep_string = "Error (ORCA/EXT)"
+    message = (
+        "The external program of ExtOpt failed. Its own error message, if any, is in the `.err`"
+        " file"
+    )
+    critical = True
+    stderr = True
+
+    # > Lines that the client of a `PythonMethodServer` writes, see `opi.ext_client`
+    _CLIENT_FAILED = re.compile(r"^opi_ext_client: the calculation failed:\s*$")
+    _CLIENT_ERROR = re.compile(r"^opi_ext_client: (?!the calculation failed:)(.+)$")
+
+    def extract(self, file_path: Path) -> str:
+        lines = file_path.read_text(errors="replace").splitlines()
+        for index, line in enumerate(lines):
+            if self._CLIENT_FAILED.match(line):
+                cause = self._last_traceback_line(lines[index + 1 :])
+                if cause:
+                    return f"The external method failed: {cause}"
+            elif match := self._CLIENT_ERROR.match(line):
+                return f"The external method failed: {match.group(1).strip()}"
+        return self.message if any(self.grep_string in line for line in lines) else ""
+
+    @staticmethod
+    def _last_traceback_line(lines: list[str]) -> str:
+        """The exception of a traceback: its last line before ORCA's own error lines."""
+        cause = ""
+        for line in lines:
+            if line.startswith("[file ") or ExternalMethodError.grep_string in line:
+                break
+            # > Markers like "~~~^^^" under the failing expression carry no text
+            if line.strip() and line.strip(" ~^") and not line.startswith(" "):
+                cause = line.strip()
+        return cause
+
+
 class ErrorTerminationError(ErrorPattern):
     """
     Triggered when an ORCA module terminates with an error, i.e. the catch-all for module

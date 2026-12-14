@@ -30,9 +30,12 @@ from __future__ import annotations
 import ipaddress
 import json
 import os
+import queue
 import secrets
 import shutil
+import sys
 import sysconfig
+import tempfile
 import threading
 import traceback
 from collections.abc import Callable
@@ -43,7 +46,9 @@ from types import TracebackType
 from typing import TYPE_CHECKING, Any, Self
 
 import numpy as np
+import numpy.typing as npt
 
+from opi import ext_client
 from opi.ext_client import CLIENT_NAME, token_variable
 from opi.external_methods.interface import (
     ExtRequest,
@@ -73,6 +78,9 @@ PythonMethod = Callable[[ExtRequest], ExtResult]
 _EXTINP_SUFFIX = ".extinp.tmp"
 # > Largest request body in bytes. A request holds only the token and a path.
 _MAX_REQUEST_SIZE = 64 * 1024
+# > Largest difference between the Hessian and its transpose, relative to its largest element
+# > (at least 1 Eh/Bohr^2), that is accepted and averaged out.
+_HESSIAN_SYMMETRY_TOLERANCE = 1e-3
 
 
 def find_client_executable() -> Path:
@@ -104,6 +112,71 @@ def find_client_executable() -> Path:
             " in the running Python environment."
         )
     return Path(found).resolve()
+
+
+_CLIENT_FOLDER_PREFIX = "opi_ext_"
+
+
+def _make_client_folder() -> Path:
+    """
+    Create a private folder for the client script, named after the process of the server.
+
+    Folders of servers whose process was killed, e.g. by the out-of-memory killer, are removed
+    first, as their server could not remove them.
+    """
+    _remove_stale_client_folders(Path(tempfile.gettempdir()))
+    return Path(tempfile.mkdtemp(prefix=f"{_CLIENT_FOLDER_PREFIX}{os.getpid()}_"))
+
+
+def _remove_stale_client_folders(root: Path, /) -> None:
+    """Remove client folders of this user in `root` whose server process does not exist anymore."""
+    if os.name != "posix":
+        return
+    for folder in root.glob(f"{_CLIENT_FOLDER_PREFIX}*_*"):
+        pid = folder.name.removeprefix(_CLIENT_FOLDER_PREFIX).partition("_")[0]
+        if not pid.isdigit() or int(pid) == os.getpid():
+            continue
+        try:
+            if not folder.is_dir() or folder.stat().st_uid != os.getuid():
+                continue
+            # > Signal 0 only checks whether the process exists
+            os.kill(int(pid), 0)
+        except ProcessLookupError:
+            shutil.rmtree(folder, ignore_errors=True)
+        except OSError:
+            continue
+
+
+def _write_fast_client(folder: Path, /) -> Path | None:
+    """
+    Write the client as a script that the running Python starts with `-I -S`.
+
+    ORCA starts the client for every calculation. Without the `site` module and without the `opi`
+    package, Python starts in about a fifth of the time of the installed console script. The
+    flags can only be set in the shebang line, which needs the absolute path of the Python
+    interpreter, so the script is written when the server starts.
+
+    Returns
+    -------
+    Path | None
+        Path of the script, or None if the script cannot be used here: not on POSIX, a path with
+        whitespace or quotes, a shebang line that is too long, or a folder on a file system that
+        does not allow to execute files. The installed console script is used then.
+    """
+    python = sys.executable
+    shebang = f"#!{python} -IS\n"
+    # > 127 bytes is the shortest limit of the shebang line among the supported systems
+    if os.name != "posix" or not python or len(shebang.encode()) > 127:
+        return None
+    if any(char in f"{python}{folder}" for char in " \t\n\r\"'"):
+        return None
+    if os.statvfs(folder).f_flag & os.ST_NOEXEC:
+        return None
+    script = folder / CLIENT_NAME
+    source = Path(ext_client.__file__).read_text(encoding="utf-8")
+    script.write_text(shebang + source, encoding="utf-8")
+    script.chmod(0o700)
+    return script
 
 
 def _check_result(request: ExtRequest, result: ExtResult) -> tuple[float, Any, Any, Any]:
@@ -153,6 +226,16 @@ def _check_result(request: ExtRequest, result: ExtResult) -> tuple[float, Any, A
             raise ValueError(f"The Hessian must have shape ({ndim}, {ndim}), got {hessian.shape}.")
         if not np.all(np.isfinite(hessian)):
             raise ValueError("The Hessian is not finite.")
+        # > Noise, e.g. from float32 models, is averaged out. A larger asymmetry points to a
+        # > wrong ordering of the rows or columns.
+        asymmetry = float(np.max(np.abs(hessian - hessian.T)))
+        scale = max(1.0, float(np.max(np.abs(hessian))))
+        if asymmetry > _HESSIAN_SYMMETRY_TOLERANCE * scale:
+            raise ValueError(
+                f"The Hessian is not symmetric: the largest difference to its transpose is"
+                f" {asymmetry:.3e} Eh/Bohr^2."
+            )
+        hessian = 0.5 * (hessian + hessian.T)
     return energy, gradient, hessian, pc_gradient
 
 
@@ -208,11 +291,15 @@ class _Handler(BaseHTTPRequestHandler):
 
     def _reply(self, status: HTTPStatus, content: dict[str, str]) -> None:
         data = json.dumps(content).encode()
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(data)))
-        self.end_headers()
-        self.wfile.write(data)
+        try:
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+        except (BrokenPipeError, ConnectionResetError):
+            # > The client is gone, e.g. because ORCA was stopped. Nobody waits for the reply.
+            pass
 
     def log_message(self, *_args: Any) -> None:
         """Do not log requests."""
@@ -238,7 +325,7 @@ class PythonMethodServer:
         function: PythonMethod,
         /,
         *,
-        max_parallel: int = 1,
+        max_parallel: int | None = None,
         host: str = "127.0.0.1",
         port: int | None = None,
     ) -> None:
@@ -247,15 +334,19 @@ class PythonMethodServer:
         ----------
         function : PythonMethod
             Function that receives an `ExtRequest` and returns an `ExtResult`.
-        max_parallel : int, default: 1
+        max_parallel : int | None, default: None
             Largest number of calls of `function` at the same time. ORCA requests calculations in
-            parallel, e.g. for numerical frequencies or NEB images, when it runs on several cores.
-            Keep 1 unless `function` is thread-safe.
+            parallel, e.g. for GOAT workers, numerical frequencies or NEB images, when it runs on
+            several cores. None uses the attribute `max_parallel` of `function` if it has one, e.g.
+            the number of calculators given to `ase_method`, and 1 otherwise. Use more than 1 only
+            if `function` is thread-safe.
         host : str, default: "127.0.0.1"
             IPv4 loopback address the server binds to.
         port : int | None, default: None
             Port of the server. None picks a free port.
         """
+        if max_parallel is None:
+            max_parallel = int(getattr(function, "max_parallel", 1))
         if max_parallel < 1:
             raise ValueError(f"'max_parallel' must be positive, got {max_parallel}.")
         try:
@@ -278,6 +369,8 @@ class PythonMethodServer:
         self._count_lock = threading.Lock()
         self._httpd: _HttpServer | None = None
         self._thread: threading.Thread | None = None
+        self._client_folder: Path | None = None
+        self._client: Path | None = None
 
     @property
     def address(self) -> str:
@@ -301,7 +394,8 @@ class PythonMethodServer:
         -------
         ExternalMethod
         """
-        return ExternalMethod(find_client_executable(), ("--server", self.address))
+        client = self._client or find_client_executable()
+        return ExternalMethod(client, ("--server", self.address))
 
     def calculate(self, extinp: Path, /) -> None:
         """
@@ -357,6 +451,8 @@ class PythonMethodServer:
         self._httpd = _HttpServer((self.host, self.requested_port or 0), self)
         self.port = self._httpd.server_address[1]
         os.environ[token_variable(self.port)] = self.token
+        self._client_folder = _make_client_folder()
+        self._client = _write_fast_client(self._client_folder)
         self._thread = threading.Thread(
             target=self._httpd.serve_forever, name=f"PythonMethodServer-{self.port}", daemon=True
         )
@@ -374,16 +470,23 @@ class PythonMethodServer:
         self._release()
 
     def _release(self) -> None:
-        """Close the socket, wait for the threads and remove the token from the environment."""
+        """
+        Close the socket, wait for the threads, remove the token from the environment and the
+        client script.
+        """
         if self._httpd is not None:
             self._httpd.server_close()
         if self._thread is not None:
             self._thread.join()
         if self.port is not None:
             os.environ.pop(token_variable(self.port), None)
+        if self._client_folder is not None:
+            shutil.rmtree(self._client_folder, ignore_errors=True)
         self._httpd = None
         self._thread = None
         self.port = None
+        self._client_folder = None
+        self._client = None
 
     def __enter__(self) -> Self:
         self.start()
@@ -399,43 +502,116 @@ class PythonMethodServer:
 
 
 @requires_ase
-def ase_method(calculator: Any, /) -> PythonMethod:
+def ase_method(*calculators: Any) -> PythonMethod:
     """
-    Wrap an ASE calculator as method for `PythonMethodServer`.
+    Wrap one or more ASE calculators as method for `PythonMethodServer`.
+
+    An ASE calculator keeps state and is not thread-safe, so it handles one calculation at a time.
+    Pass several calculators to run calculations in parallel, e.g. for the workers of GOAT or the
+    images of NEB. The server then runs as many calculations at the same time as there are
+    calculators, unless its `max_parallel` is given::
+
+        calculators = [mace_mp() for _ in range(4)]
+        with PythonMethodServer(ase_method(*calculators)) as server:
+            ...
+
+    Every calculation takes a free calculator and waits if none is free.
 
     Charge and multiplicity are stored in `atoms.info["charge"]` and `atoms.info["spin"]`, as
     machine-learned potentials like UMA expect them. The calculator is reset before every
     calculation, because ASE reuses a result for the same geometry even if charge or multiplicity
-    changed. Point charges and Hessians are not supported.
+    changed.
+
+    Hessians, e.g. for `Freq` or the initial Hessian of `OptTS`, are taken from
+    `calculator.get_hessian(atoms)` in eV/Angstrom^2, as MACE and AIMNet2 provide it. Calculators
+    without it need `NumFreq`, for which ORCA computes the Hessian from gradients. Point charges
+    are not supported.
 
     Parameters
     ----------
-    calculator : ase.calculators.calculator.Calculator
-        ASE calculator for energies and forces.
+    *calculators : ase.calculators.calculator.Calculator
+        ASE calculators for energies and forces, at least one. Each must be a separate object.
 
     Returns
     -------
     PythonMethod
+
+    Raises
+    ------
+    ValueError
+        If no calculator is given or the same calculator is given more than once.
+    """
+    if not calculators:
+        raise ValueError("ase_method needs at least one ASE calculator.")
+    if len({id(calculator) for calculator in calculators}) != len(calculators):
+        raise ValueError(
+            "The same ASE calculator was given more than once. Parallel calculations need"
+            " separate calculators, e.g. [mace_mp() for _ in range(4)]."
+        )
+    return _AseMethod(calculators)
+
+
+class _AseMethod:
+    """
+    Method of `ase_method`: a pool of ASE calculators, of which every calculation takes a free one.
+
+    Attributes
+    ----------
+    max_parallel : int
+        Number of calculators, which `PythonMethodServer` uses as its default `max_parallel`.
     """
 
-    def method(request: ExtRequest) -> ExtResult:
+    def __init__(self, calculators: tuple[Any, ...], /) -> None:
+        self.max_parallel = len(calculators)
+        self._free: queue.SimpleQueue[Any] = queue.SimpleQueue()
+        for calculator in calculators:
+            self._free.put(calculator)
+
+    def __call__(self, request: ExtRequest) -> ExtResult:
         if request.point_charges is not None:
             raise ValueError("ase_method does not support point charges.")
-        if request.hessian:
-            raise ValueError("ase_method does not support Hessians.")
-        calculator.reset()
-        atoms = AseAtoms(
-            symbols=list(request.elements),
-            positions=request.coordinates * AU_TO_ANGST,
-            calculator=calculator,
-        )
-        atoms.info["charge"] = request.charge
-        atoms.info["spin"] = request.multiplicity
-        energy = float(np.asarray(atoms.get_potential_energy())) / AU_TO_EV
-        gradient = None
-        if request.gradient:
-            # > Forces in eV/Angstrom to the gradient in Eh/Bohr
-            gradient = -np.asarray(atoms.get_forces()) * AU_TO_ANGST / AU_TO_EV
-        return ExtResult(energy=energy, gradient=gradient)
+        calculator = self._free.get()
+        try:
+            return _ase_calculate(calculator, request)
+        finally:
+            self._free.put(calculator)
 
-    return method
+
+def _ase_calculate(calculator: Any, request: ExtRequest, /) -> ExtResult:
+    """Energy and, if requested, gradient of `request` with an ASE calculator."""
+    calculator.reset()
+    atoms = AseAtoms(
+        symbols=list(request.elements),
+        positions=request.coordinates * AU_TO_ANGST,
+        calculator=calculator,
+    )
+    atoms.info["charge"] = request.charge
+    atoms.info["spin"] = request.multiplicity
+    energy = float(np.asarray(atoms.get_potential_energy())) / AU_TO_EV
+    gradient = None
+    if request.gradient:
+        # > Forces in eV/Angstrom to the gradient in Eh/Bohr
+        gradient = -np.asarray(atoms.get_forces()) * AU_TO_ANGST / AU_TO_EV
+    hessian = _ase_hessian(calculator, atoms) if request.hessian else None
+    return ExtResult(energy=energy, gradient=gradient, hessian=hessian)
+
+
+def _ase_hessian(calculator: Any, atoms: AseAtoms, /) -> npt.NDArray[np.float64]:
+    """Cartesian Hessian in Eh/Bohr^2 from `get_hessian()` of an ASE calculator."""
+    get_hessian = getattr(calculator, "get_hessian", None)
+    if not callable(get_hessian):
+        raise ValueError(
+            f"The ASE calculator {type(calculator).__name__} has no get_hessian(), so ase_method"
+            " cannot return the Hessian ORCA requested. Use NumFreq instead of Freq, and %geom"
+            " calc_hess false for OptTS, so that ORCA computes the Hessian from gradients."
+        )
+    hessian = np.asarray(get_hessian(atoms), dtype=np.float64)
+    ndim = 3 * len(atoms)
+    # > MACE returns shape (3N, N, 3), AIMNet2 (3N, 3N), both ordered atom 1 x, y, z, atom 2 ...
+    if hessian.size != ndim * ndim:
+        raise ValueError(
+            f"get_hessian() of the ASE calculator {type(calculator).__name__} returned shape"
+            f" {hessian.shape}, expected {ndim * ndim} values for {len(atoms)} atoms."
+        )
+    # > eV/Angstrom^2 to Eh/Bohr^2
+    return hessian.reshape(ndim, ndim) * AU_TO_ANGST**2 / AU_TO_EV

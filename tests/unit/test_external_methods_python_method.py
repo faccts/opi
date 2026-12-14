@@ -6,7 +6,10 @@ the extinp and xyz files by hand.
 from __future__ import annotations
 
 import http.client
+import json
 import os
+import socket
+import struct
 import subprocess
 import sys
 import threading
@@ -19,6 +22,8 @@ import numpy as np
 import pytest
 
 from opi.ext_client import CLIENT_NAME, token_variable
+from opi.ext_client import __file__ as _client_file
+from opi.ext_client import _json_string as client_json_string
 from opi.ext_client import main as client_main
 from opi.external_methods import (
     ExternalMethod,
@@ -28,7 +33,7 @@ from opi.external_methods import (
     ase_method,
 )
 from opi.external_methods.python_method import find_client_executable
-from opi.utils.units import ANGST_TO_AU, AU_TO_EV
+from opi.utils.units import ANGST_TO_AU, AU_TO_ANGST, AU_TO_EV
 
 pytestmark = pytest.mark.unit
 
@@ -90,12 +95,34 @@ def test_energy_gradient_and_hessian(server: PythonMethodServer, tmp_path: Path)
     assert f"{K:19.10E}" in hess
 
 
-def test_installed_client(server: PythonMethodServer, tmp_path: Path) -> None:
-    """ORCA runs the console script with the extinp file relative to its working directory."""
+def test_hessian_noise_is_symmetrized(tmp_path: Path) -> None:
+    """Small asymmetry, as from float32 models, is averaged out instead of rejected."""
+    hessian = K * np.eye(6)
+    hessian[0, 1] = 1e-6
+
+    def noisy(request: ExtRequest) -> ExtResult:
+        return ExtResult(energy=0.0, gradient=np.zeros(6), hessian=hessian)
+
+    extinp = _write_job(tmp_path, hessian=True)
+    with PythonMethodServer(noisy) as server:
+        assert _run_client(server, extinp) == 0
+    rows = (tmp_path / "job_EXT.hess").read_text().split("$hessian\n6\n")[1].splitlines()
+    # > Row 0 and row 1 of the first column block both hold the averaged value
+    assert float(rows[1].split()[2]) == pytest.approx(5e-7)
+    assert float(rows[2].split()[1]) == pytest.approx(5e-7)
+
+
+@pytest.mark.parametrize("script", ["method", "installed"])
+def test_client_script(server: PythonMethodServer, tmp_path: Path, script: str) -> None:
+    """
+    ORCA runs the client with the extinp file relative to its working directory: the script of the
+    server or, as fallback, the installed console script.
+    """
     extinp = _write_job(tmp_path)
     method = server.method()
+    executable = method.executable if script == "method" else find_client_executable()
     result = subprocess.run(
-        [str(method.executable), extinp.name, *method.args],
+        [str(executable), extinp.name, *method.args],
         cwd=tmp_path,
         capture_output=True,
         text=True,
@@ -105,10 +132,28 @@ def test_installed_client(server: PythonMethodServer, tmp_path: Path) -> None:
     assert (tmp_path / "job_EXT.engrad").is_file()
 
 
+@pytest.mark.skipif(os.name != "posix", reason="the fast client needs a shebang line")
+def test_fast_client() -> None:
+    """On POSIX, the server writes the client as script that Python runs with -I -S."""
+    with PythonMethodServer(harmonic) as server:
+        client = server.method().executable
+        assert client.name == CLIENT_NAME
+        assert client != find_client_executable()
+        assert client.read_text().splitlines()[0] == f"#!{sys.executable} -IS"
+        assert os.access(client, os.X_OK)
+    assert not client.exists()
+
+
+def test_fast_client_falls_back_to_the_console_script(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A path with whitespace cannot be used in a shebang line."""
+    monkeypatch.setattr(sys, "executable", "/path with space/python")
+    with PythonMethodServer(harmonic) as server:
+        assert server.method().executable == find_client_executable()
+
+
 def test_method(server: PythonMethodServer) -> None:
     method = server.method()
     assert isinstance(method, ExternalMethod)
-    assert method.executable == find_client_executable()
     assert method.executable.name.startswith(CLIENT_NAME)
     # > The token is never written to the input file
     assert method.args == ("--server", server.address)
@@ -161,6 +206,11 @@ def test_error_of_the_function(tmp_path: Path, capsys: pytest.CaptureFixture[str
         (ExtResult(energy=0.0, gradient=np.full(6, np.inf)), False, "gradient is not finite"),
         (ExtResult(energy=0.0, gradient=np.zeros(6)), True, "Hessian, but"),
         (ExtResult(energy=0.0, gradient=np.zeros(6), hessian=np.zeros((6, 5))), True, "shape"),
+        (
+            ExtResult(energy=0.0, gradient=np.zeros(6), hessian=np.triu(np.ones((6, 6)))),
+            True,
+            "not symmetric",
+        ),
     ],
 )
 def test_invalid_results(tmp_path: Path, result: ExtResult, hessian: bool, message: str) -> None:
@@ -293,6 +343,31 @@ def test_only_loopback(host: str) -> None:
         PythonMethodServer(harmonic, host=host)
 
 
+def test_client_that_hangs_up(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
+    """A client that is killed during the calculation, e.g. when ORCA is stopped, is ignored."""
+    started = threading.Event()
+
+    def slow(request: ExtRequest) -> ExtResult:
+        started.set()
+        time.sleep(0.3)
+        return harmonic(request)
+
+    extinp = _write_job(tmp_path)
+    with PythonMethodServer(slow) as server:
+        body = json.dumps({"token": server.token, "extinp": str(extinp)}).encode()
+        with socket.create_connection((server.host, server.port), timeout=5) as connection:
+            connection.sendall(
+                b"POST /calculate HTTP/1.0\r\nContent-Length: %d\r\n\r\n" % len(body) + body
+            )
+            assert started.wait(5)
+            # > Close with a reset, as a killed process does
+            connection.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+        time.sleep(0.6)
+        assert _run_client(server, extinp) == 0
+    assert server.errors == []
+    assert "Traceback" not in capfd.readouterr().err
+
+
 def test_stop_waits_for_running_calculations(tmp_path: Path) -> None:
     started = threading.Event()
 
@@ -317,6 +392,41 @@ def test_client_imports_only_the_standard_library() -> None:
     code = "import sys, opi.ext_client; print(sorted({'numpy', 'pydantic'} & set(sys.modules)))"
     result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
     assert result.stdout.strip() == "[]", result.stderr
+
+
+def test_client_avoids_slow_imports() -> None:
+    """`argparse`, `json` and `urllib` would triple the start-up time of the client."""
+    code = (
+        "import sys; path = sys.argv[1];"
+        " exec(compile(open(path).read(), path, 'exec'), {'__name__': 'client'});"
+        " print(sorted({'argparse', 'json', 'urllib', 'pathlib', 'opi'} & set(sys.modules)))"
+    )
+    result = subprocess.run(
+        [sys.executable, "-I", "-S", "-c", code, _client_file], capture_output=True, text=True
+    )
+    assert result.stdout.strip() == "[]", result.stderr
+
+
+@pytest.mark.parametrize(
+    "text", ["plain", 'quote " and \\ backslash', "new\nline\ttab", "ümlaut €", "\udcff", ""]
+)
+def test_client_json_string(text: str) -> None:
+    assert json.loads(client_json_string(text)) == text
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        [],
+        ["job.extinp.tmp"],
+        ["--server", "127.0.0.1:1"],
+        ["a", "b", "--server", "x:1"],
+        ["a", "--server"],
+    ],
+)
+def test_client_invalid_arguments(argv: list[str], capsys: pytest.CaptureFixture[str]) -> None:
+    assert client_main(argv) == 2
+    assert "usage" in capsys.readouterr().err
 
 
 def test_restart(tmp_path: Path) -> None:
@@ -372,7 +482,8 @@ def test_ase_method(tmp_path: Path) -> None:
     extinp = _write_job(tmp_path, hessian=True)
     with PythonMethodServer(method) as server:
         assert _run_client(server, extinp) == 1
-    assert "does not support Hessians" in server.errors[0]
+    assert "has no get_hessian()" in server.errors[0]
+    assert "NumFreq" in server.errors[0]
 
 
 @pytest.mark.ase
@@ -393,3 +504,119 @@ def test_ase_method_recomputes_for_new_charge() -> None:
     for charge in (0, 1):
         method(ExtRequest("job", ("H", "H"), coordinates, charge, 2 - charge, 1, True, False))
     assert Counting.ncalculations == 2
+
+
+@pytest.mark.ase
+def test_ase_method_pool(tmp_path: Path) -> None:
+    """Parallel calculations use separate calculators, each one calculation at a time."""
+    pytest.importorskip("ase")
+    from ase.calculators.lj import LennardJones
+
+    lock = threading.Lock()
+    busy: set[int] = set()
+    used: set[int] = set()
+    overlaps: list[int] = []
+
+    class Slow(LennardJones):  # type: ignore[misc]
+        def calculate(self, *args: object, **kwargs: object) -> None:
+            with lock:
+                if id(self) in busy:
+                    overlaps.append(id(self))
+                busy.add(id(self))
+                used.add(id(self))
+            time.sleep(0.1)
+            super().calculate(*args, **kwargs)
+            with lock:
+                busy.discard(id(self))
+
+    folders = [tmp_path / str(i) for i in range(6)]
+    for folder in folders:
+        folder.mkdir()
+    # > max_parallel defaults to the number of calculators
+    with PythonMethodServer(ase_method(Slow(), Slow())) as server:
+        assert server.max_parallel == 2
+        threads = [
+            threading.Thread(target=_run_client, args=(server, _write_job(folder)))
+            for folder in folders
+        ]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+    assert server.errors == []
+    assert all((folder / "job_EXT.engrad").is_file() for folder in folders)
+    assert overlaps == []
+    assert len(used) == 2
+
+
+@pytest.mark.ase
+def test_ase_method_needs_separate_calculators() -> None:
+    pytest.importorskip("ase")
+    from ase.calculators.lj import LennardJones
+
+    with pytest.raises(ValueError, match="at least one"):
+        ase_method()
+    calculator = LennardJones()
+    with pytest.raises(ValueError, match="more than once"):
+        ase_method(calculator, calculator)
+
+
+@pytest.mark.skipif(os.name != "posix", reason="the fast client needs a shebang line")
+def test_stale_client_folders_are_removed(tmp_path: Path) -> None:
+    """Folders of a killed server are removed, those of running processes are kept."""
+    from opi.external_methods.python_method import _remove_stale_client_folders
+
+    dead = subprocess.Popen([sys.executable, "-c", "pass"])
+    dead.wait()
+    stale = tmp_path / f"opi_ext_{dead.pid}_abc"
+    alive = tmp_path / f"opi_ext_{os.getppid()}_abc"
+    own = tmp_path / f"opi_ext_{os.getpid()}_abc"
+    other = tmp_path / "opi_ext_unrelated"
+    for folder in (stale, alive, own, other):
+        folder.mkdir()
+    _remove_stale_client_folders(tmp_path)
+    assert not stale.exists()
+    assert alive.exists() and own.exists() and other.exists()
+
+
+@pytest.mark.ase
+@pytest.mark.parametrize("shape", ["mace", "square", "wrong"])
+def test_ase_method_hessian(tmp_path: Path, shape: str) -> None:
+    """The Hessian of get_hessian() in eV/Angstrom^2 is converted to Eh/Bohr^2."""
+    pytest.importorskip("ase")
+    from ase.calculators.lj import LennardJones
+
+    k = 2.0  # eV/Angstrom^2
+
+    class WithHessian(LennardJones):  # type: ignore[misc]
+        def get_hessian(self, atoms: object = None) -> np.ndarray:
+            hessian = k * np.eye(6)
+            # > MACE returns shape (3N, N, 3), AIMNet2 (3N, 3N)
+            return {"mace": hessian.reshape(6, 2, 3), "square": hessian, "wrong": hessian[:5]}[
+                shape
+            ]
+
+    extinp = _write_job(tmp_path, hessian=True)
+    with PythonMethodServer(ase_method(WithHessian())) as server:
+        status = _run_client(server, extinp)
+    if shape == "wrong":
+        assert status == 1
+        assert "expected 36 values" in server.errors[0]
+        return
+    assert status == 0
+    expected = k * AU_TO_ANGST**2 / AU_TO_EV
+    rows = (tmp_path / "job_EXT.hess").read_text().split("$hessian\n6\n")[1].splitlines()
+    assert float(rows[1].split()[1]) == pytest.approx(expected)
+    assert float(rows[1].split()[2]) == 0.0
+
+
+@pytest.mark.ase
+def test_max_parallel_default() -> None:
+    """The number of calculators of ase_method, 1 for other functions, unless it is given."""
+    pytest.importorskip("ase")
+    from ase.calculators.lj import LennardJones
+
+    pool = ase_method(LennardJones(), LennardJones(), LennardJones())
+    assert PythonMethodServer(pool).max_parallel == 3
+    assert PythonMethodServer(pool, max_parallel=1).max_parallel == 1
+    assert PythonMethodServer(harmonic).max_parallel == 1
