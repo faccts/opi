@@ -28,7 +28,6 @@ An ASE calculator is used with `PythonMethodServer(ase_method(calculator))`.
 
 from __future__ import annotations
 
-import ipaddress
 import json
 import os
 import queue
@@ -76,6 +75,8 @@ __all__ = (
 PythonMethod = Callable[[ExtRequest], ExtResult]
 """Function that computes the result of a calculation requested by ORCA."""
 
+# > The server binds to the IPv4 loopback address only, so no other machine can reach it.
+_HOST = "127.0.0.1"
 # > Prefix of the private folder in the temporary folder that holds the fast client script.
 _CLIENT_FOLDER_PREFIX = "opi_ext_"
 # > Largest request body in bytes. A request holds only the token and a path.
@@ -311,7 +312,6 @@ class PythonMethodServer:
         /,
         *,
         max_parallel: int | None = None,
-        host: str = "127.0.0.1",
         port: int | None = None,
     ) -> None:
         """
@@ -325,8 +325,6 @@ class PythonMethodServer:
             several cores. None uses the attribute `max_parallel` of `function` if it has one, e.g.
             the number of calculators given to `ase_method`, and 1 otherwise. Use more than 1 only
             if `function` is thread-safe.
-        host : str, default: "127.0.0.1"
-            IPv4 loopback address the server binds to.
         port : int | None, default: None
             Port of the server. None picks a free port.
         """
@@ -334,17 +332,9 @@ class PythonMethodServer:
             max_parallel = int(getattr(function, "max_parallel", 1))
         if max_parallel < 1:
             raise ValueError(f"'max_parallel' must be positive, got {max_parallel}.")
-        try:
-            loopback = ipaddress.IPv4Address(host).is_loopback
-        except ValueError:
-            loopback = False
-        if not loopback:
-            raise ValueError(
-                f"'host' must be an IPv4 loopback address like 127.0.0.1, got {host!r}."
-            )
         self.function = function
         self.max_parallel = max_parallel
-        self.host = host
+        self.host = _HOST
         self.requested_port = port
         self.port: int | None = None
         self.token = secrets.token_hex(32)

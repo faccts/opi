@@ -343,10 +343,9 @@ def test_invalid_request_size(server: PythonMethodServer, length: str) -> None:
     connection.close()
 
 
-@pytest.mark.parametrize("host", ["0.0.0.0", "192.168.1.1", "::1", "localhost"])
-def test_only_loopback(host: str) -> None:
-    with pytest.raises(ValueError, match="loopback"):
-        PythonMethodServer(harmonic, host=host)
+def test_binds_to_loopback_only(server: PythonMethodServer) -> None:
+    assert server.host == "127.0.0.1"
+    assert server.address == f"127.0.0.1:{server.port}"
 
 
 def test_client_that_hangs_up(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
