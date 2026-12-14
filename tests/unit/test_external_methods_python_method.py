@@ -21,7 +21,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from opi.ext_client import CLIENT_NAME, token_variable
+from opi.ext_client import CLIENT_NAME, error_file, token_variable
 from opi.ext_client import __file__ as _client_file
 from opi.ext_client import _json_string as client_json_string
 from opi.ext_client import main as client_main
@@ -620,3 +620,105 @@ def test_max_parallel_default() -> None:
     assert PythonMethodServer(pool).max_parallel == 3
     assert PythonMethodServer(pool, max_parallel=1).max_parallel == 1
     assert PythonMethodServer(harmonic).max_parallel == 1
+
+
+@pytest.mark.parametrize(
+    ("extinp", "expected"),
+    [
+        ("job_EXT.extinp.tmp", "opi_ext_client.job_EXT.err"),
+        # > GOAT workers
+        ("goat.goat.0.1_EXT.extinp.tmp", "opi_ext_client.goat.goat.0.1_EXT.err"),
+    ],
+)
+def test_error_file(tmp_path: Path, extinp: str, expected: str) -> None:
+    assert error_file(str(tmp_path / extinp)) == str(tmp_path / expected)
+
+
+def test_error_file_of_an_exception(tmp_path: Path) -> None:
+    """The exception goes to the error file, which the next successful call removes."""
+    fail = True
+
+    def method(request: ExtRequest) -> ExtResult:
+        if fail:
+            raise RuntimeError("CUDA out of memory")
+        return harmonic(request)
+
+    extinp = _write_job(tmp_path)
+    with PythonMethodServer(method) as server:
+        assert _run_client(server, extinp) == 1
+        lines = Path(error_file(str(extinp))).read_text().splitlines()
+        assert lines[0] == "RuntimeError: CUDA out of memory"
+        assert lines[1] == "the calculation failed:"
+        assert "Traceback" in lines[2]
+        fail = False
+        assert _run_client(server, extinp) == 0
+    assert not Path(error_file(str(extinp))).exists()
+
+
+def test_error_file_if_the_server_is_not_reachable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with socket.socket() as unused:
+        unused.bind(("127.0.0.1", 0))
+        port = unused.getsockname()[1]
+    monkeypatch.setenv(token_variable(port), "0" * 64)
+    extinp = _write_job(tmp_path)
+    assert client_main([str(extinp), "--server", f"127.0.0.1:{port}"]) == 1
+    assert (
+        Path(error_file(str(extinp)))
+        .read_text()
+        .startswith("could not reach the server at 127.0.0.1:")
+    )
+
+
+@pytest.mark.parametrize("reset", [False, True])
+def test_error_file_if_the_server_process_ends(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, reset: bool
+) -> None:
+    """
+    A server process that is killed during the calculation closes its connections without a
+    reply: with FIN, or with RST if the request was not read.
+    """
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        listener.listen(1)
+        port = listener.getsockname()[1]
+
+        def die() -> None:
+            connection, _ = listener.accept()
+            connection.recv(65536)
+            if reset:
+                # > Linger 0 sends RST on close
+                connection.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+            connection.close()
+
+        thread = threading.Thread(target=die)
+        thread.start()
+        monkeypatch.setenv(token_variable(port), "0" * 64)
+        extinp = _write_job(tmp_path)
+        assert client_main([str(extinp), "--server", f"127.0.0.1:{port}"]) == 1
+        thread.join()
+    text = Path(error_file(str(extinp))).read_text()
+    assert text.startswith("the Python process of the server ended during the calculation")
+    assert "out-of-memory killer" in text
+
+
+def test_error_file_if_stderr_is_broken(tmp_path: Path) -> None:
+    """
+    OPI passes ORCA's stderr through the Python process of the server. If that process was
+    killed, stderr is a broken pipe, and the error file must still be written.
+    """
+    read_end, write_end = os.pipe()
+    os.close(read_end)
+    extinp = _write_job(tmp_path)
+    env = {key: value for key, value in os.environ.items() if not key.startswith("OPI_EXT_TOKEN")}
+    try:
+        result = subprocess.run(
+            [sys.executable, "-I", _client_file, str(extinp), "--server", "127.0.0.1:9"],
+            stderr=write_end,
+            env=env,
+        )
+    finally:
+        os.close(write_end)
+    assert result.returncode == 1
+    assert Path(error_file(str(extinp))).read_text().startswith("no token")

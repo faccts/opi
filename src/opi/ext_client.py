@@ -9,6 +9,11 @@ installed console script `opi_ext_client` is the fallback.
 
 The token of the server is read from the environment variable `OPI_EXT_TOKEN_<port>`, which the
 server sets in its process and ORCA inherits, so it never appears on a command line or in a file.
+
+If a calculation fails, the client writes why to stderr and to the file `error_file(extinp)` next
+to the job, which `Output.error_message()` reads. The file also reports that the Python process
+of the server was killed, e.g. by the out-of-memory killer: ORCA's output passes through that
+process and is lost with it, but the client runs on its own and sees the connection close.
 """
 
 from __future__ import annotations
@@ -18,7 +23,7 @@ import socket
 import sys
 from collections.abc import Sequence
 
-__all__ = ("CLIENT_NAME", "main", "token_variable")
+__all__ = ("CLIENT_NAME", "error_file", "main", "token_variable")
 
 CLIENT_NAME = "opi_ext_client"
 """Name of the script that ORCA calls to reach a `PythonMethodServer`."""
@@ -29,6 +34,46 @@ _USAGE = f"usage: {CLIENT_NAME} EXTINP --server HOST:PORT [--timeout SECONDS]"
 def token_variable(port: int, /) -> str:
     """Name of the environment variable that holds the token of the server on `port`."""
     return f"OPI_EXT_TOKEN_{port}"
+
+
+def error_file(extinp: str, /) -> str:
+    """
+    Path of the file to which the client writes why the calculation of `extinp` failed.
+
+    `<folder>/<basename>_EXT.extinp.tmp` gives `<folder>/opi_ext_client.<basename>_EXT.err`. The
+    name does not start with the basename, because ORCA removes the files of GOAT workers, which
+    start with theirs.
+    """
+    folder, name = os.path.split(os.path.abspath(extinp))
+    return os.path.join(folder, f"{CLIENT_NAME}.{name.removesuffix('.extinp.tmp')}.err")
+
+
+class _ConnectionClosed(OSError):
+    """The server closed the connection before it replied."""
+
+
+def _report(extinp: str, summary: str, detail: str = "") -> int:
+    """Write why the calculation failed to stderr and to `error_file(extinp)`; return 1."""
+    text = f"{summary}\n{detail}" if detail else summary
+    # > The file first: stderr is a pipe to the Python process of the server when OPI runs ORCA,
+    # > and is broken if that process was killed
+    try:
+        with open(error_file(extinp), "w", encoding="utf-8", errors="replace") as file:
+            file.write(text + "\n")
+    except OSError:
+        pass
+    try:
+        print(f"{CLIENT_NAME}: {text}", file=sys.stderr, flush=True)
+    except OSError:
+        # > Nobody reads stderr anymore. Send it to devnull, so the flush at exit does not fail.
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stderr.fileno())
+    return 1
+
+
+def _exception_line(error: str, /) -> str:
+    """The exception of a traceback, its last line that is not indented, e.g. `KeyError: 'x'`."""
+    lines = [line for line in error.splitlines() if line.strip() and not line[0].isspace()]
+    return lines[-1].strip() if lines else error.strip()
 
 
 def _json_string(text: str, /) -> str:
@@ -82,15 +127,21 @@ def _post(host: str, port: int, body: bytes, timeout: float | None) -> tuple[int
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as connection:
         connection.settimeout(timeout)
         connection.connect((host, port))
-        connection.sendall(head + body)
         chunks = []
-        # > The server closes the connection after the reply (HTTP/1.0)
-        while chunk := connection.recv(65536):
-            chunks.append(chunk)
+        try:
+            connection.sendall(head + body)
+            # > The server closes the connection after the reply (HTTP/1.0)
+            while chunk := connection.recv(65536):
+                chunks.append(chunk)
+        except (ConnectionResetError, BrokenPipeError) as err:
+            raise _ConnectionClosed(str(err)) from err
     reply = b"".join(chunks)
-    status_line, _, rest = reply.partition(b"\r\n")
+    status_line, separator, rest = reply.partition(b"\r\n")
     _, _, body = rest.partition(b"\r\n\r\n")
     parts = status_line.split()
+    if not separator:
+        # > Nothing or only part of the status line arrived: the server process ended
+        raise _ConnectionClosed("no reply")
     if len(parts) < 2 or not parts[1].isdigit():
         raise OSError(f"invalid reply from the server: {status_line[:80]!r}")
     return int(parts[1]), body
@@ -110,7 +161,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     Returns
     -------
     int
-        0 if the server wrote the result, 1 otherwise.
+        0 if the server wrote the result, 1 if the calculation failed, 2 for invalid arguments.
     """
     try:
         extinp, server, timeout = _parse_args(sys.argv[1:] if argv is None else argv)
@@ -121,20 +172,30 @@ def main(argv: Sequence[str] | None = None) -> int:
     host, _, port = server.rpartition(":")
     token = os.environ.get(token_variable(int(port))) if port.isdigit() else None
     if token is None:
-        print(
-            f"{CLIENT_NAME}: no token for the server at {server}. ORCA must be started from"
-            " the Python process that runs the server.",
-            file=sys.stderr,
+        return _report(
+            extinp,
+            f"no token for the server at {server}. ORCA must be started from the Python process"
+            " that runs the server.",
         )
-        return 1
 
     path = os.path.abspath(extinp)
     body = f'{{"token": {_json_string(token)}, "extinp": {_json_string(path)}}}'.encode()
     try:
         status, detail = _post(host, int(port), body, timeout)
+    except _ConnectionClosed:
+        return _report(
+            extinp,
+            "the Python process of the server ended during the calculation. It was probably"
+            " killed, e.g. by the out-of-memory killer of the operating system.",
+        )
+    except TimeoutError:
+        return _report(extinp, f"the server did not reply within {timeout} s")
     except OSError as err:
-        print(f"{CLIENT_NAME}: could not reach the server at {server}: {err}", file=sys.stderr)
-        return 1
+        return _report(
+            extinp,
+            f"could not reach the server at {server}: {err}. The server was stopped or its"
+            " Python process ended, e.g. because ORCA ran after the `with` block of the server.",
+        )
     if status != 200:
         # > Only needed on failure, so imported here
         import json
@@ -144,8 +205,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             message = json.loads(message)["error"]
         except (ValueError, KeyError, TypeError):
             pass
-        print(f"{CLIENT_NAME}: the calculation failed:\n{message}", file=sys.stderr)
-        return 1
+        return _report(extinp, _exception_line(message), f"the calculation failed:\n{message}")
     return 0
 
 

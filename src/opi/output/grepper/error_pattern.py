@@ -1,3 +1,4 @@
+import glob
 import re
 from pathlib import Path
 
@@ -384,9 +385,12 @@ class ExternalMethodError(ErrorPattern):
     `PythonMethodServer` or a script of the ORCA external tools.
 
     ORCA writes only that the program failed. The client of a `PythonMethodServer` writes the
-    cause to stderr: the traceback of the Python function, or why the server could not be
-    reached. Its last line is added to the message, e.g. the exception of the function.
-    Hence the ".err" file is searched first.
+    cause to the file `opi_ext_client.<basename>_EXT.err` next to the job, see
+    `opi.ext_client.error_file`: the exception of the Python function, that the server could not be
+    reached, or that its Python process was killed. A killed process takes ORCA's output with it,
+    so the file is read even if the output has no error. Files older than the input of the job
+    are left from an earlier run and ignored. If several calculations failed, e.g. of GOAT workers,
+    the first is reported.
     """
 
     grep_string = "Error (ORCA/EXT)"
@@ -397,32 +401,32 @@ class ExternalMethodError(ErrorPattern):
     critical = True
     stderr = True
 
-    # > Lines that the client of a `PythonMethodServer` writes, see `opi.ext_client`
-    _CLIENT_FAILED = re.compile(r"^opi_ext_client: the calculation failed:\s*$")
-    _CLIENT_ERROR = re.compile(r"^opi_ext_client: (?!the calculation failed:)(.+)$")
-
     def extract(self, file_path: Path) -> str:
-        lines = file_path.read_text(errors="replace").splitlines()
-        for index, line in enumerate(lines):
-            if self._CLIENT_FAILED.match(line):
-                cause = self._last_traceback_line(lines[index + 1 :])
-                if cause:
-                    return f"The external method failed: {cause}"
-            elif match := self._CLIENT_ERROR.match(line):
-                return f"The external method failed: {match.group(1).strip()}"
-        return self.message if any(self.grep_string in line for line in lines) else ""
+        if cause := self._client_error(file_path):
+            return f"The external method failed: {cause}"
+        return super().extract(file_path)
 
     @staticmethod
-    def _last_traceback_line(lines: list[str]) -> str:
-        """The exception of a traceback: its last line before ORCA's own error lines."""
-        cause = ""
-        for line in lines:
-            if line.startswith("[file ") or ExternalMethodError.grep_string in line:
-                break
-            # > Markers like "~~~^^^" under the failing expression carry no text
-            if line.strip() and line.strip(" ~^") and not line.startswith(" "):
-                cause = line.strip()
-        return cause
+    def _client_error(file_path: Path) -> str:
+        """First line of the oldest error file of the client that belongs to this job."""
+        basename = glob.escape(file_path.stem)
+        inp = file_path.with_suffix(".inp")
+        started = inp.stat().st_mtime if inp.is_file() else 0.0
+        files = []
+        # > `<basename>_EXT` of the job itself and `<basename>.<worker>_EXT` of GOAT workers
+        for pattern in (f"opi_ext_client.{basename}_*.err", f"opi_ext_client.{basename}.*.err"):
+            for path in file_path.parent.glob(pattern):
+                try:
+                    mtime = path.stat().st_mtime
+                except OSError:
+                    continue
+                if mtime >= started:
+                    files.append((mtime, path))
+        for _, path in sorted(files):
+            lines = path.read_text(errors="replace").splitlines()
+            if lines and lines[0].strip():
+                return lines[0].strip()
+        return ""
 
 
 class ErrorTerminationError(ErrorPattern):

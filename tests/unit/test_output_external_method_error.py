@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import pytest
@@ -14,55 +15,81 @@ ORCA_LINES = (
     "[file orca_main/main_util_external.cpp, line 112]: \n"
     "Error (ORCA/EXT): external program failed with exit code 256\n"
 )
-TRACEBACK = (
-    "opi_ext_client: the calculation failed:\n"
-    "Traceback (most recent call last):\n"
-    '  File "python_method.py", line 391, in calculate\n'
-    "    result = self.function(request)\n"
-    "             ~~~~~~~~~~~~~^^^^^^^^^\n"
-    '  File "job.py", line 30, in model\n'
-    '    raise RuntimeError("CUDA out of memory. Tried to allocate 20.00 GiB")\n'
-    "RuntimeError: CUDA out of memory. Tried to allocate 20.00 GiB\n"
-    "\n"
+KILLED = (
+    "the Python process of the server ended during the calculation. It was probably killed, e.g."
+    " by the out-of-memory killer of the operating system."
 )
 
 
-def _files(tmp_path: Path, err: str | None) -> tuple[Path, Path]:
-    out = tmp_path / "job.out"
-    out.write_text("Calling opi_ext_client job_EXT.extinp.tmp ... " + ORCA_LINES)
-    errfile = tmp_path / "job.err"
-    if err is not None:
-        errfile.write_text(err)
-    return out, errfile
+def _job(tmp_path: Path, out: str) -> tuple[Path, Path]:
+    """Write the input and output of a job and return the paths of its .out and .err files."""
+    inp = tmp_path / "job.inp"
+    inp.write_text("!ExtOpt Opt\n")
+    # > The input was written when the job started
+    started = inp.stat().st_mtime - 10
+    os.utime(inp, (started, started))
+    outfile = tmp_path / "job.out"
+    outfile.write_text(out)
+    return outfile, tmp_path / "job.err"
+
+
+def _client_error(tmp_path: Path, call: str, text: str, *, age: float = 0.0) -> None:
+    """Write the error file of the client for `call`, `age` seconds older than now."""
+    path = tmp_path / f"opi_ext_client.{call}.err"
+    path.write_text(text)
+    if age:
+        mtime = path.stat().st_mtime - age
+        os.utime(path, (mtime, mtime))
 
 
 def test_exception_of_the_function(tmp_path: Path) -> None:
-    out, err = _files(tmp_path, TRACEBACK + ORCA_LINES)
-    assert get_error_message(out, err) == (
-        "The external method failed: RuntimeError: CUDA out of memory. Tried to allocate 20.00 GiB"
-    )
-
-
-def test_server_not_reachable(tmp_path: Path) -> None:
-    out, err = _files(
+    out, err = _job(tmp_path, "Calling external program ...\n" + ORCA_LINES)
+    _client_error(
         tmp_path,
-        "opi_ext_client: could not reach the server at 127.0.0.1:9: [Errno 111] Connection"
-        " refused\n" + ORCA_LINES,
+        "job_EXT",
+        "RuntimeError: CUDA out of memory\nthe calculation failed:\nTraceback ...\n",
     )
     assert get_error_message(out, err) == (
-        "The external method failed: could not reach the server at 127.0.0.1:9: [Errno 111]"
-        " Connection refused"
+        "The external method failed: RuntimeError: CUDA out of memory"
     )
 
 
-@pytest.mark.parametrize("err", [None, "", ORCA_LINES])
-def test_other_external_programs(tmp_path: Path, err: str | None) -> None:
-    """Without a message of the client, the generic message points to the .err file."""
-    out, errfile = _files(tmp_path, err)
-    assert "external program of ExtOpt failed" in get_error_message(out, errfile)
+def test_killed_server(tmp_path: Path) -> None:
+    """A killed server takes ORCA's output with it, which then ends without an error."""
+    out, err = _job(tmp_path, " H 0 0 0 0.000 0.000 0.000\n")
+    _client_error(tmp_path, "job_EXT", KILLED + "\n")
+    assert get_error_message(out, err) == f"The external method failed: {KILLED}"
+
+
+def test_first_failure_of_goat_workers(tmp_path: Path) -> None:
+    out, err = _job(tmp_path, ORCA_LINES)
+    _client_error(tmp_path, "job.goat.0.2_EXT", "ValueError: second\n")
+    _client_error(tmp_path, "job.goat.0.1_EXT", "ValueError: first\n", age=0.5)
+    assert get_error_message(out, err) == "The external method failed: ValueError: first"
+
+
+def test_other_job_in_the_same_folder(tmp_path: Path) -> None:
+    out, err = _job(tmp_path, "****ORCA TERMINATED NORMALLY****\n")
+    _client_error(tmp_path, "other_EXT", "ValueError: not this job\n")
+    assert get_error_message(out, err) == ""
+
+
+def test_error_file_of_an_earlier_run(tmp_path: Path) -> None:
+    """An error file older than the input is left from an earlier run and ignored."""
+    out, err = _job(tmp_path, "****ORCA TERMINATED NORMALLY****\n")
+    _client_error(tmp_path, "job_EXT", "ValueError: old\n", age=60)
+    assert get_error_message(out, err) == ""
+
+
+@pytest.mark.parametrize("err_text", [None, "", ORCA_LINES])
+def test_other_external_programs(tmp_path: Path, err_text: str | None) -> None:
+    """Without an error file of the client, the generic message points to the .err file."""
+    out, err = _job(tmp_path, ORCA_LINES)
+    if err_text is not None:
+        err.write_text(err_text)
+    assert "external program of ExtOpt failed" in get_error_message(out, err)
 
 
 def test_no_external_program(tmp_path: Path) -> None:
-    out = tmp_path / "job.out"
-    out.write_text("****ORCA TERMINATED NORMALLY****\n")
-    assert get_error_message(out, tmp_path / "job.err") == ""
+    out, err = _job(tmp_path, "****ORCA TERMINATED NORMALLY****\n")
+    assert get_error_message(out, err) == ""

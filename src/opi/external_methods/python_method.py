@@ -403,7 +403,8 @@ class PythonMethodServer:
 
         Reads the request, calls the function and writes `<basename>.engrad`, and if needed
         `<basename>.hess` and `<basename>.pcgrad`, next to the extinp file. Old result files are
-        removed first, so ORCA never reads the result of an earlier calculation.
+        removed first, so ORCA never reads the result of an earlier calculation, and so is the
+        error file of the client from an earlier failed run.
 
         Parameters
         ----------
@@ -418,6 +419,7 @@ class PythonMethodServer:
             for suffix in ("engrad", "hess", "pcgrad")
         )
         engrad.unlink(missing_ok=True)
+        Path(ext_client.error_file(str(extinp))).unlink(missing_ok=True)
         if request.hessian:
             hess.unlink(missing_ok=True)
         if request.point_charges is not None:
