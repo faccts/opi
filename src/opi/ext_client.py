@@ -28,6 +28,7 @@ from collections.abc import Sequence
 
 __all__ = (
     "CLIENT_NAME",
+    "EXTINP_SUFFIX",
     "JOB_VARIABLE",
     "error_file",
     "job_error_files",
@@ -42,6 +43,10 @@ CLIENT_NAME = "opi_ext_client"
 JOB_VARIABLE = "OPI_EXT_JOB"
 """Environment variable with the base name of the ORCA job, which OPI sets when it runs ORCA."""
 
+EXTINP_SUFFIX = ".extinp.tmp"
+"""Suffix of the input file that ORCA writes for every calculation, `<basename>.extinp.tmp`."""
+
+_TOKEN_VARIABLE_PREFIX = "OPI_EXT_TOKEN_"
 _ERROR_FILE_PREFIX = f"{CLIENT_NAME}."
 _JOB_LINE = "job: "
 
@@ -50,7 +55,7 @@ _USAGE = f"usage: {CLIENT_NAME} EXTINP --server HOST:PORT [--timeout SECONDS]"
 
 def token_variable(port: int, /) -> str:
     """Name of the environment variable that holds the token of the server on `port`."""
-    return f"OPI_EXT_TOKEN_{port}"
+    return f"{_TOKEN_VARIABLE_PREFIX}{port}"
 
 
 def error_file(extinp: str, /) -> str:
@@ -62,7 +67,7 @@ def error_file(extinp: str, /) -> str:
     start with theirs.
     """
     folder, name = os.path.split(os.path.abspath(extinp))
-    return os.path.join(folder, f"{CLIENT_NAME}.{name.removesuffix('.extinp.tmp')}.err")
+    return os.path.join(folder, f"{_ERROR_FILE_PREFIX}{name.removesuffix(EXTINP_SUFFIX)}.err")
 
 
 def read_error_file(path: str, /) -> tuple[str, str | None]:

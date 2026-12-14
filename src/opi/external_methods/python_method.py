@@ -49,7 +49,7 @@ import numpy as np
 import numpy.typing as npt
 
 from opi import ext_client
-from opi.ext_client import CLIENT_NAME, token_variable
+from opi.ext_client import CLIENT_NAME, EXTINP_SUFFIX, token_variable
 from opi.external_methods.interface import (
     ExtRequest,
     ExtResult,
@@ -75,7 +75,8 @@ __all__ = (
 PythonMethod = Callable[[ExtRequest], ExtResult]
 """Function that computes the result of a calculation requested by ORCA."""
 
-_EXTINP_SUFFIX = ".extinp.tmp"
+# > Prefix of the private folder in the temporary folder that holds the fast client script.
+_CLIENT_FOLDER_PREFIX = "opi_ext_"
 # > Largest request body in bytes. A request holds only the token and a path.
 _MAX_REQUEST_SIZE = 64 * 1024
 # > Largest difference between the Hessian and its transpose, relative to its largest element
@@ -112,9 +113,6 @@ def find_client_executable() -> Path:
             " in the running Python environment."
         )
     return Path(found).resolve()
-
-
-_CLIENT_FOLDER_PREFIX = "opi_ext_"
 
 
 def _make_client_folder() -> Path:
@@ -397,8 +395,8 @@ class PythonMethodServer:
         extinp : Path
             Absolute path of the extinp file written by ORCA, `<basename>.extinp.tmp`.
         """
-        if not extinp.is_absolute() or not extinp.name.endswith(_EXTINP_SUFFIX):
-            raise ValueError(f"Expected the absolute path of a '*{_EXTINP_SUFFIX}' file: {extinp}")
+        if not extinp.is_absolute() or not extinp.name.endswith(EXTINP_SUFFIX):
+            raise ValueError(f"Expected the absolute path of a '*{EXTINP_SUFFIX}' file: {extinp}")
         request = read_ext_request(extinp)
         engrad, hess, pcgrad = (
             extinp.parent / f"{request.basename}.{suffix}"
