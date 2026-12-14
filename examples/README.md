@@ -116,5 +116,6 @@ python3 job.py
 - exmp093_mcrpa: Compute excitation energies of the OH radical from CASSCF linear response (MC-RPA)
 - exmp094_python_method: Use a Python function as external method for a transition-state search with its analytic Hessian
 - exmp095_ase_method: Use ASE calculators as external method with parallel calls to optimize an Ar13 cluster and compute its numerical frequencies
+- exmp096_python_method_bulk: Optimize several structures with a Python model in one script, each ORCA job in a worker process, so that a crash of the model loses only one job
 
 
