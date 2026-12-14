@@ -7,7 +7,7 @@
 - `Output.error_message()` reports failures of the external program of `ExtOpt`: the exception of a `PythonMethodServer` function, e.g. "The external method failed: RuntimeError: CUDA out of memory", a server that cannot be reached, and a server whose Python process was killed, e.g. by the out-of-memory killer. The client writes the cause to `opi_ext_client.<calculation>.err` next to the job, together with the job's name, which OPI passes to ORCA in `OPI_EXT_JOB` (#XXX).
 
 ### Deprecated
-- `CalcServer` in favor of `PythonMethodServer`; it will be removed in OPI 4.0 (#XXX).
+- `CalcServer` in favor of `PythonMethodServer` (#XXX).
 
 ### Fixed
 - `ExtoptInterface.read_extopt_input()` reads input files with a blank point charge line or tabs (#XXX).
