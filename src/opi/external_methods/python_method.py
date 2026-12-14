@@ -87,6 +87,10 @@ _HOST = "127.0.0.1"
 _CLIENT_FOLDER_PREFIX = "opi_ext_"
 # > Largest request body in bytes. A request holds only the token and a path.
 _MAX_REQUEST_SIZE = 64 * 1024
+# > Longest wait in seconds for the rest of a request, and for sending the reply. Other users on
+# > the machine can connect to loopback, and a connection that never sends its body would otherwise
+# > block `stop()` forever. The calculation itself has no time limit.
+_SOCKET_TIMEOUT = 30.0
 # > Largest difference between the Hessian and its transpose, relative to its largest element
 # > (at least 1 Eh/Bohr^2), that is accepted and averaged out.
 _HESSIAN_SYMMETRY_TOLERANCE = 1e-3
@@ -260,6 +264,7 @@ class _Handler(BaseHTTPRequestHandler):
     """Endpoints `GET /healthz` and `POST /calculate`."""
 
     server: _HttpServer
+    timeout = _SOCKET_TIMEOUT
 
     def do_GET(self) -> None:
         if self.path == "/healthz":
@@ -275,14 +280,26 @@ class _Handler(BaseHTTPRequestHandler):
             length = int(self.headers.get("Content-Length", "0"))
             if not 0 < length <= _MAX_REQUEST_SIZE:
                 raise ValueError(f"Invalid request size: {length}")
-            body = json.loads(self.rfile.read(length))
-            token = str(body["token"])
+            data = self.rfile.read(length)
+        except OSError:
+            # > The body did not arrive in time or the client is gone: close without a reply
+            return
+        except ValueError:
+            self._reply(HTTPStatus.BAD_REQUEST, {"status": "error", "error": "Invalid request."})
+            return
+        try:
+            body = json.loads(data)
+            token = body["token"]
             extinp = Path(body["extinp"])
-        except (ValueError, KeyError, TypeError):
+            if not isinstance(token, str) or not isinstance(body["extinp"], str):
+                raise TypeError("token and extinp must be strings")
+        except Exception:
+            # > Any request that is not as expected, also deeply nested JSON (RecursionError)
             self._reply(HTTPStatus.BAD_REQUEST, {"status": "error", "error": "Invalid request."})
             return
         owner = self.server.owner
-        if not secrets.compare_digest(token.encode(), owner.token.encode()):
+        # > The token is ASCII. Comparing bytes of other strings could fail to encode them.
+        if not token.isascii() or not secrets.compare_digest(token.encode(), owner.token.encode()):
             self._reply(HTTPStatus.FORBIDDEN, {"status": "error", "error": "Invalid token."})
             return
         try:
@@ -307,8 +324,9 @@ class _Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             self.wfile.write(data)
-        except (BrokenPipeError, ConnectionResetError):
-            # > The client is gone, e.g. because ORCA was stopped. Nobody waits for the reply.
+        except OSError:
+            # > The client is gone, e.g. because ORCA was stopped, or it does not read the reply in
+            # > time. Nobody waits for the reply.
             pass
 
     def log_message(self, *_args: Any) -> None:
@@ -322,7 +340,7 @@ class PythonMethodServer:
 
     The server runs in a background thread. It is started with `start()` or by entering the object
     as context manager, and it is stopped with `stop()` or when the context is left. It listens on
-    a loopback address only and requires a random token. While the server runs, the token is in
+    a loopback address only and requires a random token, a new one at every start. While the server runs, the token is in
     the environment variable `OPI_EXT_TOKEN_<port>` of this process, from which ORCA and the
     client inherit it.
 
@@ -377,7 +395,8 @@ class PythonMethodServer:
         self.host = _HOST
         self.requested_port = port
         self.port: int | None = None
-        self.token = secrets.token_hex(32)
+        # > A new token is made at every start, see `start()`
+        self.token = ""
         self.errors: list[str] = []
         self.ncalls = 0
         self._slots = threading.BoundedSemaphore(max_parallel)
@@ -468,6 +487,9 @@ class PythonMethodServer:
         self._httpd = _HttpServer((self.host, self.requested_port or 0), self)
         try:
             self.port = self._httpd.server_address[1]
+            # > A new token for every start, so that a token seen by a process that took over the
+            # > port of a stopped server is useless after a restart
+            self.token = secrets.token_hex(32)
             os.environ[token_variable(self.port)] = self.token
             self._client_folder = _make_client_folder()
             self._client = _write_fast_client(self._client_folder)

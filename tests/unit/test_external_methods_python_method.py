@@ -432,6 +432,11 @@ def test_client_json_string(text: str) -> None:
         ["--server", "127.0.0.1:1"],
         ["a", "b", "--server", "x:1"],
         ["a", "--server"],
+        ["a", "--server", "127.0.0.1:70000"],
+        ["a", "--server", "127.0.0.1:0"],
+        ["a", "--server", "hös:1"],
+        ["a", "--server", "127.0.0.1:1", "--timeout", "nan"],
+        ["a", "--server", "127.0.0.1:1", "--timeout", "0"],
     ],
 )
 def test_client_invalid_arguments(argv: list[str], capsys: pytest.CaptureFixture[str]) -> None:
@@ -442,9 +447,12 @@ def test_client_invalid_arguments(argv: list[str], capsys: pytest.CaptureFixture
 def test_restart(tmp_path: Path) -> None:
     server = PythonMethodServer(harmonic)
     server.start()
+    old_token = server.token
     server.stop()
     with server:
         assert _run_client(server, _write_job(tmp_path)) == 0
+        # > A token seen while the server was stopped is useless after the restart
+        assert server.token != old_token
 
 
 def test_start_after_the_thread_ended(tmp_path: Path) -> None:
@@ -848,3 +856,58 @@ def test_error_file_if_the_server_does_not_reply_in_time(
         .read_text()
         .startswith("the server did not reply within 0.2 s")
     )
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        b"[" * 100_000,
+        b'{"token": "\\ud800", "extinp": "/job_EXT.extinp.tmp"}',
+        b'{"token": 1, "extinp": "/job_EXT.extinp.tmp"}',
+        b'{"token": "x", "extinp": ["/job_EXT.extinp.tmp"]}',
+        b"[]",
+    ],
+)
+def test_malformed_requests_are_answered(
+    server: PythonMethodServer, body: bytes, capfd: pytest.CaptureFixture[str]
+) -> None:
+    """Requests that are not as expected get a reply instead of breaking the handler."""
+    connection = http.client.HTTPConnection(server.host, server.port, timeout=5)
+    connection.request("POST", "/calculate", body=body)
+    assert connection.getresponse().status in (400, 403)
+    connection.close()
+    assert "Traceback" not in capfd.readouterr().err
+    assert server.ncalls == 0
+
+
+def test_stop_does_not_wait_for_an_incomplete_request(
+    monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureFixture[str]
+) -> None:
+    """
+    Other users can connect to loopback. A connection that never sends its body is closed after
+    the timeout, so it cannot block `stop()` forever.
+    """
+    monkeypatch.setattr("opi.external_methods.python_method._Handler.timeout", 0.3)
+    server = PythonMethodServer(harmonic)
+    server.start()
+    with socket.create_connection((server.host, server.port), timeout=5) as connection:
+        connection.sendall(b"POST /calculate HTTP/1.0\r\nContent-Length: 10\r\n\r\n")
+        time.sleep(0.1)
+        start = time.perf_counter()
+        server.stop()
+        assert time.perf_counter() - start < 3
+    assert "Traceback" not in capfd.readouterr().err
+
+
+def test_timeout_does_not_limit_the_calculation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The timeout covers reading the request and sending the reply, not the function."""
+    monkeypatch.setattr("opi.external_methods.python_method._Handler.timeout", 0.2)
+
+    def slow(request: ExtRequest) -> ExtResult:
+        time.sleep(0.6)
+        return harmonic(request)
+
+    with PythonMethodServer(slow) as server:
+        assert _run_client(server, _write_job(tmp_path)) == 0

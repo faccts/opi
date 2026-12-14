@@ -94,6 +94,8 @@ def test_invalid_input(tmp_path: Path, extinp: str, message: str) -> None:
         ("3\n\nH 0 0 0\n", "does not contain 3 atoms"),
         ("1\n\nH 0 0\n", "does not contain 1 atoms with 4 columns"),
         ("1\n\nH 0 zero 0\n", "coordinates in the file .* are not all numbers"),
+        ("1\n\nH 0 nan 0\n", "coordinates in the file .* are not all finite numbers"),
+        ("1\n\nH 0 1e999 0\n", "coordinates in the file .* are not all finite numbers"),
     ],
 )
 def test_invalid_xyz(tmp_path: Path, xyz: str, message: str) -> None:
@@ -116,6 +118,7 @@ def test_xyz_keeps_element_symbols_as_written(tmp_path: Path) -> None:
         ("\n", "does not start with the number of point charges"),
         ("2\n0.5 0 0 0\n", "does not contain 2 point charges"),
         ("1\nhalf 0 0 0\n", "point charges in the file .* are not all numbers"),
+        ("1\ninf 0 0 0\n", "point charges in the file .* are not all finite numbers"),
     ],
 )
 def test_invalid_point_charges(tmp_path: Path, charges: str, message: str) -> None:

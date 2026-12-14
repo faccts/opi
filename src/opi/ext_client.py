@@ -171,9 +171,17 @@ def _parse_args(argv: Sequence[str]) -> tuple[str, str, float | None]:
             if value is None:
                 raise ValueError(f"{arg} needs a value")
             if arg == "--server":
+                host, _, port = value.rpartition(":")
+                if not host.isascii() or not port.isdigit() or not 0 < int(port) < 65536:
+                    raise ValueError(
+                        f"--server needs HOST:PORT with a port from 1 to 65535, got {value!r}"
+                    )
                 server = value
             else:
                 timeout = float(value)
+                # > Also rejects nan. A timeout of 0 would make the socket non-blocking.
+                if not timeout > 0:
+                    raise ValueError(f"--timeout needs a positive number of seconds, got {value!r}")
         elif extinp is None and not arg.startswith("--"):
             extinp = arg
         else:
@@ -291,6 +299,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             f"could not reach the server at {server}: {err}. The server was stopped or its"
             " Python process ended, e.g. because ORCA ran after the `with` block of the server.",
         )
+    except Exception as err:
+        # > Anything unexpected still ends up in the error file, which `error_message()` reads
+        return _report(extinp, f"the request to the server at {server} failed: {err!r}")
     # > The server replies 200 if it wrote the results. Otherwise the JSON body has the traceback
     # > of the Python method ("error") and its first line ("summary").
     if status != 200:

@@ -126,9 +126,12 @@ def _to_matrix(rows: list[list[str]], filepath: Path, what: str) -> _Matrix:
         Matrix of shape (number of rows, number of columns), in the units of the file.
     """
     try:
-        return np.array(rows, dtype=np.float64).reshape(len(rows), -1)
+        matrix = np.array(rows, dtype=np.float64).reshape(len(rows), -1)
     except ValueError:
         raise ValueError(f"The {what} in the file {filepath} are not all numbers.") from None
+    if not np.isfinite(matrix).all():
+        raise ValueError(f"The {what} in the file {filepath} are not all finite numbers.")
+    return matrix
 
 
 def _read_xyz(filepath: Path) -> tuple[tuple[str, ...], _Matrix]:
