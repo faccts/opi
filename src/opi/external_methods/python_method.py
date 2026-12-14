@@ -519,6 +519,20 @@ def ase_method(*calculators: Any) -> PythonMethod:
 
     Every calculation takes a free calculator and waits if none is free.
 
+    How many calculators to pass depends on the job, because ORCA asks for calculations in
+    parallel only for some of them, never more than its number of cores:
+
+    - Optimizations, single points and MD ask for one calculation at a time. One calculator
+      that uses all cores is fastest.
+    - GOAT, NEB and numerical Hessians (`NumFreq`) on n cores ask for up to n calculations at a
+      time. n calculators with one thread each are fastest.
+
+    Machine-learned potentials based on PyTorch use all cores by default. The number of threads
+    applies to the whole Python process, so set it to the number of cores divided by the number
+    of calculators, e.g. `torch.set_num_threads(1)` for four calculators on four cores. Otherwise
+    the calculators compete for the cores and are much slower. Every calculator holds its own copy
+    of the model, which matters for the memory of a GPU.
+
     Charge and multiplicity are stored in `atoms.info["charge"]` and `atoms.info["spin"]`, as
     machine-learned potentials like UMA expect them. The calculator is reset before every
     calculation, because ASE reuses a result for the same geometry even if charge or multiplicity

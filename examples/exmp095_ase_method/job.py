@@ -46,11 +46,14 @@ def run_exmp095(
     calc.input.add_simple_keywords(Opt.VERYTIGHTOPT, Task.NUMFREQ)
     calc.input.ncores = NCORES
 
-    # > One calculator per core, so that the parallel calls of ORCA do not wait for each other
+    # > One calculator per core, so that the parallel calls of ORCA for the numerical frequencies
+    # > do not wait for each other. The server runs as many calls at once as there are
+    # > calculators. With a PyTorch model, also give each calculator one thread:
+    # > torch.set_num_threads(1)
     calculators = [
         LennardJones(epsilon=EPSILON, sigma=SIGMA, rc=CUTOFF, smooth=False) for _ in range(NCORES)
     ]
-    with PythonMethodServer(ase_method(*calculators), max_parallel=NCORES) as server:
+    with PythonMethodServer(ase_method(*calculators)) as server:
         server.method().add_to(calc.input)
         calc.write_input()
         calc.run()
