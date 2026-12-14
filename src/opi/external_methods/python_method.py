@@ -74,7 +74,10 @@ __all__ = (
 )
 
 PythonMethod = Callable[[ExtRequest], ExtResult]
-"""Function that computes the result of a calculation requested by ORCA."""
+"""
+Function that computes the result of a calculation requested by ORCA. Both use atomic units:
+coordinates in Bohr, energy in Eh, gradient in Eh/Bohr and Hessian in Eh/Bohr^2.
+"""
 
 _FloatArray = npt.NDArray[np.float64]
 
@@ -169,8 +172,19 @@ def _check_result(
     """
     Check the result of the function against the request and return it as numpy arrays.
 
-    Returns the energy, the gradient, the Hessian and the point charge gradient, each array None
-    if ORCA did not request it. The Hessian is symmetrized.
+    Returns
+    -------
+    float
+        Energy in Eh.
+    npt.NDArray[np.float64] | None
+        Gradient in Eh/Bohr, shape (natoms, 3) or (3 * natoms,) as returned. None if ORCA did not
+        request it.
+    npt.NDArray[np.float64] | None
+        Hessian in Eh/Bohr^2, shape (3 * natoms, 3 * natoms), symmetrized. None if ORCA did not
+        request it.
+    npt.NDArray[np.float64] | None
+        Gradient of the point charges in Eh/Bohr, shape (ncharges, 3). None if ORCA did not pass
+        point charges or did not request the gradient.
     """
     if not isinstance(result, ExtResult):
         raise TypeError(f"The method must return an ExtResult, got {type(result).__name__}.")
@@ -615,7 +629,14 @@ def _ase_calculate(calculator: BaseCalculator, request: ExtRequest, /) -> ExtRes
 
 
 def _ase_hessian(calculator: BaseCalculator, atoms: AseAtoms, /) -> _FloatArray:
-    """Cartesian Hessian in Eh/Bohr^2 from `get_hessian()` of an ASE calculator."""
+    """
+    Cartesian Hessian from `get_hessian()` of an ASE calculator.
+
+    Returns
+    -------
+    npt.NDArray[np.float64]
+        Hessian in Eh/Bohr^2, shape (3 * natoms, 3 * natoms), ordered atom 1 x, y, z, atom 2 ...
+    """
     get_hessian = getattr(calculator, "get_hessian", None)
     if not callable(get_hessian):
         raise ValueError(
