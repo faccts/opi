@@ -512,6 +512,33 @@ def test_ase_method_recomputes_for_new_charge() -> None:
 
 
 @pytest.mark.ase
+def test_ase_method_recomputes_without_reset() -> None:
+    """Calculators that derive only from BaseCalculator, e.g. file-based ones, have no reset()."""
+    pytest.importorskip("ase")
+    from ase.calculators.calculator import BaseCalculator
+
+    class Counting(BaseCalculator):  # type: ignore[misc]
+        implemented_properties = ["energy", "forces"]
+        ncalculations = 0
+
+        def calculate(self, atoms: object, *_args: object) -> None:
+            Counting.ncalculations += 1
+            self.results = {"energy": float(atoms.info["charge"]), "forces": np.zeros((2, 3))}  # type: ignore[attr-defined]
+
+    assert not hasattr(Counting(), "reset")
+    method = ase_method(Counting())
+    coordinates = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 2.0]])
+    energies = [
+        method(
+            ExtRequest("job", ("H", "H"), coordinates, charge, 2 - charge, 1, True, False)
+        ).energy
+        for charge in (0, 1)
+    ]
+    assert Counting.ncalculations == 2
+    assert energies[1] > energies[0]
+
+
+@pytest.mark.ase
 def test_ase_method_pool(tmp_path: Path) -> None:
     """Parallel calculations use separate calculators, each one calculation at a time."""
     pytest.importorskip("ase")

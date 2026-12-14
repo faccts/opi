@@ -64,6 +64,7 @@ from opi.utils.units import AU_TO_ANGST, AU_TO_EV
 
 if TYPE_CHECKING:
     from ase import Atoms as AseAtoms  # noqa: F401
+    from ase.calculators.calculator import BaseCalculator
 
 __all__ = (
     "PythonMethod",
@@ -74,6 +75,8 @@ __all__ = (
 
 PythonMethod = Callable[[ExtRequest], ExtResult]
 """Function that computes the result of a calculation requested by ORCA."""
+
+_FloatArray = npt.NDArray[np.float64]
 
 # > The server binds to the IPv4 loopback address only, so no other machine can reach it.
 _HOST = "127.0.0.1"
@@ -160,8 +163,15 @@ def _write_fast_client(folder: Path, /) -> Path | None:
     return script
 
 
-def _check_result(request: ExtRequest, result: ExtResult) -> tuple[float, Any, Any, Any]:
-    """Check the result of the function against the request and return it as numpy arrays."""
+def _check_result(
+    request: ExtRequest, result: ExtResult
+) -> tuple[float, _FloatArray | None, _FloatArray | None, _FloatArray | None]:
+    """
+    Check the result of the function against the request and return it as numpy arrays.
+
+    Returns the energy, the gradient, the Hessian and the point charge gradient, each array None
+    if ORCA did not request it. The Hessian is symmetrized.
+    """
     if not isinstance(result, ExtResult):
         raise TypeError(f"The method must return an ExtResult, got {type(result).__name__}.")
     energy = float(result.energy)
@@ -169,7 +179,7 @@ def _check_result(request: ExtRequest, result: ExtResult) -> tuple[float, Any, A
         raise ValueError(f"The energy is not finite: {energy}.")
     ndim = 3 * request.natoms
 
-    gradient = None
+    gradient: _FloatArray | None = None
     if request.gradient:
         if result.gradient is None:
             raise ValueError("ORCA requested the gradient, but the method returned none.")
@@ -182,7 +192,7 @@ def _check_result(request: ExtRequest, result: ExtResult) -> tuple[float, Any, A
         if not np.all(np.isfinite(gradient)):
             raise ValueError("The gradient is not finite.")
 
-    pc_gradient = None
+    pc_gradient: _FloatArray | None = None
     if request.gradient and request.point_charges is not None:
         if result.point_charge_gradient is None:
             raise ValueError(
@@ -198,7 +208,7 @@ def _check_result(request: ExtRequest, result: ExtResult) -> tuple[float, Any, A
         if not np.all(np.isfinite(pc_gradient)):
             raise ValueError("The point charge gradient is not finite.")
 
-    hessian = None
+    hessian: _FloatArray | None = None
     if request.hessian:
         if result.hessian is None:
             raise ValueError("ORCA requested the Hessian, but the method returned none.")
@@ -487,7 +497,7 @@ class PythonMethodServer:
 
 
 @requires_ase
-def ase_method(*calculators: Any) -> PythonMethod:
+def ase_method(*calculators: BaseCalculator) -> PythonMethod:
     """
     Wrap one or more ASE calculators as method for `PythonMethodServer`.
 
@@ -528,7 +538,7 @@ def ase_method(*calculators: Any) -> PythonMethod:
 
     Parameters
     ----------
-    *calculators : ase.calculators.calculator.Calculator
+    *calculators : ase.calculators.calculator.BaseCalculator
         ASE calculators for energies and forces, at least one. Each must be a separate object.
 
     Returns
@@ -560,9 +570,9 @@ class _AseMethod:
         Number of calculators, which `PythonMethodServer` uses as its default `max_parallel`.
     """
 
-    def __init__(self, calculators: tuple[Any, ...], /) -> None:
+    def __init__(self, calculators: tuple[BaseCalculator, ...], /) -> None:
         self.max_parallel = len(calculators)
-        self._free: queue.SimpleQueue[Any] = queue.SimpleQueue()
+        self._free: queue.SimpleQueue[BaseCalculator] = queue.SimpleQueue()
         for calculator in calculators:
             self._free.put(calculator)
 
@@ -576,13 +586,22 @@ class _AseMethod:
             self._free.put(calculator)
 
 
-def _ase_calculate(calculator: Any, request: ExtRequest, /) -> ExtResult:
+def _ase_calculate(calculator: BaseCalculator, request: ExtRequest, /) -> ExtResult:
     """Energy and, if requested, gradient of `request` with an ASE calculator."""
-    calculator.reset()
+    # > Results cached for the same positions may belong to another charge or multiplicity.
+    # > File-based calculators (GenericFileIOCalculator) have no reset(), so their cache is
+    # > cleared as reset() of Calculator does it.
+    reset = getattr(calculator, "reset", None)
+    if callable(reset):
+        reset()
+    else:
+        calculator.atoms = None
+        calculator.results = {}
+    # > ase-stubs expects a Calculator, but ASE accepts every BaseCalculator.
     atoms = AseAtoms(
         symbols=list(request.elements),
         positions=request.coordinates * AU_TO_ANGST,
-        calculator=calculator,
+        calculator=calculator,  # type: ignore[arg-type]
     )
     atoms.info["charge"] = request.charge
     atoms.info["spin"] = request.multiplicity
@@ -595,7 +614,7 @@ def _ase_calculate(calculator: Any, request: ExtRequest, /) -> ExtResult:
     return ExtResult(energy=energy, gradient=gradient, hessian=hessian)
 
 
-def _ase_hessian(calculator: Any, atoms: AseAtoms, /) -> npt.NDArray[np.float64]:
+def _ase_hessian(calculator: BaseCalculator, atoms: AseAtoms, /) -> _FloatArray:
     """Cartesian Hessian in Eh/Bohr^2 from `get_hessian()` of an ASE calculator."""
     get_hessian = getattr(calculator, "get_hessian", None)
     if not callable(get_hessian):
