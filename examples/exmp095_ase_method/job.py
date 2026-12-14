@@ -2,11 +2,14 @@
 """
 Example: an ASE calculator as external method for ORCA, with parallel calls.
 
-A Lennard-Jones potential for argon from ASE provides energies and forces. ORCA optimizes a
-distorted Ar13 cluster to the icosahedron, which is the global minimum, and confirms it with
-numerical frequencies. The numerical frequencies run on 4 cores, so ORCA requests several
-gradients at the same time. `ase_method` gets one calculator per core and hands every
-calculation a free one, because an ASE calculator handles only one calculation at a time.
+A Lennard-Jones potential for argon from ASE provides energies and forces. Lennard-Jones is the
+textbook model for noble gas atoms: every pair of atoms attracts weakly at long distance and repels
+strongly when the atoms come too close. ORCA optimizes a distorted Ar13 cluster to the
+icosahedron, which is the global minimum, and confirms it with numerical frequencies.
+
+The numerical frequencies run on 4 cores, so ORCA requests several gradients at the same time.
+`ase_method` gets one calculator per core and hands every calculation a free one, because an ASE
+calculator handles only one calculation at a time.
 
 Any other ASE calculator, e.g. a machine-learned potential like MACE or AIMNet2, is used in the
 same way. Calculators with `get_hessian()` also provide analytic Hessians for `Freq` and `OptTS`.
@@ -24,8 +27,19 @@ from opi.input.simple_keywords import Opt, Task
 from opi.input.structures import Structure
 from opi.output.core import Output
 
-# > Lennard-Jones parameters of argon: well depth (eV) and zero crossing (Angstrom). The large
-# > cutoff makes the shift of the energy at the cutoff negligible.
+# > Lennard-Jones energy of a pair of atoms at distance r:
+# >     E(r) = 4 EPSILON ((SIGMA/r)^12 - (SIGMA/r)^6)
+# > The r^-12 term is the repulsion at short distance, the r^-6 term the dispersion attraction.
+# > The values are the classic ones for argon, in ASE's units eV and Angstrom:
+# > - EPSILON, the depth of the energy well: how strongly two atoms stick together. 0.0103 eV is
+# >   about 0.24 kcal/mol (1 kJ/mol), less than the thermal energy at room temperature
+# >   (0.6 kcal/mol), which is why argon is a gas.
+# > - SIGMA, the distance at which the pair energy crosses zero. The energy minimum, i.e. the
+# >   equilibrium distance of Ar2, is at 2^(1/6) SIGMA = 3.82 Angstrom.
+# > - CUTOFF, the distance beyond which pairs are ignored. ASE shifts the pair energy to zero at
+# >   the cutoff. Its default, 3 SIGMA = 10.2 Angstrom, would already include every pair of this
+# >   cluster (at most 7.3 Angstrom apart), but would shift every pair energy slightly. With
+# >   100 Angstrom the shift is below 1e-10 eV, so the energies are those of the plain formula.
 EPSILON, SIGMA, CUTOFF = 0.0103, 3.4, 100.0
 NCORES = 4
 

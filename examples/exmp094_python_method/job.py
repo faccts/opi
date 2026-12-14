@@ -2,14 +2,18 @@
 """
 Example: a Python function as external method for ORCA.
 
-A model bond potential with two minima, written in Python, provides energies, gradients and
-Hessians. ORCA requests them from a PythonMethodServer, which runs the function in this
-Python process. A transition-state search starts from the analytic Hessian of the function and
-locates the barrier between the two minima, and a frequency calculation confirms it with exactly
-one imaginary frequency.
+We set up a simple made-up potential for H2, a double well: the energy depends only on the H-H
+distance and has two minima, a short bond and a long bond, with a small barrier in between. The
+potential is a few lines of Python. ORCA uses it instead of a quantum-chemical method: for every
+geometry, it asks our function for the energy, the gradient and, if needed, the Hessian.
 
-Any Python function that maps an ExtRequest to an ExtResult can be used in the same way, e.g.
-a machine-learned potential, and an ASE calculator via `ase_method()`.
+Starting near the top of the barrier, ORCA searches the transition state (OptTS) and confirms it
+with a frequency calculation, which gives exactly one imaginary frequency.
+
+This potential is a toy, not chemistry. Do not use it for real calculations. The example only
+shows how little is needed to plug your own Python function into ORCA. The same works for real
+models, e.g. a machine-learned potential, and for ASE calculators via `ase_method()`, see
+exmp095.
 """
 
 import shutil
@@ -25,13 +29,35 @@ from opi.input.simple_keywords import Opt, Task
 from opi.input.structures import Structure
 from opi.output.core import Output
 
-# > Double well along the bond length r (Bohr): E = D ((r - R0)^2 - W^2)^2 with minima at
-# > R0 - W and R0 + W and the barrier at R0
+# > Parameters of the double well in atomic units: the barrier sits at R0 = 2.0 Bohr (1.06 Angstrom),
+# > the two minima W = 0.5 Bohr to either side, at 0.79 and 1.32 Angstrom. D sets the height of
+# > the barrier, D * W^4 = 0.00625 Eh, about 4 kcal/mol.
 D, R0, W = 0.1, 2.0, 0.5
 
 
 def double_well(request: ExtRequest) -> ExtResult:
-    """Energy (Eh), gradient (Eh/Bohr) and Hessian (Eh/Bohr^2) of a diatomic molecule."""
+    """
+    Double-well potential of a diatomic molecule, a toy for this example.
+
+    The energy depends only on the bond length r:
+
+        E(r) = D * ((r - R0)^2 - W^2)^2
+
+    It is zero at the two minima r = R0 - W and r = R0 + W, and has a barrier of height D * W^4
+    at r = R0. ORCA passes the geometry in `request` and gets back the energy and its first and
+    second derivatives with respect to the Cartesian coordinates of both atoms.
+
+    Parameters
+    ----------
+    request : ExtRequest
+        Geometry from ORCA, coordinates in Bohr, shape (2, 3).
+
+    Returns
+    -------
+    ExtResult
+        Energy in Eh, gradient in Eh/Bohr, shape (2, 3), and Hessian in Eh/Bohr^2, shape (6, 6).
+        ORCA uses only what it requested; computing the Hessian every time is cheap here.
+    """
     bond = request.coordinates[1] - request.coordinates[0]
     r = float(np.linalg.norm(bond))
     unit = bond / r
@@ -40,7 +66,8 @@ def double_well(request: ExtRequest) -> ExtResult:
     dedr = 4 * D * x * (r - R0)
     d2edr2 = 4 * D * (x + 2 * (r - R0) ** 2)
     gradient = np.array([-dedr * unit, dedr * unit])
-    # > Second derivative along the bond plus the rotational part perpendicular to it
+    # > Curvature along the bond plus a term perpendicular to it, which comes from the bond
+    # > direction changing when the atoms move sideways
     block = d2edr2 * np.outer(unit, unit) + dedr / r * (np.eye(3) - np.outer(unit, unit))
     hessian = np.block([[block, -block], [-block, block]])
     return ExtResult(energy=energy, gradient=gradient, hessian=hessian)
