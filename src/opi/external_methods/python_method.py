@@ -328,6 +328,22 @@ class PythonMethodServer:
 
     Errors raised by the function are sent to ORCA, which stops the calculation, and are kept in
     `errors`.
+
+    Notes
+    -----
+    Errors and files:
+
+    - If a calculation fails, `Output.error_message()` of the job gives the reason, e.g. "The
+      external method failed: RuntimeError: CUDA out of memory". It also reports that the server
+      could not be reached or that its Python process was killed, e.g. by the out-of-memory killer.
+      The full traceback of an exception of the function is in `errors`.
+    - The client writes the reason to `opi_ext_client.<calculation>.err` next to the job, one small
+      file per failed calculation, e.g. `opi_ext_client.job_EXT.err`. `error_message()` reads it,
+      because the output of ORCA is lost if the Python process is killed. The files of a job are
+      removed when the job is run again by OPI, and they can be deleted at any time.
+    - While it runs, the server keeps a fast client script in a folder `opi_ext_<pid>_*` in the
+      temporary folder (`TMPDIR`), which it removes when it stops. A killed server leaves the folder
+      behind, a few kilobytes.
     """
 
     def __init__(
