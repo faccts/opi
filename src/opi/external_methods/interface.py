@@ -5,6 +5,10 @@ ORCA writes `<basename>.extinp.tmp` and `<basename>.xyz` and calls the external 
 path of the extinp file. The program writes `<basename>.engrad` and, if requested,
 `<basename>.hess` next to it. With point charges, the program also writes their gradient to
 `<basename>.pcgrad`.
+
+ORCA writes the coordinates of the atoms and of the point charges in Angstrom. `ExtRequest` and
+`ExtResult` use atomic units throughout: coordinates in Bohr, energies in Eh, gradients in
+Eh/Bohr and Hessians in Eh/Bohr^2.
 """
 
 from __future__ import annotations
@@ -93,28 +97,71 @@ def _read_extinp(filepath: Path, *, require_gradient_line: bool = False) -> _Ext
     )
 
 
-def _read_xyz(filepath: Path) -> tuple[tuple[str, ...], npt.NDArray[np.float64]]:
-    """Elements and coordinates (Bohr) from an xyz file with coordinates in Angstrom."""
+_Matrix = np.ndarray[tuple[int, int], np.dtype[np.float64]]
+
+
+def _read_rows(lines: list[str], skip: int, filepath: Path, what: str) -> list[list[str]]:
+    """
+    Rows of the first four columns of a file that starts with their number.
+
+    The number is the first value of the first line, and the rows start `skip` lines after it.
+    """
+    try:
+        count = int(lines[0].split()[0])
+    except (IndexError, ValueError):
+        raise ValueError(f"The file {filepath} does not start with the number of {what}.") from None
+    rows = [line.split()[:4] for line in lines[skip : skip + count]]
+    if count < 0 or len(rows) != count or any(len(row) < 4 for row in rows):
+        raise ValueError(f"The file {filepath} does not contain {count} {what} with 4 columns.")
+    return rows
+
+
+def _to_matrix(rows: list[list[str]], filepath: Path, what: str) -> _Matrix:
+    """
+    Convert rows of numbers in text to a matrix.
+
+    Returns
+    -------
+    np.ndarray[tuple[int, int], np.dtype[np.float64]]
+        Matrix of shape (number of rows, number of columns), in the units of the file.
+    """
+    try:
+        return np.array(rows, dtype=np.float64).reshape(len(rows), -1)
+    except ValueError:
+        raise ValueError(f"The {what} in the file {filepath} are not all numbers.") from None
+
+
+def _read_xyz(filepath: Path) -> tuple[tuple[str, ...], _Matrix]:
+    """
+    Elements and coordinates from an xyz file with coordinates in Angstrom.
+
+    Returns
+    -------
+    tuple[str, ...]
+        Element symbols as written, e.g. with the marks of ghost atoms.
+    np.ndarray[tuple[int, int], np.dtype[np.float64]]
+        Cartesian coordinates in Bohr, shape (natoms, 3).
+    """
     with open(filepath) as f:
         lines = f.read().splitlines()
-    natoms = int(lines[0].split()[0])
-    rows = [line.split() for line in lines[2 : 2 + natoms]]
-    if len(rows) != natoms or any(len(row) < 4 for row in rows):
-        raise ValueError(f"The xyz file {filepath} does not contain {natoms} atoms.")
+    rows = _read_rows(lines, 2, filepath, "atoms")
     elements = tuple(row[0] for row in rows)
-    coordinates = np.array([row[1:4] for row in rows], dtype=np.float64) * ANGST_TO_AU
-    return elements, coordinates
+    coordinates = _to_matrix([row[1:] for row in rows], filepath, "coordinates")
+    return elements, coordinates * ANGST_TO_AU
 
 
-def _read_point_charges(filepath: Path) -> npt.NDArray[np.float64]:
-    """Point charges as rows of (charge, x, y, z) with coordinates in Bohr."""
+def _read_point_charges(filepath: Path) -> _Matrix:
+    """
+    Point charges from a point charge file of ORCA. Blank lines are skipped.
+
+    Returns
+    -------
+    np.ndarray[tuple[int, int], np.dtype[np.float64]]
+        Rows of (charge, x, y, z), shape (ncharges, 4). Charges in e, coordinates in Bohr.
+    """
     with open(filepath) as f:
         lines = [line for line in f.read().splitlines() if line.strip()]
-    ncharges = int(lines[0].split()[0])
-    rows = [line.split()[:4] for line in lines[1 : 1 + ncharges]]
-    if len(rows) != ncharges or any(len(row) < 4 for row in rows):
-        raise ValueError(f"The point charge file {filepath} does not contain {ncharges} charges.")
-    charges = np.array(rows, dtype=np.float64).reshape(ncharges, 4)
+    charges = _to_matrix(_read_rows(lines, 1, filepath, "point charges"), filepath, "point charges")
     charges[:, 1:] *= ANGST_TO_AU
     return charges
 
@@ -130,8 +177,9 @@ class ExtRequest:
         Base name of the files of the calculation, e.g. "job_EXT".
     elements : tuple[str, ...]
         Element symbols as written by ORCA.
-    coordinates : npt.NDArray[np.float64]
-        Cartesian coordinates in Bohr, shape (natoms, 3).
+    coordinates : np.ndarray[tuple[int, int], np.dtype[np.float64]]
+        Cartesian coordinates in Bohr, shape (natoms, 3), converted from the Angstrom of the xyz
+        file of ORCA.
     charge : int
         Total charge.
     multiplicity : int
@@ -142,20 +190,21 @@ class ExtRequest:
         Whether the gradient is requested.
     hessian : bool
         Whether the Hessian is requested.
-    point_charges : npt.NDArray[np.float64] | None, default: None
-        Point charges as rows of (charge, x, y, z) with coordinates in Bohr, shape (ncharges, 4).
-        None if ORCA passes no point charges.
+    point_charges : np.ndarray[tuple[int, int], np.dtype[np.float64]] | None, default: None
+        Point charges as rows of (charge, x, y, z), shape (ncharges, 4), with charges in e and
+        coordinates in Bohr, converted from the Angstrom of the point charge file. None if ORCA
+        passes no point charges.
     """
 
     basename: str
     elements: tuple[str, ...]
-    coordinates: npt.NDArray[np.float64]
+    coordinates: np.ndarray[tuple[int, int], np.dtype[np.float64]]
     charge: int
     multiplicity: int
     ncores: int
     gradient: bool
     hessian: bool
-    point_charges: npt.NDArray[np.float64] | None = None
+    point_charges: np.ndarray[tuple[int, int], np.dtype[np.float64]] | None = None
 
     @property
     def natoms(self) -> int:

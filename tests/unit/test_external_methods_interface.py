@@ -86,9 +86,42 @@ def test_invalid_input(tmp_path: Path, extinp: str) -> None:
         read_ext_request(_write_job(tmp_path, extinp))
 
 
-def test_invalid_xyz(tmp_path: Path) -> None:
-    with pytest.raises(ValueError, match="does not contain 3 atoms"):
-        read_ext_request(_write_job(tmp_path, "job_EXT.xyz\n0\n1\n1\n1\n", "3\n\nH 0 0 0\n"))
+@pytest.mark.parametrize(
+    ("xyz", "message"),
+    [
+        ("", "does not start with the number of atoms"),
+        ("three\n\nH 0 0 0\n", "does not start with the number of atoms"),
+        ("3\n\nH 0 0 0\n", "does not contain 3 atoms"),
+        ("1\n\nH 0 0\n", "does not contain 1 atoms with 4 columns"),
+        ("1\n\nH 0 zero 0\n", "coordinates in the file .* are not all numbers"),
+    ],
+)
+def test_invalid_xyz(tmp_path: Path, xyz: str, message: str) -> None:
+    with pytest.raises(ValueError, match=message):
+        read_ext_request(_write_job(tmp_path, "job_EXT.xyz\n0\n1\n1\n1\n", xyz))
+
+
+def test_xyz_keeps_element_symbols_as_written(tmp_path: Path) -> None:
+    """Marks such as that of ghost atoms are passed on, not interpreted."""
+    request = read_ext_request(
+        _write_job(tmp_path, "job_EXT.xyz\n0\n1\n1\n1\n", "2\n\nH: 0 0 0\nO 0 0 1 extra\n")
+    )
+    assert request.elements == ("H:", "O")
+    assert request.coordinates.shape == (2, 3)
+
+
+@pytest.mark.parametrize(
+    ("charges", "message"),
+    [
+        ("\n", "does not start with the number of point charges"),
+        ("2\n0.5 0 0 0\n", "does not contain 2 point charges"),
+        ("1\nhalf 0 0 0\n", "point charges in the file .* are not all numbers"),
+    ],
+)
+def test_invalid_point_charges(tmp_path: Path, charges: str, message: str) -> None:
+    (tmp_path / "pc.pc").write_text(charges)
+    with pytest.raises(ValueError, match=message):
+        read_ext_request(_write_job(tmp_path, "job_EXT.xyz\n0\n1\n1\n1\npc.pc\n"))
 
 
 def test_extopt_interface_returns_file_names(tmp_path: Path) -> None:
