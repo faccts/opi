@@ -74,6 +74,7 @@ contents/notebooks/vcd_spectrum.ipynb
 contents/notebooks/uvvis_spectrum.ipynb
 contents/notebooks/nmr_spectrum.ipynb
 contents/notebooks/extopt.ipynb
+contents/notebooks/mlip_external_methods.ipynb
 contents/notebooks/opencosmors.ipynb
 contents/notebooks/moplot.ipynb
 ```
