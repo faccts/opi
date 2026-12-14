@@ -213,6 +213,11 @@ def test_error_of_the_function(tmp_path: Path, capsys: pytest.CaptureFixture[str
         (ExtResult(energy=0.0, gradient=np.zeros(6)), True, "Hessian, but"),
         (ExtResult(energy=0.0, gradient=np.zeros(6), hessian=np.zeros((6, 5))), True, "shape"),
         (
+            ExtResult(energy=0.0, gradient=np.zeros(6), hessian=np.full((6, 6), np.nan)),
+            True,
+            "Hessian is not finite",
+        ),
+        (
             ExtResult(energy=0.0, gradient=np.zeros(6), hessian=np.triu(np.ones((6, 6)))),
             True,
             "not symmetric",
@@ -456,7 +461,7 @@ def test_start_after_the_thread_ended(tmp_path: Path) -> None:
 
 
 def test_invalid_max_parallel() -> None:
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="'max_parallel' must be positive, got 0"):
         PythonMethodServer(harmonic, max_parallel=0)
 
 
@@ -781,4 +786,65 @@ def test_error_file_of_a_multiline_exception(tmp_path: Path) -> None:
         assert _run_client(server, extinp) == 1
     assert read_error_file(error_file(str(extinp)))[0] == (
         "ValueError: 1 validation error for Settings"
+    )
+
+
+def test_function_that_returns_no_ext_result(tmp_path: Path) -> None:
+    extinp = _write_job(tmp_path)
+    with PythonMethodServer(lambda _request: {"energy": 0.0}) as server:
+        assert _run_client(server, extinp) == 1
+    assert "The method must return an ExtResult, got dict." in server.errors[0]
+
+
+@pytest.mark.parametrize(
+    ("point_charge_gradient", "message"),
+    [
+        ([[0.0, 0.0]], "The point charge gradient must have shape (1, 3), got (1, 2)."),
+        ([[np.nan, 0.0, 0.0]], "The point charge gradient is not finite."),
+    ],
+)
+def test_invalid_point_charge_gradient(
+    tmp_path: Path, point_charge_gradient: list[list[float]], message: str
+) -> None:
+    def with_point_charges(request: ExtRequest) -> ExtResult:
+        return ExtResult(
+            energy=0.0,
+            gradient=np.zeros((request.natoms, 3)),
+            point_charge_gradient=point_charge_gradient,
+        )
+
+    extinp = _write_job(tmp_path, point_charges=True)
+    with PythonMethodServer(with_point_charges) as server:
+        assert _run_client(server, extinp) == 1
+    assert message in server.errors[0]
+
+
+@pytest.mark.ase
+def test_ase_method_rejects_point_charges() -> None:
+    pytest.importorskip("ase")
+    from ase.calculators.lj import LennardJones
+
+    request = ExtRequest(
+        "job", ("H", "H"), np.zeros((2, 3)), 0, 1, 1, True, False, np.zeros((1, 4))
+    )
+    with pytest.raises(ValueError, match="ase_method does not support point charges."):
+        ase_method(LennardJones())(request)
+
+
+def test_error_file_if_the_server_does_not_reply_in_time(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """With `--timeout`, a server that accepts the request but never replies is reported."""
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        listener.listen(1)
+        port = listener.getsockname()[1]
+        monkeypatch.setenv(token_variable(port), "0" * 64)
+        extinp = _write_job(tmp_path)
+        argv = [str(extinp), "--server", f"127.0.0.1:{port}", "--timeout", "0.2"]
+        assert client_main(argv) == 1
+    assert (
+        Path(error_file(str(extinp)))
+        .read_text()
+        .startswith("the server did not reply within 0.2 s")
     )

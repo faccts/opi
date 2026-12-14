@@ -39,3 +39,18 @@ def test_arguments_replace_earlier_ones() -> None:
 def test_program_paths_that_orca_cannot_call(path: str) -> None:
     with pytest.raises(ValueError, match="symbolic link"):
         ExternalMethod(Path(path))
+
+
+@pytest.mark.parametrize("arg", ["", "two words", "it's"])
+def test_arguments_that_orca_cannot_pass(arg: str) -> None:
+    with pytest.raises(ValueError, match="is empty or contains whitespace or quotes"):
+        ExternalMethod(Path("/opt/program"), (arg,))
+
+
+def test_more_cores_than_the_program_accepts() -> None:
+    inp = Input()
+    inp.ncores = 8
+    with pytest.raises(
+        ValueError, match="requests 8 cores, but the external method accepts at most 4"
+    ):
+        ExternalMethod(Path("/opt/program"), max_ncores=4).add_to(inp)

@@ -71,18 +71,18 @@ def test_xyz_is_read_next_to_the_input(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    "extinp",
+    ("extinp", "message"),
     [
-        "job_EXT.xyz\n0\n1\n",  # too short
-        "job_EXT.xyz\n0\n0\n1\n1\n",  # multiplicity
-        "job_EXT.xyz\n0\n1\n0\n1\n",  # cores
-        "job_EXT.xyz\n0\n1\n1\n2\n",  # gradient flag
-        "job_EXT.xyz\n0\n1\n1\n1\n\nyes\n",  # Hessian flag
-        "job_EXT.xyz\nzero\n1\n1\n1\n",  # charge
+        ("job_EXT.xyz\n0\n1\n", "must have at least 4 non-empty lines"),
+        ("job_EXT.xyz\n0\n0\n1\n1\n", "Multiplicity must be a positive integer"),
+        ("job_EXT.xyz\n0\n1\n0\n1\n", "NCores must be a positive integer"),
+        ("job_EXT.xyz\n0\n1\n1\n2\n", "'do gradient' in the ORCA input file must be 0 or 1"),
+        ("job_EXT.xyz\n0\n1\n1\n1\n\nyes\n", "'do Hessian' in the ORCA input file must be 0 or 1"),
+        ("job_EXT.xyz\nzero\n1\n1\n1\n", "Could not read charge, multiplicity or cores"),
     ],
 )
-def test_invalid_input(tmp_path: Path, extinp: str) -> None:
-    with pytest.raises(ValueError):
+def test_invalid_input(tmp_path: Path, extinp: str, message: str) -> None:
+    with pytest.raises(ValueError, match=message):
         read_ext_request(_write_job(tmp_path, extinp))
 
 
@@ -182,7 +182,7 @@ def test_write_hessian_round_trip(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("shape", [(6,), (6, 5), (4, 4)])
 def test_write_hessian_rejects_shape(tmp_path: Path, shape: tuple[int, ...]) -> None:
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match=r"The Hessian must have shape \(3N, 3N\)"):
         write_hessian(tmp_path / "job.hess", np.zeros(shape))
 
 
@@ -192,5 +192,5 @@ def test_write_point_charge_gradient(tmp_path: Path) -> None:
     lines = path.read_text().splitlines()
     assert lines[0] == "2"
     np.testing.assert_allclose([float(v) for v in lines[2].split()], [1.0, 2.0, 3.0])
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match=r"must have shape \(N, 3\), got \(3,\)"):
         write_point_charge_gradient(path, [1.0, 2.0, 3.0])
