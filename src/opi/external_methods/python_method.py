@@ -9,7 +9,8 @@ its token, which ORCA inherits through the environment.
 
 Example
 -------
-::
+Run the ORCA job `calc` with a hand-written harmonic potential as external method. It pulls every
+atom towards its position in `reference` (Bohr) with the force constant `k` (Eh/Bohr^2)::
 
     def harmonic(request: ExtRequest) -> ExtResult:
         displacement = request.coordinates - reference
