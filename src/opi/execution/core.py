@@ -60,8 +60,7 @@ class Runner(BaseRunner):
 
         # > The client of an external method names the job in its error files, so that they are
         # > told apart from those of other jobs in the folder. Old ones of this job are removed.
-        # > This is best effort and never stops the run: `error_message()` also ignores files
-        # > older than the input file.
+        # > This is best effort and never stops the run.
         for old in ext_client.job_error_files(str(self.working_dir), inpfile.stem):
             with contextlib.suppress(OSError):
                 Path(old).unlink(missing_ok=True)

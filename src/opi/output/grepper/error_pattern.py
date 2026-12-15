@@ -390,8 +390,10 @@ class ExternalMethodError(ErrorPattern):
     `opi.ext_client.error_file`: the exception of the Python function, that the server could not be
     reached, or that its Python process was killed. A killed process takes ORCA's output with it,
     so the file is read even if the output has no error. The file names its job, see
-    `opi.ext_client.job_error_files`, and files older than the input of the job are ignored. If
-    several calculations failed, e.g. of GOAT workers, the first is reported.
+    `opi.ext_client.job_error_files`. OPI removes the old files of a job before it runs the job
+    again, so the times of the files are not compared with the input, and files copied without
+    their times are still found. If several calculations failed, e.g. of GOAT workers, the first
+    is reported.
     """
 
     grep_string = "Error (ORCA/EXT)"
@@ -410,8 +412,6 @@ class ExternalMethodError(ErrorPattern):
     @staticmethod
     def _client_error(file_path: Path) -> str:
         """Why the first calculation of the job failed, from the error files of the client."""
-        inp = file_path.with_suffix(".inp")
-        started = inp.stat().st_mtime if inp.is_file() else 0.0
         failures = []
         for path in job_error_files(str(file_path.parent), file_path.stem):
             # > The files may be removed in the meantime, e.g. by the server of a running job
@@ -420,7 +420,7 @@ class ExternalMethodError(ErrorPattern):
                 summary, _ = read_error_file(path)
             except OSError:
                 continue
-            if mtime >= started and summary:
+            if summary:
                 failures.append((mtime, summary))
         return min(failures)[1] if failures else ""
 

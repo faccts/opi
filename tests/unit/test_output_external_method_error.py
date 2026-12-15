@@ -23,11 +23,7 @@ KILLED = (
 
 def _job(tmp_path: Path, out: str) -> tuple[Path, Path]:
     """Write the input and output of a job and return the paths of its .out and .err files."""
-    inp = tmp_path / "job.inp"
-    inp.write_text("!ExtOpt Opt\n")
-    # > The input was written when the job started
-    started = inp.stat().st_mtime - 10
-    os.utime(inp, (started, started))
+    (tmp_path / "job.inp").write_text("!ExtOpt Opt\n")
     outfile = tmp_path / "job.out"
     outfile.write_text(out)
     return outfile, tmp_path / "job.err"
@@ -102,11 +98,11 @@ def test_error_file_removed_while_reading(tmp_path: Path, monkeypatch: pytest.Mo
     assert "external program of ExtOpt failed" in get_error_message(out, err)
 
 
-def test_error_file_of_an_earlier_run(tmp_path: Path) -> None:
-    """An error file older than the input is left from an earlier run and ignored."""
-    out, err = _job(tmp_path, "****ORCA TERMINATED NORMALLY****\n")
-    _client_error(tmp_path, "job_EXT", "ValueError: old\n", age=60)
-    assert get_error_message(out, err) == ""
+def test_error_file_older_than_the_input(tmp_path: Path) -> None:
+    """Files copied without their times, e.g. with `cp -r` from a compute node, are found."""
+    out, err = _job(tmp_path, ORCA_LINES)
+    _client_error(tmp_path, "job_EXT", "ValueError: copied\n", age=60)
+    assert get_error_message(out, err) == "The external method failed: ValueError: copied"
 
 
 @pytest.mark.parametrize("err_text", [None, "", ORCA_LINES])
