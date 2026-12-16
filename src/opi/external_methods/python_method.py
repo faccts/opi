@@ -115,16 +115,15 @@ def find_client_executable() -> Path:
         sysconfig.get_path("scripts"),
         sysconfig.get_path("scripts", sysconfig.get_preferred_scheme("user")),
     ]
-    found = next(
-        (path for folder in folders if folder and (path := shutil.which(CLIENT_NAME, path=folder))),
-        None,
-    ) or shutil.which(CLIENT_NAME)
-    if not found:
-        raise FileNotFoundError(
-            f"Could not find '{CLIENT_NAME}', which is installed together with OPI. Reinstall OPI"
-            " in the running Python environment."
-        )
-    return Path(found).resolve()
+    for folder in folders:
+        if folder and (found := shutil.which(CLIENT_NAME, path=folder)):
+            return Path(found).resolve()
+    if found := shutil.which(CLIENT_NAME):
+        return Path(found).resolve()
+    raise FileNotFoundError(
+        f"Could not find '{CLIENT_NAME}', which is installed together with OPI. Reinstall OPI"
+        " in the running Python environment."
+    )
 
 
 def _make_client_folder() -> Path:
@@ -170,82 +169,79 @@ def _write_fast_client(folder: Path, /) -> Path | None:
     return script
 
 
-def _check_result(
-    request: ExtRequest, result: ExtResult
-) -> tuple[float, _FloatArray | None, _FloatArray | None, _FloatArray | None]:
+def _check_result(request: ExtRequest, result: ExtResult) -> ExtResult:
     """
-    Check the result of the function against the request and return it as numpy arrays.
+    Check the result of the function against the request.
 
     Returns
     -------
-    float
-        Energy in Eh.
-    npt.NDArray[np.float64] | None
-        Gradient in Eh/Bohr, shape (natoms, 3) or (3 * natoms,) as returned. None if ORCA did not
-        request it.
-    npt.NDArray[np.float64] | None
-        Hessian in Eh/Bohr^2, shape (3 * natoms, 3 * natoms), symmetrized. None if ORCA did not
-        request it.
-    npt.NDArray[np.float64] | None
-        Gradient of the point charges in Eh/Bohr, shape (ncharges, 3). None if ORCA did not pass
-        point charges or did not request the gradient.
+    ExtResult
+        The result with numpy arrays of float64. The gradient keeps its shape, (natoms, 3) or
+        (3 * natoms,), and the Hessian is symmetrized. Values that ORCA did not request are None.
     """
     if not isinstance(result, ExtResult):
         raise TypeError(f"The method must return an ExtResult, got {type(result).__name__}.")
     energy = float(result.energy)
     if not np.isfinite(energy):
         raise ValueError(f"The energy is not finite: {energy}.")
-    ndim = 3 * request.natoms
+    natoms = request.natoms
+    ndim = 3 * natoms
 
     gradient: _FloatArray | None = None
+    pc_gradient: _FloatArray | None = None
     if request.gradient:
         if result.gradient is None:
             raise ValueError("ORCA requested the gradient, but the method returned none.")
-        gradient = np.asarray(result.gradient, dtype=np.float64)
-        if gradient.size != ndim or gradient.shape not in ((request.natoms, 3), (ndim,)):
-            raise ValueError(
-                f"The gradient must have shape ({request.natoms}, 3) or ({ndim},), got"
-                f" {gradient.shape}."
+        gradient = _finite_array(result.gradient, "gradient", (natoms, 3), (ndim,))
+        if request.point_charges is not None:
+            if result.point_charge_gradient is None:
+                raise ValueError(
+                    "ORCA passed point charges and requested the gradient, but the method"
+                    " returned no gradient for the point charges."
+                )
+            pc_gradient = _finite_array(
+                result.point_charge_gradient,
+                "point charge gradient",
+                (len(request.point_charges), 3),
             )
-        if not np.all(np.isfinite(gradient)):
-            raise ValueError("The gradient is not finite.")
-
-    pc_gradient: _FloatArray | None = None
-    if request.gradient and request.point_charges is not None:
-        if result.point_charge_gradient is None:
-            raise ValueError(
-                "ORCA passed point charges and requested the gradient, but the method returned no"
-                " gradient for the point charges."
-            )
-        pc_gradient = np.asarray(result.point_charge_gradient, dtype=np.float64)
-        expected = (len(request.point_charges), 3)
-        if pc_gradient.shape != expected:
-            raise ValueError(
-                f"The point charge gradient must have shape {expected}, got {pc_gradient.shape}."
-            )
-        if not np.all(np.isfinite(pc_gradient)):
-            raise ValueError("The point charge gradient is not finite.")
 
     hessian: _FloatArray | None = None
     if request.hessian:
         if result.hessian is None:
             raise ValueError("ORCA requested the Hessian, but the method returned none.")
-        hessian = np.asarray(result.hessian, dtype=np.float64)
-        if hessian.shape != (ndim, ndim):
-            raise ValueError(f"The Hessian must have shape ({ndim}, {ndim}), got {hessian.shape}.")
-        if not np.all(np.isfinite(hessian)):
-            raise ValueError("The Hessian is not finite.")
-        # > Noise, e.g. from float32 models, is averaged out. A larger asymmetry points to a
-        # > wrong ordering of the rows or columns.
-        asymmetry = float(np.max(np.abs(hessian - hessian.T)))
-        scale = max(1.0, float(np.max(np.abs(hessian))))
-        if asymmetry > _HESSIAN_SYMMETRY_TOLERANCE * scale:
-            raise ValueError(
-                f"The Hessian is not symmetric: the largest difference to its transpose is"
-                f" {asymmetry:.3e} Eh/Bohr^2."
-            )
-        hessian = 0.5 * (hessian + hessian.T)
-    return energy, gradient, hessian, pc_gradient
+        hessian = _symmetrized(_finite_array(result.hessian, "Hessian", (ndim, ndim)))
+
+    return ExtResult(
+        energy=energy, gradient=gradient, hessian=hessian, point_charge_gradient=pc_gradient
+    )
+
+
+def _finite_array(value: npt.ArrayLike, name: str, *shapes: tuple[int, ...]) -> _FloatArray:
+    """Convert `value` to an array of float64 and check that it is finite and of one of `shapes`."""
+    array = np.asarray(value, dtype=np.float64)
+    if array.shape not in shapes:
+        expected = " or ".join(str(shape) for shape in shapes)
+        raise ValueError(f"The {name} must have shape {expected}, got {array.shape}.")
+    if not np.all(np.isfinite(array)):
+        raise ValueError(f"The {name} is not finite.")
+    return array
+
+
+def _symmetrized(hessian: _FloatArray, /) -> _FloatArray:
+    """
+    Average a Hessian with its transpose.
+
+    Noise, e.g. from float32 models, is averaged out. A larger asymmetry points to a wrong ordering
+    of the rows or columns and raises a ValueError.
+    """
+    asymmetry = float(np.max(np.abs(hessian - hessian.T)))
+    scale = max(1.0, float(np.max(np.abs(hessian))))
+    if asymmetry > _HESSIAN_SYMMETRY_TOLERANCE * scale:
+        raise ValueError(
+            f"The Hessian is not symmetric: the largest difference to its transpose is"
+            f" {asymmetry:.3e} Eh/Bohr^2."
+        )
+    return 0.5 * (hessian + hessian.T)
 
 
 class _HttpServer(ThreadingHTTPServer):
@@ -270,37 +266,20 @@ class _Handler(BaseHTTPRequestHandler):
         if self.path == "/healthz":
             self._reply(HTTPStatus.OK, {"status": "ok"})
         else:
-            self._reply(HTTPStatus.NOT_FOUND, {"status": "error", "error": "Unknown endpoint."})
+            self._reply_error(HTTPStatus.NOT_FOUND, "Unknown endpoint.")
 
     def do_POST(self) -> None:
         if self.path != "/calculate":
-            self._reply(HTTPStatus.NOT_FOUND, {"status": "error", "error": "Unknown endpoint."})
+            self._reply_error(HTTPStatus.NOT_FOUND, "Unknown endpoint.")
             return
-        try:
-            length = int(self.headers.get("Content-Length", "0"))
-            if not 0 < length <= _MAX_REQUEST_SIZE:
-                raise ValueError(f"Invalid request size: {length}")
-            data = self.rfile.read(length)
-        except OSError:
-            # > The body did not arrive in time or the client is gone: close without a reply
+        request = self._read_request()
+        if request is None:
             return
-        except ValueError:
-            self._reply(HTTPStatus.BAD_REQUEST, {"status": "error", "error": "Invalid request."})
-            return
-        try:
-            body = json.loads(data)
-            token = body["token"]
-            extinp = Path(body["extinp"])
-            if not isinstance(token, str) or not isinstance(body["extinp"], str):
-                raise TypeError("token and extinp must be strings")
-        except Exception:
-            # > Any request that is not as expected, also deeply nested JSON (RecursionError)
-            self._reply(HTTPStatus.BAD_REQUEST, {"status": "error", "error": "Invalid request."})
-            return
+        token, extinp = request
         owner = self.server.owner
         # > The token is ASCII. Comparing bytes of other strings could fail to encode them.
         if not token.isascii() or not secrets.compare_digest(token.encode(), owner.token.encode()):
-            self._reply(HTTPStatus.FORBIDDEN, {"status": "error", "error": "Invalid token."})
+            self._reply_error(HTTPStatus.FORBIDDEN, "Invalid token.")
             return
         try:
             owner.calculate(extinp)
@@ -309,12 +288,45 @@ class _Handler(BaseHTTPRequestHandler):
             owner.errors.append(error)
             # > Type and first line of the message, also for messages with several lines
             summary = traceback.format_exception_only(exc)[0].splitlines()[0].strip()
-            self._reply(
-                HTTPStatus.INTERNAL_SERVER_ERROR,
-                {"status": "error", "error": error, "summary": summary},
-            )
+            self._reply_error(HTTPStatus.INTERNAL_SERVER_ERROR, error, summary=summary)
             return
         self._reply(HTTPStatus.OK, {"status": "ok"})
+
+    def _read_request(self) -> tuple[str, Path] | None:
+        """
+        Read the token and the path of the extinp file from the body of the request.
+
+        Returns
+        -------
+        tuple[str, Path] | None
+            Token and path, or None if the request is invalid, which is answered here, or if the
+            client is gone.
+        """
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 0 < length <= _MAX_REQUEST_SIZE:
+                raise ValueError(f"Invalid request size: {length}")
+            data = self.rfile.read(length)
+        except OSError:
+            # > The body did not arrive in time or the client is gone: close without a reply
+            return None
+        except ValueError:
+            self._reply_error(HTTPStatus.BAD_REQUEST, "Invalid request.")
+            return None
+        try:
+            body = json.loads(data)
+            token, extinp = body["token"], body["extinp"]
+            if not isinstance(token, str) or not isinstance(extinp, str):
+                raise TypeError("token and extinp must be strings")
+        except Exception:
+            # > Any request that is not as expected, also deeply nested JSON (RecursionError)
+            self._reply_error(HTTPStatus.BAD_REQUEST, "Invalid request.")
+            return None
+        return token, Path(extinp)
+
+    def _reply_error(self, status: HTTPStatus, error: str, **extra: str) -> None:
+        """Reply with an error, e.g. a traceback, and further fields such as a summary."""
+        self._reply(status, {"status": "error", "error": error, **extra})
 
     def _reply(self, status: HTTPStatus, content: dict[str, str]) -> None:
         data = json.dumps(content).encode()
@@ -340,9 +352,9 @@ class PythonMethodServer:
 
     The server runs in a background thread. It is started with `start()` or by entering the object
     as context manager, and it is stopped with `stop()` or when the context is left. It listens on
-    a loopback address only and requires a random token, a new one at every start. While the server runs, the token is in
-    the environment variable `OPI_EXT_TOKEN_<port>` of this process, from which ORCA and the
-    client inherit it.
+    a loopback address only and requires a random token, a new one at every start. While the
+    server runs, the token is in the environment variable `OPI_EXT_TOKEN_<port>` of this process,
+    from which ORCA and the client inherit it.
 
     Errors raised by the function are sent to ORCA, which stops the calculation, and are kept in
     `errors`.
@@ -437,8 +449,8 @@ class PythonMethodServer:
 
         Reads the request, calls the function and writes `<basename>.engrad`, and if needed
         `<basename>.hess` and `<basename>.pcgrad`, next to the extinp file. Old result files are
-        removed first, so ORCA never reads the result of an earlier calculation, and so is the
-        error file of the client from an earlier failed run.
+        removed first, so ORCA never reads the result of an earlier calculation. The error file of
+        the client from an earlier failed run is removed too.
 
         Parameters
         ----------
@@ -448,10 +460,9 @@ class PythonMethodServer:
         if not extinp.is_absolute() or not extinp.name.endswith(EXTINP_SUFFIX):
             raise ValueError(f"Expected the absolute path of a '*{EXTINP_SUFFIX}' file: {extinp}")
         request = read_ext_request(extinp)
-        engrad, hess, pcgrad = (
-            extinp.parent / f"{request.basename}.{suffix}"
-            for suffix in ("engrad", "hess", "pcgrad")
-        )
+        engrad = extinp.parent / f"{request.basename}.engrad"
+        hess = extinp.parent / f"{request.basename}.hess"
+        pcgrad = extinp.parent / f"{request.basename}.pcgrad"
         engrad.unlink(missing_ok=True)
         Path(ext_client.error_file(str(extinp))).unlink(missing_ok=True)
         if request.hessian:
@@ -463,13 +474,13 @@ class PythonMethodServer:
             with self._count_lock:
                 self.ncalls += 1
             result = self.function(request)
-        energy, gradient, hessian, pc_gradient = _check_result(request, result)
+        checked = _check_result(request, result)
 
-        if hessian is not None:
-            write_hessian(hess, hessian)
-        if pc_gradient is not None:
-            write_point_charge_gradient(pcgrad, pc_gradient)
-        write_engrad(engrad, request.natoms, energy, gradient)
+        if checked.hessian is not None:
+            write_hessian(hess, checked.hessian)
+        if checked.point_charge_gradient is not None:
+            write_point_charge_gradient(pcgrad, checked.point_charge_gradient)
+        write_engrad(engrad, request.natoms, checked.energy, checked.gradient)
 
     def start(self) -> None:
         """

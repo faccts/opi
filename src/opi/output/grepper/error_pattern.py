@@ -399,7 +399,7 @@ class ExternalMethodError(ErrorPattern):
     grep_string = "Error (ORCA/EXT)"
     message = (
         "The external program of ExtOpt failed. Its own error message, if any, is in the `.err`"
-        " file"
+        " file of the job, which holds the stderr of ORCA"
     )
     critical = True
     stderr = True

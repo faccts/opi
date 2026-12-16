@@ -40,9 +40,10 @@ class _ExtInput:
     charge: int
     multiplicity: int
     ncores: int
-    gradient: bool
+    # > The flags as written, "" if the line is missing. Callers decide how to read them.
+    gradient_flag: str
     point_charge_filename: str | None
-    hessian: bool
+    hessian_flag: str
 
 
 def _parse_flag(value: str, name: str) -> bool:
@@ -54,14 +55,13 @@ def _parse_flag(value: str, name: str) -> bool:
     return value == "1"
 
 
-def _read_extinp(filepath: Path, *, require_gradient_line: bool = False) -> _ExtInput:
+def _read_extinp(filepath: Path) -> _ExtInput:
     """
     Read the extinp file written by ORCA.
 
     Every line holds one value. Everything after '#' and after the first whitespace is ignored. The
     lines are positional, so a blank point charge line still counts. The last three lines (do
-    gradient, point charge file and do Hessian) may be missing, unless `require_gradient_line` is
-    set: then the do gradient line must be present, and any integer other than 1 means no gradient.
+    gradient, point charge file and do Hessian) may be missing.
     """
     with open(filepath) as f:
         stripped = [line.partition("#")[0].strip() for line in f]
@@ -77,23 +77,14 @@ def _read_extinp(filepath: Path, *, require_gradient_line: bool = False) -> _Ext
         raise ValueError("Multiplicity must be a positive integer.")
     if ncores < 1:
         raise ValueError("NCores must be a positive integer.")
-    if require_gradient_line:
-        if not values[4]:
-            raise ValueError("Input file must have at least 5 lines.")
-        try:
-            gradient = int(values[4]) == 1
-        except ValueError as err:
-            raise ValueError("do_gradient from ORCA input must be 0 or 1.") from err
-    else:
-        gradient = _parse_flag(values[4], "do gradient")
     return _ExtInput(
         xyz_filename=values[0],
         charge=charge,
         multiplicity=multiplicity,
         ncores=ncores,
-        gradient=gradient,
+        gradient_flag=values[4],
         point_charge_filename=values[5] or None,
-        hessian=_parse_flag(values[6], "do Hessian"),
+        hessian_flag=values[6],
     )
 
 
@@ -257,6 +248,8 @@ def read_ext_request(extinp: Path, /) -> ExtRequest:
     ExtRequest
     """
     ext_input = _read_extinp(extinp)
+    gradient = _parse_flag(ext_input.gradient_flag, "do gradient")
+    hessian = _parse_flag(ext_input.hessian_flag, "do Hessian")
     # > Only the file name is used, so that the xyz file is never read from another folder.
     xyz_file = extinp.parent / Path(ext_input.xyz_filename).name
     elements, coordinates = _read_xyz(xyz_file)
@@ -270,8 +263,8 @@ def read_ext_request(extinp: Path, /) -> ExtRequest:
         charge=ext_input.charge,
         multiplicity=ext_input.multiplicity,
         ncores=ext_input.ncores,
-        gradient=ext_input.gradient,
-        hessian=ext_input.hessian,
+        gradient=gradient,
+        hessian=hessian,
         point_charges=point_charges,
     )
 
@@ -372,13 +365,21 @@ class ExtoptInterface:
         do_gradient: bool
         pointcharge_filename: str | None
         """
-        ext_input = _read_extinp(Path(filepath), require_gradient_line=True)
+        ext_input = _read_extinp(Path(filepath))
+        # > The rules of this interface: the gradient line is required, and any integer other
+        # > than 1 means no gradient
+        if not ext_input.gradient_flag:
+            raise ValueError("Input file must have at least 5 lines.")
+        try:
+            do_gradient = int(ext_input.gradient_flag) == 1
+        except ValueError as err:
+            raise ValueError("do_gradient from ORCA input must be 0 or 1.") from err
         return (
             ext_input.xyz_filename,
             ext_input.charge,
             ext_input.multiplicity,
             ext_input.ncores,
-            ext_input.gradient,
+            do_gradient,
             ext_input.point_charge_filename,
         )
 

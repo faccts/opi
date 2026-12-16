@@ -192,7 +192,7 @@ class CalcServer:
             Port for the server
         """
         warnings.warn(
-            "`CalcServer` is deprecated; use `opi.external_methods.PythonMethodServer` instead.",
+            "`CalcServer` is deprecated. Use `opi.external_methods.PythonMethodServer` instead.",
             DeprecationWarning,
             stacklevel=2,
         )

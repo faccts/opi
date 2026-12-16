@@ -165,7 +165,7 @@ ERROR_PATTERNS: list[ErrorPattern] = [
     MissingSharedLibraryError(),  # critical
     MPI_SLOTS_ERROR,  # critical
     # > The external program of ExtOpt, e.g. of a PythonMethodServer, failed. Its cause is
-    # > looked up in the ".err" file.
+    # > looked up in the error files of the client, `opi_ext_client.<calculation>.err`.
     ExternalMethodError(),  # critical
     # > non-critical convergence errors. Checked before the generic error termination below,
     # > which is less specific.

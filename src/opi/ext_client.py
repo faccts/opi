@@ -14,9 +14,9 @@ If a calculation fails, the client writes why to stderr and to the file `error_f
 to the job, which `Output.error_message()` reads. The file names the job in its second line, taken
 from the environment variable `OPI_EXT_JOB` that OPI sets when it runs ORCA, because the names of
 the calculations do not tell the jobs apart, e.g. `conf_D00001_EXT` of NumFreq of job `conf` and
-`conf_1_EXT` of job `conf_1`. The file also reports that the Python process
-of the server was killed, e.g. by the out-of-memory killer: ORCA's output passes through that
-process and is lost with it, but the client runs on its own and sees the connection close.
+`conf_1_EXT` of job `conf_1`. The file also reports that the Python process of the server was
+killed, e.g. by the out-of-memory killer: ORCA's output passes through that process and is lost
+with it, but the client runs on its own and sees the connection close.
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ from __future__ import annotations
 import os
 import socket
 import sys
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 
 __all__ = (
     "CLIENT_NAME",
@@ -157,38 +157,53 @@ def _json_string(text: str, /) -> str:
     )
 
 
-def _parse_args(argv: Sequence[str]) -> tuple[str, str, float | None]:
-    """Parse `EXTINP --server HOST:PORT [--timeout SECONDS]`."""
-    extinp = server = None
+def _option_value(args: Iterator[str], option: str, /) -> str:
+    """The value that follows `option` on the command line."""
+    value = next(args, None)
+    if value is None:
+        raise ValueError(f"{option} needs a value")
+    return value
+
+
+def _parse_args(argv: Sequence[str]) -> tuple[str, str, int, float | None]:
+    """
+    Parse `EXTINP --server HOST:PORT [--timeout SECONDS]`.
+
+    Returns
+    -------
+    tuple[str, str, int, float | None]
+        EXTINP, the host and the port of the server, and the timeout if given.
+    """
+    extinp: str | None = None
+    address: tuple[str, int] | None = None
     timeout: float | None = None
     args = iter(argv)
     for arg in args:
         if arg in ("-h", "--help"):
             print(_USAGE)
             raise SystemExit(0)
-        if arg in ("--server", "--timeout"):
-            value = next(args, None)
-            if value is None:
-                raise ValueError(f"{arg} needs a value")
-            if arg == "--server":
-                host, _, port = value.rpartition(":")
-                if not host.isascii() or not port.isdigit() or not 0 < int(port) < 65536:
-                    raise ValueError(
-                        f"--server needs HOST:PORT with a port from 1 to 65535, got {value!r}"
-                    )
-                server = value
-            else:
-                timeout = float(value)
-                # > Also rejects nan. A timeout of 0 would make the socket non-blocking.
-                if not timeout > 0:
-                    raise ValueError(f"--timeout needs a positive number of seconds, got {value!r}")
+        if arg == "--server":
+            value = _option_value(args, arg)
+            host, _, port_text = value.rpartition(":")
+            if not host.isascii() or not port_text.isdigit() or not 0 < int(port_text) < 65536:
+                raise ValueError(
+                    f"--server needs HOST:PORT with a port from 1 to 65535, got {value!r}"
+                )
+            address = (host, int(port_text))
+        elif arg == "--timeout":
+            value = _option_value(args, arg)
+            timeout = float(value)
+            # > Also rejects nan. A timeout of 0 would make the socket non-blocking.
+            if not timeout > 0:
+                raise ValueError(f"--timeout needs a positive number of seconds, got {value!r}")
         elif extinp is None and not arg.startswith("--"):
             extinp = arg
         else:
             raise ValueError(f"unexpected argument {arg!r}")
-    if extinp is None or server is None:
+    if extinp is None or address is None:
         raise ValueError("EXTINP and --server are required")
-    return extinp, server, timeout
+    host, port = address
+    return extinp, host, port, timeout
 
 
 def _post(host: str, port: int, body: bytes, timeout: float | None) -> tuple[int, bytes]:
@@ -212,14 +227,14 @@ def _post(host: str, port: int, body: bytes, timeout: float | None) -> tuple[int
             raise _ConnectionClosed(str(err)) from err
     reply = b"".join(chunks)
     status_line, separator, rest = reply.partition(b"\r\n")
-    _, _, body = rest.partition(b"\r\n\r\n")
-    parts = status_line.split()
     if not separator:
         # > Nothing or only part of the status line arrived: the server process ended
         raise _ConnectionClosed("no reply")
+    parts = status_line.split()
     if len(parts) < 2 or not parts[1].isdigit():
         raise OSError(f"invalid reply from the server: {status_line[:80]!r}")
-    return int(parts[1]), body
+    _, _, reply_body = rest.partition(b"\r\n\r\n")
+    return int(parts[1]), reply_body
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -259,15 +274,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     0
     """
     try:
-        extinp, server, timeout = _parse_args(sys.argv[1:] if argv is None else argv)
+        extinp, host, port, timeout = _parse_args(sys.argv[1:] if argv is None else argv)
     except ValueError as err:
         print(f"{_USAGE}\n{CLIENT_NAME}: error: {err}", file=sys.stderr)
         return 2
+    server = f"{host}:{port}"
 
     # > The token is in the environment, which ORCA inherited from the Python process of the
     # > server. Its name contains the port, so that several servers can run in one process.
-    host, _, port = server.rpartition(":")
-    token = os.environ.get(token_variable(int(port))) if port.isdigit() else None
+    token = os.environ.get(token_variable(port))
     if token is None:
         return _report(
             extinp,
@@ -282,7 +297,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     # > Wait for the reply. The errors are ordered from specific to general, because both
     # > `_ConnectionClosed` and `TimeoutError` are subclasses of `OSError`.
     try:
-        status, detail = _post(host, int(port), body, timeout)
+        status, detail = _post(host, port, body, timeout)
     except _ConnectionClosed:
         # > The server accepted the request, but closed the connection without a reply
         return _report(
