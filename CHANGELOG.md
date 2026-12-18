@@ -1,5 +1,18 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- `PythonMethodServer` to use a Python function, e.g. a machine-learned potential or an ASE calculator via `ase_method()`, as external method that ORCA calls for energies, gradients and Hessians. `ase_method()` takes several calculators to run parallel calculations, e.g. of GOAT workers, and returns analytic Hessians of calculators with `get_hessian()`, e.g. MACE and AIMNet2. The server runs as many calculations at once as `ase_method()` has calculators (#349).
+- `Output.error_message()` reports failures of the external program of `ExtOpt`: the exception of a `PythonMethodServer` function, e.g. "The external method failed: RuntimeError: CUDA out of memory", a server that cannot be reached, and a server whose Python process was killed, e.g. by the out-of-memory killer. The client writes the cause to `opi_ext_client.<calculation>.err` next to the job, together with the job's name, which OPI passes to ORCA in `OPI_EXT_JOB` (#349).
+- `BaseRunner.run()` takes `env`, additional environment variables for the started process (#349).
+
+### Deprecated
+- `CalcServer` in favor of `PythonMethodServer` (#349).
+
+### Fixed
+- `ExtoptInterface.read_extopt_input()` reads input files with a blank point charge line or tabs (#349).
+
 ## [3.0.0] - 2026-12-08
 
 OPI 3.0 supports ORCA 7 and requires ORCA 7.0.0 or newer.

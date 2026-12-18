@@ -2,6 +2,7 @@ import socket
 import subprocess
 import sys
 import time
+import warnings
 from enum import Enum
 from multiprocessing.connection import Client
 from typing import Any
@@ -190,6 +191,11 @@ class CalcServer:
         port: int, default: 8888
             Port for the server
         """
+        warnings.warn(
+            "`CalcServer` is deprecated. Use `opi.external_methods.PythonMethodServer` instead.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
         # Server values are set one time at the beginning and not changed
         # If a new server should be set up, a new CalcServer instance must be initialized
         self.server = OpiServer(serverpath=serverpath, host_id=host_id, port=port)

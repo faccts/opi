@@ -7,6 +7,7 @@ from opi.output.grepper.error_pattern import (
     BlockSyntaxError,
     ErrorPattern,
     ErrorTerminationError,
+    ExternalMethodError,
     InvalidLineError,
     MdciPairsError,
     MissingBasisError,
@@ -163,6 +164,9 @@ ERROR_PATTERNS: list[ErrorPattern] = [
     MPIRUN_NOT_FOUND_ERROR,  # critical
     MissingSharedLibraryError(),  # critical
     MPI_SLOTS_ERROR,  # critical
+    # > The external program of ExtOpt, e.g. of a PythonMethodServer, failed. Its cause is
+    # > looked up in the error files of the client, `opi_ext_client.<calculation>.err`.
+    ExternalMethodError(),  # critical
     # > non-critical convergence errors. Checked before the generic error termination below,
     # > which is less specific.
     OPT_NOT_CONVERGED_ERROR,  # non-critical: scan continues

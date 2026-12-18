@@ -166,3 +166,69 @@ def test_runner_env_isolated_across_threads(
         assert path.split(os.pathsep)[0] == str(tmp_path / f"orca_{i}" / "bin")
     # > No run may have leaked into the environment of the current process.
     assert os.environ == org_env
+
+
+@pytest.mark.unit
+@pytest.mark.skipif(sys.platform == "win32", reason="Fake ORCA binary requires a shebang.")
+def test_run_orca_names_the_job_for_external_methods(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, no_config: None
+):
+    """
+    ORCA gets the base name of the job in `OPI_EXT_JOB` for the client of an external method,
+    and old error files of the client for this job are removed, those of other jobs are kept.
+    """
+    from opi.execution.core import Runner
+
+    orca_root = _make_fake_orca(tmp_path / "orca")
+    (orca_root / "bin" / "orca").write_text(
+        f"#!{sys.executable}\nimport os\nprint(os.environ.get('OPI_EXT_JOB'))\n"
+    )
+    monkeypatch.setenv("OPI_ORCA", str(orca_root))
+    work = tmp_path / "work"
+    work.mkdir()
+    (work / "conf.inp").write_text("! ExtOpt\n")
+    own = work / "opi_ext_client.conf_D00001_EXT.err"
+    own.write_text("ValueError: old\njob: conf\n")
+    other = work / "opi_ext_client.conf_1_EXT.err"
+    other.write_text("ValueError: other job\njob: conf_1\n")
+
+    Runner(working_dir=work).run_orca(work / "conf.inp")
+
+    assert (work / "conf.out").read_text().strip() == "conf"
+    assert not own.exists()
+    assert other.exists()
+
+
+@pytest.mark.unit
+@pytest.mark.skipif(sys.platform == "win32", reason="Fake ORCA binary requires a shebang.")
+def test_run_orca_runs_if_old_error_files_cannot_be_removed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, no_config: None
+):
+    """
+    An error file that cannot be removed, e.g. because it is still open on Windows or belongs to
+    another user, does not stop the run.
+    """
+    from opi.execution.core import Runner
+
+    orca_root = _make_fake_orca(tmp_path / "orca")
+    (orca_root / "bin" / "orca").write_text(f"#!{sys.executable}\nprint('ran')\n")
+    monkeypatch.setenv("OPI_ORCA", str(orca_root))
+    work = tmp_path / "work"
+    work.mkdir()
+    (work / "conf.inp").write_text("! ExtOpt\n")
+    stuck = work / "opi_ext_client.conf_EXT.err"
+    stuck.write_text("ValueError: old\njob: conf\n")
+
+    unlink = Path.unlink
+
+    def refuse(self: Path, missing_ok: bool = False) -> None:
+        if self.name.startswith("opi_ext_client."):
+            raise PermissionError(13, "Permission denied", str(self))
+        unlink(self, missing_ok=missing_ok)
+
+    monkeypatch.setattr(Path, "unlink", refuse)
+
+    Runner(working_dir=work).run_orca(work / "conf.inp")
+
+    assert (work / "conf.out").read_text().strip() == "ran"
+    assert stuck.exists()

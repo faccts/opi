@@ -1,6 +1,8 @@
+import os
 import re
 from pathlib import Path
 
+from opi.ext_client import job_error_files, read_error_file
 from opi.output.grepper.core import Grepper
 
 
@@ -376,6 +378,51 @@ class MpiProcessAbortError(ErrorPattern):
         if signal == "9":
             msg += ". The process was killed, possibly because the system ran out of memory"
         return msg
+
+
+class ExternalMethodError(ErrorPattern):
+    """
+    Triggered when the external program of `! ExtOpt` fails, e.g. the client of a
+    `PythonMethodServer` or a script of the ORCA external tools.
+
+    ORCA writes only that the program failed. The client of a `PythonMethodServer` writes the
+    cause to the file `opi_ext_client.<calculation>.err` next to the job, see
+    `opi.ext_client.error_file`: the exception of the Python function, that the server could not be
+    reached, or that its Python process was killed. A killed process takes ORCA's output with it,
+    so the file is read even if the output has no error. The file names its job, see
+    `opi.ext_client.job_error_files`. OPI removes the old files of a job before it runs the job
+    again, so the times of the files are not compared with the input, and files copied without
+    their times are still found. If several calculations failed, e.g. of GOAT workers, the first
+    is reported.
+    """
+
+    grep_string = "Error (ORCA/EXT)"
+    message = (
+        "The external program of ExtOpt failed. Its own error message, if any, is in the `.err`"
+        " file of the job, which holds the stderr of ORCA"
+    )
+    critical = True
+    stderr = True
+
+    def extract(self, file_path: Path) -> str:
+        if cause := self._client_error(file_path):
+            return f"The external method failed: {cause}"
+        return super().extract(file_path)
+
+    @staticmethod
+    def _client_error(file_path: Path) -> str:
+        """Why the first calculation of the job failed, from the error files of the client."""
+        failures = []
+        for path in job_error_files(str(file_path.parent), file_path.stem):
+            # > The files may be removed in the meantime, e.g. by the server of a running job
+            try:
+                mtime = os.stat(path).st_mtime
+                summary, _ = read_error_file(path)
+            except OSError:
+                continue
+            if summary:
+                failures.append((mtime, summary))
+        return min(failures)[1] if failures else ""
 
 
 class ErrorTerminationError(ErrorPattern):

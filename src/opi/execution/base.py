@@ -6,7 +6,7 @@ import os
 import shutil
 import subprocess
 import warnings
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
@@ -150,6 +150,7 @@ class BaseRunner:
         stderr: StreamTargetSpec = (),
         cwd: Path | None = None,
         timeout: float | None = None,
+        env: Mapping[str, str] | None = None,
         # > deprecated parameters
         stdin_str: _Unset | str | None = UNSET,
         capture: _Unset | bool = UNSET,
@@ -179,6 +180,8 @@ class BaseRunner:
         timeout : float | None, by default None
             Optional timeout in seconds to wait for process to complete. None or
             negative timeout denotes no timeout.
+        env : Mapping[str, str] | None, default: None
+            Additional environment variables for the process.
         stdin_str : _Unset | str | None, default: UNSET
             DEPRECATED, use `stdin` instead.
         capture : _Unset | bool, default: UNSET
@@ -266,7 +269,7 @@ class BaseRunner:
             stderr=stderr,
             timeout=timeout_value,
             cwd=cwd,
-            env=self._build_env(),
+            env={**self._build_env(), **(env or {})},
         )
 
         return RunResult(
