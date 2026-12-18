@@ -311,11 +311,13 @@ def write_hessian(filename: Path, /, hessian: npt.ArrayLike) -> None:
     ndim = matrix.shape[0]
     lines = ["$orca_hessian_file", "", "# Raw Cartesian Hessian in atomic units.", "$hessian"]
     lines.append(str(ndim))
+    rows = matrix.tolist()
     for start in range(0, ndim, 5):
-        columns = range(start, min(start + 5, ndim))
-        lines.append("".join(f"{column:19d}" for column in columns))
-        for row in range(ndim):
-            lines.append(f"{row:4d}" + "".join(f"{matrix[row, c]:19.10E}" for c in columns))
+        end = min(start + 5, ndim)
+        lines.append("".join(f"{column:19d}" for column in range(start, end)))
+        # > One format per row of Python floats, about twice as fast as formatting numpy scalars
+        row_format = "%4d" + "%19.10E" * (end - start)
+        lines += [row_format % (row, *values[start:end]) for row, values in enumerate(rows)]
     lines += ["", "$end", ""]
     with open(filename, "w") as f:
         f.write("\n".join(lines))

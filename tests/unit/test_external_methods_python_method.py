@@ -610,10 +610,10 @@ def test_ase_method_needs_separate_calculators() -> None:
 def test_failed_start_cleans_up(monkeypatch: pytest.MonkeyPatch) -> None:
     """If the client cannot be prepared, the socket is closed and the token removed."""
 
-    def fail() -> None:
+    def fail(*_args: object, **_kwargs: object) -> None:
         raise PermissionError("temporary folder not writable")
 
-    monkeypatch.setattr("opi.external_methods.python_method._make_client_folder", fail)
+    monkeypatch.setattr("opi.external_methods.python_method.tempfile.mkdtemp", fail)
     before = {key for key in os.environ if key.startswith("OPI_EXT_TOKEN")}
     server = PythonMethodServer(harmonic)
     with pytest.raises(PermissionError):

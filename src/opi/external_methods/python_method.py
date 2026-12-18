@@ -58,7 +58,7 @@ from opi.external_methods.interface import (
     write_hessian,
     write_point_charge_gradient,
 )
-from opi.external_methods.method import ExternalMethod
+from opi.external_methods.method import _FORBIDDEN_ARG_CHARS, ExternalMethod
 from opi.utils.ase import requires_ase
 from opi.utils.units import AU_TO_ANGST, AU_TO_EV
 
@@ -81,8 +81,6 @@ coordinates in Bohr, energy in Eh, gradient in Eh/Bohr and Hessian in Eh/Bohr^2.
 
 _FloatArray = npt.NDArray[np.float64]
 
-# > The server binds to the IPv4 loopback address only, so no other machine can reach it.
-_HOST = "127.0.0.1"
 # > Prefix of the private folder in the temporary folder that holds the fast client script.
 _CLIENT_FOLDER_PREFIX = "opi_ext_"
 # > Largest request body in bytes. A request holds only the token and a path.
@@ -126,16 +124,6 @@ def find_client_executable() -> Path:
     )
 
 
-def _make_client_folder() -> Path:
-    """
-    Create a private folder for the client script.
-
-    The server removes it when it stops. The folder of a killed server, a few kilobytes, stays
-    behind in the temporary folder, which the operating system cleans up.
-    """
-    return Path(tempfile.mkdtemp(prefix=f"{_CLIENT_FOLDER_PREFIX}{os.getpid()}_"))
-
-
 def _write_fast_client(folder: Path, /) -> Path | None:
     """
     Write the client as a script that the running Python starts with `-I -S`.
@@ -157,7 +145,7 @@ def _write_fast_client(folder: Path, /) -> Path | None:
     # > 127 bytes is the shortest limit of the shebang line among the supported systems
     if os.name != "posix" or not python or len(shebang.encode()) > 127:
         return None
-    if any(char in f"{python}{folder}" for char in " \t\n\r\"'"):
+    if _FORBIDDEN_ARG_CHARS.intersection(f"{python}{folder}"):
         return None
     # > The flag exists only on some systems, e.g. Linux but not macOS
     if os.statvfs(folder).f_flag & getattr(os, "ST_NOEXEC", 0):
@@ -249,7 +237,6 @@ class _HttpServer(ThreadingHTTPServer):
 
     # > Handler threads are joined when the server is closed, so running calculations finish.
     daemon_threads = False
-    block_on_close = True
 
     def __init__(self, address: tuple[str, int], owner: PythonMethodServer) -> None:
         super().__init__(address, _Handler)
@@ -376,6 +363,9 @@ class PythonMethodServer:
       behind, a few kilobytes.
     """
 
+    # > The server binds to the IPv4 loopback address only, so no other machine can reach it.
+    host = "127.0.0.1"
+
     def __init__(
         self,
         function: PythonMethod,
@@ -404,7 +394,6 @@ class PythonMethodServer:
             raise ValueError(f"'max_parallel' must be positive, got {max_parallel}.")
         self.function = function
         self.max_parallel = max_parallel
-        self.host = _HOST
         self.requested_port = port
         self.port: int | None = None
         # > A new token is made at every start, see `start()`
@@ -502,7 +491,11 @@ class PythonMethodServer:
             # > port of a stopped server is useless after a restart
             self.token = secrets.token_hex(32)
             os.environ[token_variable(self.port)] = self.token
-            self._client_folder = _make_client_folder()
+            # > A private folder, removed by `stop()`. A killed server leaves it behind, a few
+            # > kilobytes, which the operating system cleans up with the temporary folder.
+            self._client_folder = Path(
+                tempfile.mkdtemp(prefix=f"{_CLIENT_FOLDER_PREFIX}{os.getpid()}_")
+            )
             self._client = _write_fast_client(self._client_folder)
             thread = threading.Thread(
                 target=self._httpd.serve_forever,
@@ -521,9 +514,7 @@ class PythonMethodServer:
         Stop the server. Calculations that are running are finished first, so this waits for the
         function to return.
         """
-        if self._httpd is None:
-            return
-        if self.is_running():
+        if self._httpd is not None and self.is_running():
             self._httpd.shutdown()
         self._release()
 

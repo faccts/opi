@@ -175,7 +175,8 @@ def _parse_args(argv: Sequence[str]) -> tuple[str, str, int, float | None]:
         EXTINP, the host and the port of the server, and the timeout if given.
     """
     extinp: str | None = None
-    address: tuple[str, int] | None = None
+    host: str | None = None
+    port = 0
     timeout: float | None = None
     args = iter(argv)
     for arg in args:
@@ -189,7 +190,7 @@ def _parse_args(argv: Sequence[str]) -> tuple[str, str, int, float | None]:
                 raise ValueError(
                     f"--server needs HOST:PORT with a port from 1 to 65535, got {value!r}"
                 )
-            address = (host, int(port_text))
+            port = int(port_text)
         elif arg == "--timeout":
             value = _option_value(args, arg)
             timeout = float(value)
@@ -200,9 +201,8 @@ def _parse_args(argv: Sequence[str]) -> tuple[str, str, int, float | None]:
             extinp = arg
         else:
             raise ValueError(f"unexpected argument {arg!r}")
-    if extinp is None or address is None:
+    if extinp is None or host is None:
         raise ValueError("EXTINP and --server are required")
-    host, port = address
     return extinp, host, port, timeout
 
 

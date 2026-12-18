@@ -63,7 +63,7 @@ class Runner(BaseRunner):
         # > This is best effort and never stops the run.
         for old in ext_client.job_error_files(str(self.working_dir), inpfile.stem):
             with contextlib.suppress(OSError):
-                Path(old).unlink(missing_ok=True)
+                Path(old).unlink()
 
         try:
             # Run the Orca calculation
